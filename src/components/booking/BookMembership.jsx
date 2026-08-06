@@ -2070,7 +2070,7 @@ const BookMembership = () => {
               {/* Starter pack section */}
               {showStarterPack && (
                 <>
-                  <div className="text-[13px] md:text-[15px] tracking-wide font-semibold uppercase tracking-[0.04em] text-[#6b7685] mb-3">
+                  <div className="text-[13px] md:text-[15px] tracking-wide font-semibold uppercasetext-[#6b7685] mb-3">
                     Starter pack
                   </div>
                   <div className="grid md:grid-cols-[200px_1fr] gap-5 border border-[#e7ebf1] rounded-[14px] p-[18px] mb-[14px] items-center">
