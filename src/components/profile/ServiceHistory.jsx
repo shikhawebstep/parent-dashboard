@@ -94,7 +94,7 @@ export default function ServiceHistory({ activeServiceType }) {
       <div className="text-right 2xl:absolute top-7 right-5 mb-6">
 
         <div className="flex gap-3 flex-wrap items-center p-3 md:p-0 items-center">
-          <div className="bg-white shadow-[rgba(0,0,0,0.1)_0px_5px_7px_-5px,_rgba(0,0,0,0.04)_0px_3px_10px_-5px]  sm:w-max justify-between flex  gap-1 md:gap-3 items-center p-2 rounded-[15px]">
+          {/* <div className="bg-white shadow-[rgba(0,0,0,0.1)_0px_5px_7px_-5px,_rgba(0,0,0,0.04)_0px_3px_10px_-5px]  sm:w-max justify-between flex  gap-1 md:gap-3 items-center p-2 rounded-[15px]">
             <img src="/assets/points.png" className="w-9" alt="" />
             <h3 className="text-[#042C89] font-bold recline text-[14px] md:text-[16px]">you collected 600 points</h3>
             <button
@@ -104,7 +104,7 @@ export default function ServiceHistory({ activeServiceType }) {
               <span className="md:hidden block">See More</span>
 
             </button>
-          </div>
+          </div> */}
           <div className="relative inline-block" ref={ref}>
             {/* Filter Button */}
             <button

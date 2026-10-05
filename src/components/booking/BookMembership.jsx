@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-
 import {
   X,
   ChevronLeft,
@@ -229,6 +228,90 @@ const isValidSortCode = (val = "") =>
 const isValidAccountNumber = (val = "") =>
   (val || "").replace(/\D/g, "").length === 8;
 
+// ── Working days helper (skips Sat/Sun) ───────────────────
+const addWorkingDays = (date, days) => {
+  const result = new Date(date);
+  let added = 0;
+  while (added < days) {
+    result.setDate(result.getDate() + 1);
+    const day = result.getDay();
+    if (day !== 0 && day !== 6) added++;
+  }
+  return result;
+};
+
+// ── First Direct Debit date ───────────────────────────────
+// - franchise venues: 4 working days buffer, others: 10
+// - full month charge: collect from the 1st of the start month
+//   (if that's still after the buffer), otherwise the next month's 1st
+const calculateFirstPaymentDate = (
+  startDateStr,
+  isFranchise,
+  isFullMonth = false,
+) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const bufferDays = isFranchise ? 4 : 10;
+  const earliestDebitDate = addWorkingDays(today, bufferDays);
+  earliestDebitDate.setHours(0, 0, 0, 0);
+
+  let targetYear = today.getFullYear();
+  let targetMonth = today.getMonth() + 1;
+
+  if (startDateStr) {
+    let start = null;
+    if (startDateStr instanceof Date) {
+      start = new Date(
+        startDateStr.getFullYear(),
+        startDateStr.getMonth(),
+        startDateStr.getDate(),
+      );
+    } else if (typeof startDateStr === "string") {
+      const parts = startDateStr.split("T")[0].split("-").map(Number);
+      if (
+        parts.length === 3 &&
+        !isNaN(parts[0]) &&
+        !isNaN(parts[1]) &&
+        !isNaN(parts[2])
+      ) {
+        start = new Date(parts[0], parts[1] - 1, parts[2]);
+      } else {
+        const parsed = new Date(startDateStr);
+        if (!isNaN(parsed.getTime())) {
+          start = new Date(
+            parsed.getFullYear(),
+            parsed.getMonth(),
+            parsed.getDate(),
+          );
+        }
+      }
+    }
+    if (start) {
+      targetYear = start.getFullYear();
+      targetMonth = isFullMonth ? start.getMonth() : start.getMonth() + 1;
+    }
+  }
+
+  const firstPayment = new Date(targetYear, targetMonth, 1);
+  firstPayment.setHours(0, 0, 0, 0);
+
+  while (firstPayment < earliestDebitDate) {
+    firstPayment.setMonth(firstPayment.getMonth() + 1);
+  }
+
+  return firstPayment;
+};
+
+const formatDate = (date) =>
+  date instanceof Date && !Number.isNaN(date.getTime())
+    ? date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "-";
+
 // ── Size options ──────────────────────────────────────────
 const sizeOptions = [
   { value: "Small", label: "Small" },
@@ -268,8 +351,6 @@ const BookMembership = () => {
   const [tokenValidationLoading, setTokenValidationLoading] = useState(false);
   const conversionToken = searchParams.get("token");
 
-  console.log("tokenValidation", tokenValidation);
-
   const allProfileBookings = Array.isArray(profile?.bookings)
     ? profile.bookings
     : profile?.groupedBookings
@@ -278,13 +359,13 @@ const BookMembership = () => {
 
   const matchedBooking = urlBookingId
     ? allProfileBookings.find(
-      (b) =>
-        String(b?.id || "") === String(urlBookingId) ||
-        String(b?.bookingId || "") === String(urlBookingId),
-    )
+        (b) =>
+          String(b?.id || "") === String(urlBookingId) ||
+          String(b?.bookingId || "") === String(urlBookingId),
+      )
     : null;
 
-  // NEW: whether this link's bookingId actually belongs to the logged-in parent's bookings.
+  // Whether this link's bookingId actually belongs to the logged-in parent's bookings.
   // If there's no urlBookingId at all, there's nothing to validate — treat as fine.
   // If there IS a urlBookingId, it's only "valid" once profile has loaded AND a match was found.
   const bookingIdValid = !urlBookingId || Boolean(matchedBooking);
@@ -397,8 +478,8 @@ const BookMembership = () => {
 
   const paymentPlanOptions = numberOfStudents
     ? allPaymentPlans.filter(
-      (p) => Number(p?.all?.students) === Number(numberOfStudents),
-    )
+        (p) => Number(p?.all?.students) === Number(numberOfStudents),
+      )
     : allPaymentPlans;
 
   const sessionDates =
@@ -411,8 +492,26 @@ const BookMembership = () => {
   const availableDatesSet = new Set(sessionDates);
 
   const showStarterPack = Boolean(selectedVenue?.all?.starterPack);
+  // Venue API returns the pack under `starterPackData` (older shape: `starterPacks[0]`)
   const starterPackPrice =
-    Number(selectedVenue?.all?.starterPacks?.[0]?.price) || 0;
+    Number(
+      selectedVenue?.all?.starterPackData?.price ??
+        selectedVenue?.all?.starterPacks?.[0]?.price,
+    ) || 0;
+
+  // Franchise venues use a shorter Direct Debit buffer (4 working days vs 10)
+  const isFranchiseVenue =
+    String(selectedVenue?.all?.venueType || "").toLowerCase() === "franchise";
+
+  const firstPaymentDate = useMemo(
+    () =>
+      calculateFirstPaymentDate(
+        selectedDate,
+        isFranchiseVenue,
+        pricingBreakdown.isFullMonthCharge,
+      ),
+    [selectedDate, isFranchiseVenue, pricingBreakdown.isFullMonthCharge],
+  );
 
   const formatDOBForDisplay = (isoDate) => {
     if (!isoDate || typeof isoDate !== "string") return "";
@@ -544,35 +643,6 @@ const BookMembership = () => {
     if (!y || !m || !d) return isoDate;
     return `${d}/${m}/${y}`;
   };
-
-
-  // helper — put near your other top-level helpers (e.g. below toDateOnly)
-  const addWorkingDays = (date, days) => {
-    const result = new Date(date);
-    let added = 0;
-    while (added < days) {
-      result.setDate(result.getDate() + 1);
-      const day = result.getDay();
-      if (day !== 0 && day !== 6) added++; // skip Saturday (6) and Sunday (0)
-    }
-    return result;
-  };
-
-  const getFirstPaymentDate = () => {
-    const after10WorkingDays = addWorkingDays(new Date(), 10);
-    return new Date(
-      after10WorkingDays.getFullYear(),
-      after10WorkingDays.getMonth() + 1, // next month
-      1
-    );
-  };
-
-  const formatDate = (date) =>
-    date instanceof Date && !Number.isNaN(date.getTime())
-      ? date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
-      : "-";
-
-  const firstPaymentDate = useMemo(() => getFirstPaymentDate(), []);
 
   const getProRataLabel = () => {
     if (!selectedDate) return "Pro-rata";
@@ -930,14 +1000,14 @@ const BookMembership = () => {
               (bp) =>
                 (bp?.parentEmail || "").toLowerCase() &&
                 (bp?.parentEmail || "").toLowerCase() ===
-                (parent.parentEmail || "").toLowerCase(),
+                  (parent.parentEmail || "").toLowerCase(),
             ) ||
             bookingParents.find(
               (bp) =>
                 (bp?.parentFirstName || "").toLowerCase() ===
-                (parent.parentFirstName || "").toLowerCase() &&
+                  (parent.parentFirstName || "").toLowerCase() &&
                 (bp?.parentLastName || "").toLowerCase() ===
-                (parent.parentLastName || "").toLowerCase(),
+                  (parent.parentLastName || "").toLowerCase(),
             );
           return match ? { ...parent, id: match.id ?? parent.id } : parent;
         }),
@@ -984,7 +1054,7 @@ const BookMembership = () => {
     discountSource,
     conversionToken,
     tokenValidation,
-    bookingIdValid, // add this
+    bookingIdValid,
   ]);
 
   const formatTimeLeft = (ms) => {
@@ -1246,7 +1316,6 @@ const BookMembership = () => {
         .split(" ")
         .filter(Boolean);
 
-
       const deliveryLine1 =
         selectedAddressData?.line1 || selectedAddress || payment.line1 || "NA";
       const deliveryCity = selectedAddressData?.city || payment.city || "NA";
@@ -1254,7 +1323,7 @@ const BookMembership = () => {
       const deliveryPostcode =
         selectedAddressData?.postcode || postcode || payment.zipCode || "NA";
 
-      // NEW: work out the actual starter pack price to charge, accounting for the
+      // Work out the actual starter pack price to charge, accounting for the
       // applied discount (e.g. the 50%-off reserved-booking offer or a manual code)
       const starterPackBaseTotal = showStarterPack
         ? Number(starterPackPrice)
@@ -1270,11 +1339,11 @@ const BookMembership = () => {
 
       const starterPackFinalPrice = showStarterPack
         ? Number(
-          Math.max(
-            starterPackBaseTotal - starterPackDiscountAmount,
-            0,
-          ).toFixed(2),
-        )
+            Math.max(
+              starterPackBaseTotal - starterPackDiscountAmount,
+              0,
+            ).toFixed(2),
+          )
         : 0;
 
       const isBookAgain = urlBookingId && !conversionToken;
@@ -1325,16 +1394,15 @@ const BookMembership = () => {
           totalStudents: membershipStudents.length,
           students: membershipStudents.map(buildStudentPayload),
           parents: parentsPayload,
-          starterPack: starterPackFinalPrice, // was: showStarterPack ? starterPackPrice : 0
-          starterPackOriginalPrice: showStarterPack ? starterPackBaseTotal : 0, // NEW: audit trail
-          // NEW: how much was knocked off
+          starterPack: starterPackFinalPrice,
+          starterPackOriginalPrice: showStarterPack ? starterPackBaseTotal : 0, // audit trail
           starterPackDeliveryAddress: showStarterPack
             ? {
-              line1: deliveryLine1,
-              city: deliveryCity,
-              postcode: deliveryPostcode,
-              buildingNumber,
-            }
+                line1: deliveryLine1,
+                city: deliveryCity,
+                postcode: deliveryPostcode,
+                buildingNumber,
+              }
             : null,
           discountId:
             isApplied && appliedDiscount?.data?.id
@@ -1381,8 +1449,8 @@ const BookMembership = () => {
         if (!response.ok)
           throw new Error(
             data?.message ||
-            data?.error ||
-            "Something went wrong creating the membership.",
+              data?.error ||
+              "Something went wrong creating the membership.",
           );
       }
 
@@ -1411,8 +1479,8 @@ const BookMembership = () => {
         if (!waitlistRes.ok)
           throw new Error(
             waitlistData?.message ||
-            waitlistData?.error ||
-            "Something went wrong adding your child to the waiting list.",
+              waitlistData?.error ||
+              "Something went wrong adding your child to the waiting list.",
           );
       }
 
@@ -1474,9 +1542,10 @@ const BookMembership = () => {
 
   // ── Input class helper ────────────────────────────────
   const inputClass = (hasErr) =>
-    `w-full font-inherit text-[14px] border rounded-[10px] px-3.5 py-3 focus:outline-none focus:ring-2 transition-colors ${hasErr
-      ? "border-[#e53e3e] focus:ring-[#e53e3e]/30 bg-[#fff5f5]"
-      : "border-[#e7ebf1] focus:ring-[#3b7df6]"
+    `w-full font-inherit text-[14px] border rounded-[10px] px-3.5 py-3 focus:outline-none focus:ring-2 transition-colors ${
+      hasErr
+        ? "border-[#e53e3e] focus:ring-[#e53e3e]/30 bg-[#fff5f5]"
+        : "border-[#e7ebf1] focus:ring-[#3b7df6]"
     }`;
 
   const handleAddStudents = () => {
@@ -1569,12 +1638,13 @@ const BookMembership = () => {
                   className={`flex items-center gap-2 text-[14px] font-semibold ${isActive ? "text-[#1f2733]" : "text-[#6b7685]"}`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center text-[14px] ${isActive
-                      ? "bg-[#21b573] border-[#21b573] text-white"
-                      : isDone
-                        ? "bg-[#cdeede] border-[#cdeede] text-[#21b573]"
-                        : "bg-white border-[#e7ebf1]"
-                      }`}
+                    className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center text-[14px] ${
+                      isActive
+                        ? "bg-[#21b573] border-[#21b573] text-white"
+                        : isDone
+                          ? "bg-[#cdeede] border-[#cdeede] text-[#21b573]"
+                          : "bg-white border-[#e7ebf1]"
+                    }`}
                   >
                     {isDone ? <Check size={13} /> : i + 1}
                   </span>
@@ -1591,7 +1661,7 @@ const BookMembership = () => {
           !bookingSource &&
           !reservationExpired &&
           bookingOwnershipChecked &&
-          (!conversionToken || tokenValidation?.valid === true) && // 👈 this excludes the invalid case
+          (!conversionToken || tokenValidation?.valid === true) &&
           (bookingIdValid ? (
             (() => {
               const t = formatTimeLeft(reservationTimeLeft);
@@ -1600,8 +1670,8 @@ const BookMembership = () => {
                 <div className="mx-auto md:px-6 px-2 mt-4">
                   <div className="bg-gradient-to-r from-[#fff4e0] to-[#ffe9c7] border border-[#ffd9a0] text-[#92561a] rounded-[14px] p-[12px_18px] flex items-center justify-center gap-[14px] flex-wrap">
                     <div className="text-[14px] font-semibold text-[#92561a]">
-                      ⚡ Book within 24 hours for <strong>50% off</strong> the full
-                      Samba starter pack
+                      ⚡ Book within 24 hours for <strong>50% off</strong> the
+                      full Samba starter pack
                     </div>
                     <div className="flex items-center gap-[6px]">
                       {[
@@ -1614,7 +1684,9 @@ const BookMembership = () => {
                             {pad(val)}
                           </span>
                           {i < 2 && (
-                            <span className="text-[#7a4310] font-semibold">:</span>
+                            <span className="text-[#7a4310] font-semibold">
+                              :
+                            </span>
                           )}
                         </React.Fragment>
                       ))}
@@ -1688,16 +1760,18 @@ const BookMembership = () => {
                     <div
                       key={s._tmpId ?? i}
                       onClick={() => toggleStudent(s._tmpId)}
-                      className={`w-[230px] border-[1.5px] rounded-[14px] p-4 cursor-pointer transition-all relative ${isSel
-                        ? "border-[#3b7df6] ring-4 ring-[#3b7df6]/10"
-                        : "border-[#e7ebf1] hover:border-[#bcd0f5]"
-                        }`}
+                      className={`w-[230px] border-[1.5px] rounded-[14px] p-4 cursor-pointer transition-all relative ${
+                        isSel
+                          ? "border-[#3b7df6] ring-4 ring-[#3b7df6]/10"
+                          : "border-[#e7ebf1] hover:border-[#bcd0f5]"
+                      }`}
                     >
                       <div
-                        className={`absolute top-3.5 right-3.5 w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center text-white text-[14px] ${isSel
-                          ? "bg-[#3b7df6] border-[#3b7df6]"
-                          : "border-[#e7ebf1]"
-                          }`}
+                        className={`absolute top-3.5 right-3.5 w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center text-white text-[14px] ${
+                          isSel
+                            ? "bg-[#3b7df6] border-[#3b7df6]"
+                            : "border-[#e7ebf1]"
+                        }`}
                       >
                         {isSel && <Check size={13} />}
                       </div>
@@ -1874,10 +1948,10 @@ const BookMembership = () => {
                           <span className="text-[14px] font-semibold text-[#1f2733]">
                             {formatDateForDisplay(
                               booking?.trialDate ||
-                              matchedBooking?.trialDate ||
-                              matchedBooking?.startDate ||
-                              booking?.startDate ||
-                              selectedDate,
+                                matchedBooking?.trialDate ||
+                                matchedBooking?.startDate ||
+                                booking?.startDate ||
+                                selectedDate,
                             ) || "-"}
                           </span>
                         </div>
@@ -1964,10 +2038,10 @@ const BookMembership = () => {
                                   prev.map((st) =>
                                     st._tmpId === s._tmpId
                                       ? {
-                                        ...st,
-                                        selectedClassId: opt.value,
-                                        selectedClassData: opt.all,
-                                      }
+                                          ...st,
+                                          selectedClassId: opt.value,
+                                          selectedClassData: opt.all,
+                                        }
                                       : st,
                                   ),
                                 );
@@ -2030,10 +2104,11 @@ const BookMembership = () => {
                                   onClick={() =>
                                     setAssignment(s._tmpId, "membership")
                                   }
-                                  className={`text-[14px] font-semibold rounded-[20px] px-3.5 py-1.5 border ${choice === "membership"
-                                    ? "bg-[#21b573] border-[#21b573] text-white"
-                                    : "bg-white border-[#e7ebf1] text-[#1f2733]"
-                                    }`}
+                                  className={`text-[14px] font-semibold rounded-[20px] px-3.5 py-1.5 border ${
+                                    choice === "membership"
+                                      ? "bg-[#21b573] border-[#21b573] text-white"
+                                      : "bg-white border-[#e7ebf1] text-[#1f2733]"
+                                  }`}
                                 >
                                   Book membership
                                 </button>
@@ -2042,10 +2117,11 @@ const BookMembership = () => {
                                   onClick={() =>
                                     setAssignment(s._tmpId, "waitlist")
                                   }
-                                  className={`text-[14px] font-semibold rounded-[20px] px-3.5 py-1.5 border ${choice === "waitlist"
-                                    ? "bg-[#e6a400] border-[#e6a400] text-white"
-                                    : "bg-white border-[#e7ebf1] text-[#1f2733]"
-                                    }`}
+                                  className={`text-[14px] font-semibold rounded-[20px] px-3.5 py-1.5 border ${
+                                    choice === "waitlist"
+                                      ? "bg-[#e6a400] border-[#e6a400] text-white"
+                                      : "bg-white border-[#e7ebf1] text-[#1f2733]"
+                                  }`}
                                 >
                                   Waiting list
                                 </button>
@@ -2070,7 +2146,7 @@ const BookMembership = () => {
               {/* Starter pack section */}
               {showStarterPack && (
                 <>
-                  <div className="text-[13px] md:text-[15px] tracking-wide font-semibold uppercasetext-[#6b7685] mb-3">
+                  <div className="text-[13px] md:text-[15px] tracking-wide font-semibold uppercase text-[#6b7685] mb-3">
                     Starter pack
                   </div>
                   <div className="grid md:grid-cols-[200px_1fr] gap-5 border border-[#e7ebf1] rounded-[14px] p-[18px] mb-[14px] items-center">
@@ -2105,23 +2181,6 @@ const BookMembership = () => {
 
                   {/* Starter pack price + discount */}
                   {(() => {
-                    const studentCount = activeStudents.length || 1;
-                    const starterTotalBase = starterPackPrice * studentCount;
-                    const starterOfferActive =
-                      isApplied && !!appliedDiscount?.data;
-                    const starterDiscountAmount = starterOfferActive
-                      ? appliedDiscount.data.type === "percentage"
-                        ? (starterTotalBase *
-                          Number(appliedDiscount.data.value)) /
-                        100
-                        : Number(appliedDiscount.data.finalPrice || 0)
-                      : 0;
-                    const starterPackOriginalTotal = starterTotalBase + 3.99;
-                    const starterPackDiscountedTotal = Math.max(
-                      starterPackOriginalTotal - starterDiscountAmount,
-                      0,
-                    );
-
                     return (
                       <div className="border border-[#e7ebf1] rounded-[14px] p-4 mb-4 relative overflow-hidden">
                         {/* Discount code */}
@@ -2194,8 +2253,7 @@ const BookMembership = () => {
 
                   {showStarterPack && (
                     <div className="text-[14px] font-semibold uppercase tracking-[0.5px] text-[#6b7685] mb-1 mt-5">
-                      Student & kit size
-                      {" "}
+                      Student & kit size{" "}
                       <button
                         type="button"
                         onClick={() => setIsSizeChartOpen(true)}
@@ -2221,7 +2279,8 @@ const BookMembership = () => {
                               {s.studentFirstName} {s.studentLastName}
                               <div className="font-medium text-gray-400 text-[10px] md:text-[13px]">
                                 Age: {s.age} .{" "}
-                                {s.selectedClassData?.className || "Class not selected"}
+                                {s.selectedClassData?.className ||
+                                  "Class not selected"}
                               </div>
                             </div>
                           </div>
@@ -2306,14 +2365,14 @@ const BookMembership = () => {
                               } else {
                                 setAddressError(
                                   result?.message ||
-                                  "Could not find addresses for this postcode.",
+                                    "Could not find addresses for this postcode.",
                                 );
                                 setShowAddrSelect(false);
                               }
                             } catch (err) {
                               setAddressError(
                                 err?.message ||
-                                "Could not find addresses for this postcode.",
+                                  "Could not find addresses for this postcode.",
                               );
                               setShowAddrSelect(false);
                             } finally {
@@ -2632,7 +2691,11 @@ const BookMembership = () => {
                             <span className="text-[#9aa4b2] line-through text-[13px] mr-1.5">
                               £{(pricingBreakdown.starterPack || 0).toFixed(2)}
                             </span>
-                            £{(pricingBreakdown.starterDiscount || 0).toFixed(2)}
+                            £
+                            {(
+                              (pricingBreakdown.starterPack || 0) -
+                              (pricingBreakdown.starterDiscount || 0)
+                            ).toFixed(2)}
                           </span>
                         </div>
                       ) : (
@@ -2666,7 +2729,9 @@ const BookMembership = () => {
                   </div>
                   <div className="h-[1px] bg-[#e7ebf1] my-2.5" />
                   <div className="flex justify-between items-center text-[17px] font-semibold pt-2">
-                    <span className="text-[#6b7685] font-semibold">Due today</span>
+                    <span className="text-[#6b7685] font-semibold">
+                      Due today
+                    </span>
                     <span className="text-[#1e3a6e] font-semibold">
                       £{(pricingBreakdown.totalAmountToday || 0).toFixed(2)}
                     </span>
@@ -2675,12 +2740,12 @@ const BookMembership = () => {
                     <b className="text-[#1f2733]">
                       Collected immediately (today):
                     </b>{" "}
-                    {showStarterPack
-                      ? "the starter pack and "
-                      : ""}
+                    {showStarterPack ? "the starter pack and " : ""}
                     the pro-rata for the part-month you're joining.
                     <br />
-                    <b className="text-[#1f2733]">From {formatDate(firstPaymentDate)}:</b>{" "}
+                    <b className="text-[#1f2733]">
+                      From {formatDate(firstPaymentDate)}:
+                    </b>{" "}
                     your first full monthly payment (£
                     {(pricingBreakdown.nextMonthPayment || 0).toFixed(2)}), then
                     on the 1st of each month.
@@ -2749,11 +2814,12 @@ const BookMembership = () => {
                     <span>{formatDate(firstPaymentDate)}</span>
                   </div>
                   <div className="flex justify-between text-[18px] font-bold text-[#1e3a6e] mt-[14px] border-t border-[#d4e0f5] pt-[12px]">
-                    <span className="text-[14px] font-bold">Monthly from {formatDate(firstPaymentDate)}</span>
+                    <span className="text-[14px] font-bold">
+                      Monthly from {formatDate(firstPaymentDate)}
+                    </span>
                     <span className="text-[18px] font-bold">
                       £{(pricingBreakdown.nextMonthPayment || 0).toFixed(2)}
                     </span>
-
                   </div>
                 </div>
 
@@ -2792,7 +2858,6 @@ const BookMembership = () => {
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-3.5 mb-2">
-
                     <div className="">
                       <label className="block text-[13px] font-semibold mb-1.5">
                         Account holder name
@@ -2820,7 +2885,7 @@ const BookMembership = () => {
                       )}
                     </div>
 
-                    {/* NEW: Address + City */}
+                    {/* Address + City */}
                     <div className="">
                       <label className="block text-[13px] font-semibold mb-1.5">
                         Address
@@ -3024,13 +3089,15 @@ const BookMembership = () => {
                   <div className="text-[12px] text-[#6b7685] bg-[#eef5ff] rounded-lg p-3 mt-2 leading-[1.6]">
                     Your monthly membership Direct Debit (£
                     {(pricingBreakdown.nextMonthPayment || 0).toFixed(2)})
-                    starts separately on 1st.
+                    starts separately from {formatDate(firstPaymentDate)}.
                   </div>
                 </div>
 
                 {/* Card form */}
                 <div>
-                  <h3 className="text-[18px] mb-1 font-semibold">Card details</h3>
+                  <h3 className="text-[18px] mb-1 font-semibold">
+                    Card details
+                  </h3>
                   <p className="text-[13px] text-[#6b7685] mb-[18px]">
                     This one-off payment covers your starter pack and delivery.
                   </p>
@@ -3056,10 +3123,10 @@ const BookMembership = () => {
                       )}
                       {((payment.cardNumber || "").startsWith("5") ||
                         (payment.cardNumber || "").startsWith("2")) && (
-                          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-[#eb001b] bg-[#fce4ec] px-2 py-0.5 rounded">
-                            MC
-                          </span>
-                        )}
+                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-[#eb001b] bg-[#fce4ec] px-2 py-0.5 rounded">
+                          MC
+                        </span>
+                      )}
                     </div>
                     {cardErrors.cardNumber ? (
                       <p className="text-[14px] text-[#e53e3e] mt-1">
@@ -3268,8 +3335,6 @@ const BookMembership = () => {
           )}
         </div>
       </div>
-
-
 
       {/* ── Size Chart Modal ── */}
       <AnimatePresence>

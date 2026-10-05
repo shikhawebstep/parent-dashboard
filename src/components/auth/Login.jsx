@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { Eye, EyeOff } from 'lucide-react';
-import { Link } from "react-router-dom";
-import Swal from "sweetalert2";
-import { showError, showLoading } from "../../../utils/swalHelper";
+import { Link, useNavigate } from "react-router-dom";
+import { showError, ThemeSwal } from "../../../utils/swalHelper";
 import axios from "axios";
 
 const Login = () => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -82,6 +82,7 @@ const Login = () => {
       );
       const result = response?.data;
       const token = result?.data?.token || result?.data?.accessToken;
+      const resetToken = result?.data?.resetToken || result?.data?.accessToken;
       if (!token) throw new Error("TOKEN_MISSING");
 
       localStorage.setItem("parentToken", token);
@@ -89,6 +90,37 @@ const Login = () => {
       if (formData.remember) {
         localStorage.setItem("parentEmail", formData.email);
         localStorage.setItem("parentPassword", formData.password);
+      }
+
+      setLoading(false);
+
+      const isFirstLogin =
+        result?.data?.isFirstLogin !== undefined
+          ? result?.data?.isFirstLogin
+          : result?.data?.admin?.isFirstLogin;
+
+      if (isFirstLogin === true || isFirstLogin === "true") {
+        const promptResult = await ThemeSwal.fire({
+          title: "Temporary Password",
+          text: "You are currently using a temporary password. For security, would you like to change your password now?",
+          icon: "info",
+          showCancelButton: true,
+          confirmButtonText: "Change Password",
+          cancelButtonText: "Skip for Now",
+          reverseButtons: true,
+        });
+
+        if (promptResult.isConfirmed) {
+          localStorage.removeItem("parentToken");
+          localStorage.removeItem("parentPassword");
+          const changePasswordUrl = `/auth/set-password?token=${encodeURIComponent(resetToken)}`;
+          try {
+            navigate(changePasswordUrl);
+          } catch {
+            window.location.href = changePasswordUrl;
+          }
+          return;
+        }
       }
 
       window.location.replace(redirectTo);
