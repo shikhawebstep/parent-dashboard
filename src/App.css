@@ -1,7 +1,7 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 
 @font-face {
   font-family: Gilroy;
@@ -143,6 +143,7 @@ body {
   margin: 0;
   font-family: "Gilroy", sans-serif;
   padding: 0;
+  background-color: #f4f6f9;
 }
 
 .poppins {
@@ -165,6 +166,20 @@ body {
 
 .poppins .css-1nmdiq5-menu {
   font-family: 'Poppins';
+}
+
+/* Responsive 80% proportional scaling for laptop screens (1024px to 1400px, including 1245px) */
+@media (min-width: 1024px) and (max-width: 1400px) {
+  .containerMain {
+    zoom: 0.8;
+    min-height: 125vh !important;
+  }
+  .containerMain aside {
+    min-height: 125vh !important;
+  }
+  .swal2-container {
+    zoom: 0.8;
+  }
 }
 
 @media(min-width:2000px) {
@@ -376,7 +391,22 @@ div:where(.swal2-icon).swal2-info {
     width: 15% !important;
 }
 
+@media (max-width: 640px) {
+  .swal-title-custom {
+    font-size: 18px !important;
+  }
+  .swal-text-custom {
+    font-size: 14px !important;
+  }
+  .swal-confirm-btn, .swal-cancel-btn {
+    padding: 9px 18px !important;
+    font-size: 14px !important;
+  }
+  .booking-page .react-tel-input {
+    width: 45px !important;
+  }
+}
+
 .poppins div,.poppins div h1,.poppins div h2,.poppins div h3,.poppins div p,.poppins div span,.poppins div h5,.poppins div h6,.poppins div b,.poppins div strong {
     font-family: "Poppins", sans-serif;
-
 }

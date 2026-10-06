@@ -491,13 +491,27 @@ const BookMembership = () => {
 
   const availableDatesSet = new Set(sessionDates);
 
-  const showStarterPack = Boolean(selectedVenue?.all?.starterPack);
+  // Starter pack ko venue ke flag se ya pack data se detect karo
+  // (kuch venues me `starterPack` flag nahi aata par `starterPackData` hota hai)
+  const showStarterPack = Boolean(
+    selectedVenue?.all?.starterPack ||
+      selectedVenue?.all?.starterPackData ||
+      selectedVenue?.all?.starterPacks?.length,
+  );
   // Venue API returns the pack under `starterPackData` (older shape: `starterPacks[0]`)
   const starterPackPrice =
     Number(
       selectedVenue?.all?.starterPackData?.price ??
         selectedVenue?.all?.starterPacks?.[0]?.price,
     ) || 0;
+
+  // Starter pack ki image (box). Venue data me aaye to wahi, warna fallback.
+  const starterPackImage =
+    selectedVenue?.all?.starterPackData?.image ||
+    selectedVenue?.all?.starterPackData?.imageUrl ||
+    selectedVenue?.all?.starterPacks?.[0]?.image ||
+    selectedVenue?.all?.starterPacks?.[0]?.imageUrl ||
+    "/assets/Kids-Size-Guide.png";
 
   // Franchise venues use a shorter Direct Debit buffer (4 working days vs 10)
   const isFranchiseVenue =
@@ -512,6 +526,11 @@ const BookMembership = () => {
       ),
     [selectedDate, isFranchiseVenue, pricingBreakdown.isFullMonthCharge],
   );
+
+  // Card payment sirf tab chahiye jab aaj kuch collect hona ho (starter pack + delivery).
+  // Pro-rata Direct Debit ke saath collect hota hai, aaj nahi.
+  const needsCardPayment =
+    showStarterPack && Number(pricingBreakdown.totalAmountToday) > 0;
 
   const formatDOBForDisplay = (isoDate) => {
     if (!isoDate || typeof isoDate !== "string") return "";
@@ -636,10 +655,11 @@ const BookMembership = () => {
     validateToken();
   }, [conversionToken]);
 
+  // ISO (YYYY-MM-DD) → DD/MM/YYYY (UK format)
   const formatDateForDisplay = (isoDate) => {
     if (!isoDate || typeof isoDate !== "string") return "";
     if (isoDate.includes("/")) return isoDate; // already formatted
-    const [y, m, d] = isoDate.split("-");
+    const [y, m, d] = isoDate.split("T")[0].split("-");
     if (!y || !m || !d) return isoDate;
     return `${d}/${m}/${y}`;
   };
@@ -1067,6 +1087,8 @@ const BookMembership = () => {
   };
 
   // ── Pricing ──────────────────────────────────────────
+  // Aaj sirf starter pack (+ delivery) collect hota hai.
+  // Pro-rata Direct Debit ke saath 3-5 working days me collect hota hai.
   const calculateAmount = (startDate) => {
     if (!membershipPlan || !startDate) return;
     const monthlyPrice = Number(membershipPlan?.all?.price) || 0;
@@ -1122,13 +1144,12 @@ const BookMembership = () => {
           : Number(appliedDiscount.data.finalPrice || 0);
     }
 
+    // Due today = sirf starter pack + delivery (pro-rata nahi)
     const totalToday = showStarterPack
       ? Number(Math.max(starterPack + 3.99 - starterDiscount, 0).toFixed(2))
-      : proRataCost;
+      : 0;
 
-    const stripeAmount = showStarterPack
-      ? Math.max(starterPack - starterDiscount, 0) + 3.99
-      : proRataCost;
+    const stripeAmount = totalToday;
 
     const breakdown = {
       pricePerClassPerChild: ppl,
@@ -1271,8 +1292,14 @@ const BookMembership = () => {
     return Object.keys(errs).length === 0;
   };
 
+  // DD ke baad: agar aaj kuch collect karna hai to card screen, warna seedha submit
   const handleDDContinue = () => {
-    if (validateDD()) setFlowStep("E");
+    if (!validateDD()) return;
+    if (needsCardPayment) {
+      setFlowStep("E");
+    } else {
+      handleSubmit();
+    }
   };
 
   // ── Split students: over-capacity ones go by explicit parent choice,
@@ -1300,7 +1327,7 @@ const BookMembership = () => {
   };
 
   const handleSubmit = async () => {
-    if (!validateCard()) return;
+    if (needsCardPayment && !validateCard()) return;
     setIsSubmitting(true);
     try {
       let parentData = {};
@@ -1420,6 +1447,7 @@ const BookMembership = () => {
             account_holder_name: payment.account_holder_name || "",
             authorise: payment.authorise || false,
             price: Number(pricingBreakdown.nextMonthPayment) || 0,
+            // Pro-rata Direct Debit ke saath collect hoga (aaj card se nahi)
             proRataAmount: Number(pricingBreakdown.finalProRataCost) || 0,
             line1: deliveryLine1,
             city: deliveryCity,
@@ -1511,13 +1539,13 @@ const BookMembership = () => {
     }
   };
 
-  // UI Flow Config
-  const fullFlowStates = ["A", "B", "C", "E", "D"];
-  const singleFlowStates = ["B", "C", "E", "D"];
-  const flowStates = isMulti ? fullFlowStates : singleFlowStates;
-  const stepsLabels = isMulti
-    ? ["Children", "Confirm & choose", "Direct Debit", "Card payment", "Done"]
-    : ["Confirm & choose", "Direct Debit", "Card payment", "Done"];
+  // UI Flow Config — card step sirf tab jab aaj kuch collect hona ho
+  const baseFlow = needsCardPayment ? ["B", "C", "E", "D"] : ["B", "C", "D"];
+  const baseLabels = needsCardPayment
+    ? ["Confirm & choose", "Direct Debit", "Card payment", "Done"]
+    : ["Confirm & choose", "Direct Debit", "Done"];
+  const flowStates = isMulti ? ["A", ...baseFlow] : baseFlow;
+  const stepsLabels = isMulti ? ["Children", ...baseLabels] : baseLabels;
   const currentStepIndex = flowStates.indexOf(flowStep);
   const activeNames =
     activeStudents.map((s) => s?.studentFirstName || "Child").join(" & ") ||
@@ -1613,7 +1641,7 @@ const BookMembership = () => {
   return (
     <div className="min-h-screen booking-page bg-[#f4f6f9] text-[#1f2733] poppins pb-28 sm:pb-16 pt-3">
       {/* Band */}
-      <div className="bg-[#1e3a6e] text-white mx-6 rounded-[14px] px-5 py-4 flex items-center gap-3 font-semibold text-[18px]">
+      <div className="bg-[#1e3a6e] text-white mx-3 sm:mx-6 rounded-[14px] px-3.5 sm:px-5 py-3 sm:py-4 flex items-center gap-2.5 sm:gap-3 font-semibold text-[16px] sm:text-[18px]">
         <span
           className="cursor-pointer opacity-90 flex items-center"
           onClick={() => {
@@ -1626,7 +1654,7 @@ const BookMembership = () => {
         Booking
       </div>
 
-      <div className="max-w-[1100px] mt-5 mx-auto md:px-6 pt-5 px-2">
+      <div className="max-w-[1100px] mt-3 sm:mt-5 mx-auto md:px-6 pt-3 sm:pt-5 px-2.5 sm:px-4">
         {/* Steps */}
         <div className="hidden md:flex items-center justify-center gap-2 mb-5 flex-wrap">
           {flowStates.map((fs, i) => {
@@ -1730,7 +1758,7 @@ const BookMembership = () => {
           </div>
         )}
         {/* Screens */}
-        <div className="bg-white mt-6 rounded-[18px] shadow-[0_8px_30px_rgba(20,40,80,0.08)] p-4 md:p-10 md:pt-7">
+        <div className="bg-white mt-4 sm:mt-6 rounded-[16px] sm:rounded-[18px] shadow-[0_8px_30px_rgba(20,40,80,0.08)] p-3.5 sm:p-6 md:p-10 md:pt-7">
           {/* SCREEN A */}
           {flowStep === "A" && (
             <div>
@@ -2151,7 +2179,11 @@ const BookMembership = () => {
                   </div>
                   <div className="grid md:grid-cols-[200px_1fr] gap-5 border border-[#e7ebf1] rounded-[14px] p-[18px] mb-[14px] items-center">
                     <div className="bg-gradient-to-br from-[#15336b] to-[#ffd21f] rounded-[12px] h-[150px] flex items-center justify-center text-white text-center font-semibold relative overflow-hidden">
-                      <img src="/assets/Kids-Size-Guide.png" alt="" />
+                      <img
+                        src={starterPackImage}
+                        alt="Samba starter pack"
+                        className="w-full h-full object-contain"
+                      />
                     </div>
                     <div>
                       <h5 className="text-[14px] md:text-[16px] font-semibold mb-2.5 text-[#1f2733]">
@@ -2683,9 +2715,7 @@ const BookMembership = () => {
                             {activeStudents.length > 1
                               ? ` × ${activeStudents.length}`
                               : ""}
-                            {discountSource === "auto"
-                              ? " (50% trial offer)"
-                              : " (discount applied)"}
+                            {" – discount applied"}
                           </span>
                           <span className="font-semibold">
                             <span className="text-[#9aa4b2] line-through text-[13px] mr-1.5">
@@ -2718,11 +2748,12 @@ const BookMembership = () => {
                     </>
                   )}
                   <div className="flex justify-between items-center text-[14px] py-[6px]  ">
-                    <span className="text-[#6b7685]">Joining fee</span>
-                    <span className="font-semibold">No joining fee</span>
-                  </div>
-                  <div className="flex justify-between items-center text-[14px] py-[6px]  ">
-                    <span className="text-[#6b7685]">{getProRataLabel()}</span>
+                    <span className="text-[#6b7685]">
+                      {getProRataLabel()}
+                      <span className="block text-[11px] text-[#6b7685]/80">
+                        Collected by Direct Debit
+                      </span>
+                    </span>
                     <span className="font-semibold">
                       £{(pricingBreakdown.finalProRataCost || 0).toFixed(2)}
                     </span>
@@ -2737,11 +2768,15 @@ const BookMembership = () => {
                     </span>
                   </div>
                   <div className="text-[12px] text-[#6b7685] bg-[#eef5ff] rounded-[8px] p-[10px_12px] mt-2.5 leading-[1.6]">
-                    <b className="text-[#1f2733]">
-                      Collected immediately (today):
-                    </b>{" "}
-                    {showStarterPack ? "the starter pack and " : ""}
-                    the pro-rata for the part-month you're joining.
+                    <b className="text-[#1f2733]">Today:</b>{" "}
+                    {showStarterPack
+                      ? "only your starter pack and delivery are paid by card."
+                      : "nothing is collected today."}
+                    <br />
+                    <b className="text-[#1f2733]">By Direct Debit:</b> your
+                    pro-rata (£
+                    {(pricingBreakdown.finalProRataCost || 0).toFixed(2)}) is
+                    collected within 3–5 working days.
                     <br />
                     <b className="text-[#1f2733]">
                       From {formatDate(firstPaymentDate)}:
@@ -2789,7 +2824,8 @@ const BookMembership = () => {
                 Set up your monthly Direct Debit
               </div>
               <div className="text-center text-[#6b7685] text-[14px] mb-6">
-                This covers your membership, collected on the 1st of each month
+                This covers your pro-rata and membership, collected by Direct
+                Debit
               </div>
 
               <div className="grid md:grid-cols-[1fr_1.3fr] gap-8">
@@ -2807,7 +2843,13 @@ const BookMembership = () => {
                   </div>
                   <div className="flex justify-between text-[13.5px] py-1 text-[#6b7685]">
                     <span>Start date</span>
-                    <span>{selectedDate || "-"}</span>
+                    <span>{formatDateForDisplay(selectedDate) || "-"}</span>
+                  </div>
+                  <div className="flex justify-between text-[13.5px] py-1 text-[#6b7685]">
+                    <span>Pro-rata (3–5 working days)</span>
+                    <span>
+                      £{(pricingBreakdown.finalProRataCost || 0).toFixed(2)}
+                    </span>
                   </div>
                   <div className="flex justify-between text-[13.5px] py-1 text-[#6b7685]">
                     <span>First full payment</span>
@@ -2829,8 +2871,8 @@ const BookMembership = () => {
                     Direct Debit details
                   </h3>
                   <p className="text-[13px] text-[#6b7685] mb-[18px]">
-                    Your monthly membership payment is collected by Direct Debit
-                    on the 1st of each month.
+                    Your pro-rata is collected within 3–5 working days, then
+                    your monthly membership payment on the 1st of each month.
                   </p>
 
                   <div className="mb-4">
@@ -3015,10 +3057,15 @@ const BookMembership = () => {
                 </button>
                 <button
                   onClick={handleDDContinue}
-                  disabled={!isDDValid}
-                  className="sm:w-auto font-semibold text-[15px] rounded-[12px] px-[34px] py-3.5 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0]"
+                  disabled={!isDDValid || isSubmitting}
+                  className="sm:w-auto font-semibold text-[15px] rounded-[12px] px-[34px] py-3.5 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0] flex items-center justify-center gap-2"
                 >
-                  Continue to card payment
+                  {isSubmitting && <Loader2 className="animate-spin w-4 h-4" />}
+                  {needsCardPayment
+                    ? "Continue to card payment"
+                    : isSubmitting
+                      ? "Processing..."
+                      : "Confirm membership"}
                 </button>
               </div>
             </div>
@@ -3031,8 +3078,8 @@ const BookMembership = () => {
                 Pay for your starter pack
               </div>
               <div className="text-center text-[#6b7685] text-[14px] mb-6">
-                Your starter pack & delivery are taken today by card — a one-off
-                payment
+                Only your starter pack & delivery are taken today by card — a
+                one-off payment
               </div>
 
               <div className="grid md:grid-cols-[1fr_1.3fr] gap-8">
@@ -3064,7 +3111,7 @@ const BookMembership = () => {
                           {isApplied &&
                             pricingBreakdown.starterDiscount > 0 && (
                               <div className="flex justify-between text-[13.5px] py-1 text-[#0e7a4d] font-semibold">
-                                <span>Discount</span>
+                                <span>Starter pack discount applied</span>
                                 <span>
                                   -£
                                   {(
@@ -3076,10 +3123,6 @@ const BookMembership = () => {
                         </>
                       );
                     })()}
-                  <div className="flex justify-between text-[13.5px] py-1 text-[#6b7685]">
-                    <span>Joining fee</span>
-                    <span>£0.00</span>
-                  </div>
                   <div className="flex justify-between text-[15px] font-bold text-[#1e3a6e] mt-[14px] border-t border-[#d4e0f5] pt-[12px]">
                     <span className="text-[15px] font-bold">Total today</span>
                     <span className="text-[15px] font-bold">
@@ -3087,9 +3130,12 @@ const BookMembership = () => {
                     </span>
                   </div>
                   <div className="text-[12px] text-[#6b7685] bg-[#eef5ff] rounded-lg p-3 mt-2 leading-[1.6]">
-                    Your monthly membership Direct Debit (£
+                    Your pro-rata (£
+                    {(pricingBreakdown.finalProRataCost || 0).toFixed(2)}) is
+                    collected by Direct Debit within 3–5 working days. Your
+                    monthly membership (£
                     {(pricingBreakdown.nextMonthPayment || 0).toFixed(2)})
-                    starts separately from {formatDate(firstPaymentDate)}.
+                    starts from {formatDate(firstPaymentDate)}.
                   </div>
                 </div>
 
@@ -3314,7 +3360,8 @@ const BookMembership = () => {
                   ))}
                   <div className="flex items-center gap-3.5 py-2.5 font-semibold text-[14px]">
                     <CalendarIcon size={16} className="text-[#3b7df6]" /> Starts{" "}
-                    {selectedDate || "-"} · {membershipPlan?.label || "Plan"}
+                    {formatDateForDisplay(selectedDate) || "-"} ·{" "}
+                    {membershipPlan?.label || "Plan"}
                   </div>
                 </div>
               </div>
@@ -3343,7 +3390,7 @@ const BookMembership = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
             onClick={() => setIsSizeChartOpen(false)}
           >
             <motion.div
@@ -3351,16 +3398,16 @@ const BookMembership = () => {
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4 }}
-              className="bg-white rounded-3xl w-full max-w-5xl shadow-2xl relative flex flex-col max-h-[90vh] overflow-hidden"
+              className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-5xl shadow-2xl relative flex flex-col max-h-[92vh] overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <div className="flex justify-between items-center px-8 py-5 border-b border-gray-100">
+              <div className="flex justify-between items-center px-4 sm:px-8 py-3.5 sm:py-5 border-b border-gray-100">
                 <div>
-                  <span className="text-[14px] uppercase tracking-wider text-[#237FEA] font-semibold">
+                  <span className="text-[12px] sm:text-[14px] uppercase tracking-wider text-[#237FEA] font-semibold">
                     Size guides
                   </span>
-                  <h2 className="text-[21px] font-semibold text-gray-900 leading-tight">
+                  <h2 className="text-lg sm:text-[21px] font-semibold text-gray-900 leading-tight">
                     Kids Size Chart
                   </h2>
                 </div>
@@ -3525,7 +3572,7 @@ const BookMembership = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
             onClick={() => !isSavingChild && setIsAddChildOpen(false)}
           >
             <motion.div
@@ -3533,29 +3580,29 @@ const BookMembership = () => {
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4 }}
-              className="bg-white rounded-3xl w-full max-w-[640px] shadow-2xl relative flex flex-col max-h-[90vh] overflow-hidden"
+              className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-[640px] shadow-2xl relative flex flex-col max-h-[92vh] overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
-              <div className="flex justify-between items-center px-7 py-5 border-b border-gray-100">
+              <div className="flex justify-between items-center px-4 sm:px-7 py-3.5 sm:py-5 border-b border-gray-100">
                 <div>
-                  <span className="text-[14px] uppercase tracking-wider text-[#3b7df6] font-semibold">
+                  <span className="text-[12px] sm:text-[14px] uppercase tracking-wider text-[#3b7df6] font-semibold">
                     New child
                   </span>
-                  <h2 className="text-[19px] font-semibold text-gray-900 leading-tight">
+                  <h2 className="text-base sm:text-[19px] font-semibold text-gray-900 leading-tight">
                     Add a new child
                   </h2>
                 </div>
                 <button
                   onClick={() => !isSavingChild && setIsAddChildOpen(false)}
-                  className="p-2 hover:bg-gray-100 rounded-full transition-colors focus:outline-none"
+                  className="p-1.5 hover:bg-gray-100 rounded-full transition-colors focus:outline-none"
                 >
                   <X className="w-5 h-5 text-gray-400 hover:text-gray-600" />
                 </button>
               </div>
 
               {/* Body */}
-              <div className="p-7 overflow-y-auto">
+              <div className="p-4 sm:p-7 overflow-y-auto">
                 <div className="grid grid-cols-2 gap-x-5 gap-y-4">
                   {/* First name */}
                   <div>

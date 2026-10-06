@@ -81,9 +81,9 @@ const Surveys = () => {
   };
 
   return (
-    <div className="lg:p-8 p-5 animate-fadeIn">
-      <div className="mb-6">
-        <h2 className="text-[#282829] font-bold text-[32px] font-semibold">
+    <div className="lg:p-8 md:p-6 p-3 sm:p-5 animate-fadeIn">
+      <div className="mb-4 sm:mb-6">
+        <h2 className="text-[#282829] font-bold text-[22px] sm:text-[28px] md:text-[32px]">
           Surveys
         </h2>
       </div>
@@ -173,22 +173,22 @@ const Surveys = () => {
           </div>
 
           {/* Mobile View */}
-          <div className="md:hidden space-y-4">
+          <div className="md:hidden space-y-3 sm:space-y-4">
             {surveys.map((survey) => (
               <div
                 key={survey.id}
-                className="bg-white border border-[#E2E1E5] rounded-[24px] p-6"
+                className="bg-white border border-[#E2E1E5] rounded-[18px] sm:rounded-[24px] p-4 sm:p-6"
               >
-                <h3 className="text-[#191919] font-bold text-[18px] mb-1">
+                <h3 className="text-[#191919] font-bold text-[16px] sm:text-[18px] mb-1">
                   {survey.title}
                 </h3>
-                <p className="text-[#717073] text-[14px] mb-5">{survey.date}</p>
-                <div className="flex items-center gap-2 mb-4">
+                <p className="text-[#717073] text-[13px] sm:text-[14px] mb-3 sm:mb-5">{survey.date}</p>
+                <div className="flex items-center gap-2 mb-3 sm:mb-4">
                   <div
                     className={`w-2 h-2 rounded-full ${getStatusDot(survey.status)}`}
                   ></div>
                   <span
-                    className={`text-[14px] ${getStatusColor(survey.status)} font-semibold`}
+                    className={`text-[13.5px] sm:text-[14px] ${getStatusColor(survey.status)} font-semibold`}
                   >
                     {survey.status}
                   </span>
@@ -196,12 +196,12 @@ const Surveys = () => {
                 {survey.status === "Incompleted" ? (
                   <button
                     onClick={() => navigate(`/surveys/${survey.id}`)}
-                    className="bg-[#042C89] text-white px-6 py-3 rounded-[14px] text-[14px] font-bold hover:bg-[#032066] transition-colors shadow-sm"
+                    className="bg-[#042C89] text-white w-full sm:w-auto px-5 sm:px-6 py-2.5 sm:py-3 rounded-[12px] sm:rounded-[14px] text-[13.5px] sm:text-[14px] font-bold hover:bg-[#032066] transition-colors shadow-sm"
                   >
                     Complete survey
                   </button>
                 ) : (
-                  <div className="text-green-600 text-md font-semibold">
+                  <div className="text-green-600 text-sm sm:text-md font-semibold">
                     Survey completed
                   </div>
                 )}

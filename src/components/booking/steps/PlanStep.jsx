@@ -23,12 +23,12 @@ export default function PlanStep() {
       : [];
 
   return (
-    <div className="max-w-[696px] mx-auto poppins">
-      <h2 className="md:text-[24px] text-[18px] font-semibold poppins text-center mb-4">
+    <div className="max-w-[696px] mx-auto poppins px-1 sm:px-0">
+      <h2 className="text-[17px] sm:text-[20px] md:text-[24px] font-semibold poppins text-center mb-3 sm:mb-4">
         Which plan do you want to book?
       </h2>
 
-      <label className="text-[#282829] poppins text-[16px] block mb-2">
+      <label className="text-[#282829] poppins text-[13.5px] sm:text-[15px] md:text-[16px] block mb-1.5 sm:mb-2">
         Select Plan
       </label>
 

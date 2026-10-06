@@ -253,26 +253,26 @@ const AddFeedbackModal = ({ isOpen, onClose }) => {
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <div className="bg-white w-full max-w-[550px] max-h-[90vh] overflow-y-auto rounded-[20px] p-0 relative shadow-xl mx-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4">
+            <div className="bg-white w-full max-w-[550px] max-h-[92vh] overflow-y-auto rounded-[18px] sm:rounded-[20px] p-0 relative shadow-xl mx-auto">
                 {/* Header */}
-                <div className="px-6 py-5 flex items-center justify-between relative border-b border-gray-100">
+                <div className="px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between relative border-b border-gray-100">
                     <button
                         onClick={() => {
                             onClose();
                             emptyForm();
                         }}
-                        className="p-1 hover:bg-gray-100 rounded-full transition-colors absolute left-6"
+                        className="p-1 hover:bg-gray-100 rounded-full transition-colors absolute left-4 sm:left-6"
                     >
                         <X size={20} className="text-[#333]" strokeWidth={1.5} />
                     </button>
-                    <h2 className="text-[20px] font-bold text-[#191919] w-full text-center gilory">
+                    <h2 className="text-[18px] sm:text-[20px] font-bold text-[#191919] w-full text-center gilory">
                         Add Feedback
                     </h2>
                 </div>
 
                 {/* Body */}
-                <div className="p-8 space-y-5">
+                <div className="p-4 sm:p-8 space-y-4 sm:space-y-5">
                     {/* Service Type Selection - FIRST */}
                     <div>
                         <label className="block text-[15px] font-medium text-[#191919] mb-2.5 gilory">
@@ -498,22 +498,22 @@ const AddFeedbackModal = ({ isOpen, onClose }) => {
                     </div>
 
                     {/* Footer Buttons */}
-                    <div className="flex gap-4 pt-4">
+                    <div className="flex gap-2.5 sm:gap-4 pt-2 sm:pt-4">
                         <button
                             onClick={() => {
                                 onClose();
                                 emptyForm();
                             }}
-                            className="flex-1 py-3.5 rounded-xl border border-gray-200 text-[#5B6572] font-semibold hover:bg-gray-50 transition-colors gilory"
+                            className="flex-1 py-2.5 sm:py-3.5 rounded-xl border border-gray-200 text-[#5B6572] font-semibold text-sm sm:text-base hover:bg-gray-50 transition-colors gilory"
                         >
                             Cancel
                         </button>
                         <button
                             onClick={handleSubmit}
                             disabled={loading}
-                            className="flex-1 py-3.5 rounded-xl bg-[#1B7AF9] text-white font-semibold flex items-center justify-center gap-2 hover:bg-blue-600 transition-colors shadow-blue-200 shadow-lg gilory disabled:opacity-70 disabled:cursor-not-allowed"
+                            className="flex-1 py-2.5 sm:py-3.5 rounded-xl bg-[#1B7AF9] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 hover:bg-blue-600 transition-colors shadow-blue-200 shadow-lg gilory disabled:opacity-70 disabled:cursor-not-allowed"
                         >
-                            {loading && <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>}
+                            {loading && <span className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>}
                             {loading ? "Submitting..." : "Submit"}
                         </button>
                     </div>

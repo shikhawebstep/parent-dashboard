@@ -307,27 +307,27 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+    <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm flex justify-center items-center z-50 p-3 sm:p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[24px] shadow-2xl custom-scrollbar"
+        className="bg-white w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-[18px] sm:rounded-[24px] shadow-2xl custom-scrollbar"
       >
-        <div className="sticky top-0 bg-white/80 backdrop-blur-md z-10 px-8 py-6 border-b border-gray-100 flex justify-between items-center">
+        <div className="sticky top-0 bg-white/80 backdrop-blur-md z-10 px-4 sm:px-8 py-4 sm:py-6 border-b border-gray-100 flex justify-between items-center">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Change Plan</h2>
-            <p className="text-sm text-gray-500 mt-1 font-medium">Select a new plan and pick your start date.</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Change Plan</h2>
+            <p className="text-xs sm:text-sm text-gray-500 mt-0.5 sm:mt-1 font-medium">Select a new plan and pick your start date.</p>
           </div>
           <button
             onClick={() => setIsPopupOpen(false)}
-            className="p-2.5 bg-gray-50 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-700"
+            className="p-2 sm:p-2.5 bg-gray-50 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-700"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-8">
+        <div className="p-4 sm:p-8">
           <div className="mb-8">
             <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-3 uppercase tracking-wide">
               <CheckCircle2 className="w-4 h-4 text-[#042C89]" />

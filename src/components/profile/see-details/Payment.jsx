@@ -4,8 +4,8 @@ import React from 'react'
 import Loader from '../../Loader';
 
 const Section = ({ title, children }) => (
-  <div className="bg-white rounded-[30px] p-4 sm:p-5 mb-4">
-    <h2 className="text-[20px] sm:text-[24px] font-semibold text-[#282829] mb-4">{title}</h2>
+  <div className="bg-white rounded-[20px] sm:rounded-[30px] p-3.5 sm:p-5 mb-3.5 sm:mb-4">
+    <h2 className="text-[18px] sm:text-[24px] font-semibold text-[#282829] mb-3 sm:mb-4">{title}</h2>
     {children}
   </div>
 )
@@ -19,7 +19,7 @@ const Payment = ({ booking, details, loading }) => {
   }
   if (!details) {
     return (
-      <div className="p-6 text-center bg-white rounded-[30px]">
+      <div className="p-4 sm:p-6 text-center bg-white rounded-[20px] sm:rounded-[30px]">
         <p className="text-[#3c3c3d] font-medium">No details available.</p>
       </div>
     )
@@ -58,10 +58,10 @@ const Payment = ({ booking, details, loading }) => {
         {detailss.map((item, i) => (
           <div
             key={item.label}
-            className={`flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 sm:gap-0 py-3 sm:py-4 text-sm ${i < detailss.length - 1 ? 'border-b border-gray-100' : ''}`}
+            className={`flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 sm:gap-0 py-2.5 sm:py-4 text-sm ${i < detailss.length - 1 ? 'border-b border-gray-100' : ''}`}
           >
-            <span className="text-[#717073] text-[14px] sm:text-[16px] font-semibold sm:w-32 shrink-0">{item.label}</span>
-            <span className="text-[#282829] text-[14px] sm:text-[16px] font-semibold capitalize sm:text-right break-all">{item.value}</span>
+            <span className="text-[#717073] text-[13px] sm:text-[16px] font-semibold sm:w-32 shrink-0">{item.label}</span>
+            <span className="text-[#282829] text-[13.5px] sm:text-[16px] font-semibold capitalize sm:text-right break-all">{item.value}</span>
           </div>
         ))}
       </Section>
@@ -70,20 +70,20 @@ const Payment = ({ booking, details, loading }) => {
       {details.serviceType === "weekly class membership" && (
         <Section title="Subscription">
           <div className="flex justify-between items-center gap-3">
-            <span className="text-[#282829] text-[14px] sm:text-[16px] font-semibold">{subscription.plan}</span>
+            <span className="text-[#282829] text-[13.5px] sm:text-[16px] font-semibold">{subscription.plan}</span>
             <div className="flex items-center gap-3 shrink-0">
-              <span className="text-[#282829] text-[14px] sm:text-[16px] font-semibold">{subscription.price}</span>
+              <span className="text-[#282829] text-[13.5px] sm:text-[16px] font-semibold">{subscription.price}</span>
             </div>
           </div>
         </Section>
       )}
 
       {/* Payments */}
-      <div className="bg-white rounded-[30px] py-4 sm:py-5 mb-4">
-        <h2 className="text-[20px] sm:text-[24px] font-semibold text-[#282829] mb-4 px-4 sm:px-5">Payments</h2>
+      <div className="bg-white rounded-[20px] sm:rounded-[30px] py-3.5 sm:py-5 mb-4">
+        <h2 className="text-[18px] sm:text-[24px] font-semibold text-[#282829] mb-3 sm:mb-4 px-3.5 sm:px-5">Payments</h2>
 
         {/* Mobile card view */}
-        <div className="block sm:hidden px-4 space-y-3">
+        <div className="block sm:hidden px-3.5 space-y-2.5">
           {payments?.map((p) => {
             const amount = p.price ?? p.amount ?? '-'
             const status = p.paymentStatus ?? p.payment_status ?? '-'
@@ -94,7 +94,7 @@ const Payment = ({ booking, details, loading }) => {
             const isPending = status === 'pending' || status === 'pending_submission'
 
             return (
-              <div key={p.id} className="border border-gray-100 rounded-2xl p-4 space-y-2">
+              <div key={p.id} className="border border-gray-100 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-2">
                     <span className={`w-2 h-2 rounded-full shrink-0 ${failed ? 'bg-red-500' : isPending ? 'bg-yellow-400' : 'bg-green-500'}`} />

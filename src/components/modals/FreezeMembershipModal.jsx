@@ -89,36 +89,36 @@ const FreezeMembershipModal = ({ isOpen, onClose, booking, onSuccess }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-[#00000066] flex justify-center items-center z-50 p-4">
-            <div className="bg-white rounded-2xl w-full max-w-lg p-6 relative shadow-xl">
+        <div className="fixed inset-0 bg-[#00000066] flex justify-center items-center z-50 p-3 sm:p-4">
+            <div className="bg-white rounded-2xl w-full max-w-lg p-4 sm:p-6 relative shadow-xl max-h-[92vh] overflow-y-auto">
                 <button
-                    className="absolute top-4 right-4 p-2 text-gray-500 hover:text-gray-700 transition-colors"
+                    className="absolute top-3.5 sm:top-4 right-3.5 sm:right-4 p-1.5 text-gray-500 hover:text-gray-700 transition-colors"
                     onClick={onClose}
                 >
                     ✕
                 </button>
 
-                <h2 className="text-2xl font-bold text-gray-900 mb-6 border-b pb-4">Freeze Membership</h2>
+                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6 border-b pb-3 sm:pb-4">Freeze Membership</h2>
 
-                <div className="space-y-4">
+                <div className="space-y-3.5 sm:space-y-4">
                     <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-1">Freeze Start Date</label>
+                        <label className="block text-[13px] sm:text-sm font-semibold text-gray-700 mb-1">Freeze Start Date</label>
                         <input
                             type="date"
                             name="freezeStartDate"
                             value={formData.freezeStartDate}
                             onChange={handleChange}
-                            className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#042C89] focus:outline-none"
+                            className="w-full border border-gray-300 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-[13.5px] sm:text-sm focus:ring-2 focus:ring-[#042C89] focus:outline-none"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-1">Duration (Months)</label>
+                        <label className="block text-[13px] sm:text-sm font-semibold text-gray-700 mb-1">Duration (Months)</label>
                         <select
                             name="freezeDurationMonths"
                             value={formData.freezeDurationMonths}
                             onChange={handleChange}
-                            className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#042C89] focus:outline-none"
+                            className="w-full border border-gray-300 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-[13.5px] sm:text-sm focus:ring-2 focus:ring-[#042C89] focus:outline-none"
                         >
                             <option value={1}>1 Month</option>
                             <option value={2}>2 Months</option>
@@ -130,38 +130,38 @@ const FreezeMembershipModal = ({ isOpen, onClose, booking, onSuccess }) => {
                     </div>
 
                     {reactivateOn && (
-                        <div className="bg-blue-50 text-[#042C89] px-4 py-3 rounded-lg border border-blue-100 text-sm font-medium">
+                        <div className="bg-blue-50 text-[#042C89] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-lg border border-blue-100 text-[12.5px] sm:text-sm font-medium">
                             Membership will automatically reactivate on <span className="font-bold">{reactivateOn}</span>.
                         </div>
                     )}
 
                     <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-1">Reason for Freezing</label>
+                        <label className="block text-[13px] sm:text-sm font-semibold text-gray-700 mb-1">Reason for Freezing</label>
                         <textarea
                             name="reasonForFreezing"
                             value={formData.reasonForFreezing}
                             onChange={handleChange}
-                            rows={4}
+                            rows={3}
                             placeholder="e.g. Student traveling abroad"
-                            className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#042C89] focus:outline-none"
+                            className="w-full border border-gray-300 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-[13.5px] sm:text-sm focus:ring-2 focus:ring-[#042C89] focus:outline-none"
                         />
                     </div>
 
-                    <div className="pt-4 flex gap-4">
+                    <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4">
                         <button
                             onClick={onClose}
-                            className="flex-1 bg-gray-100 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-200 transition-colors"
+                            className="flex-1 bg-gray-100 text-gray-700 font-bold py-2.5 sm:py-3 text-[13.5px] sm:text-[15px] rounded-xl hover:bg-gray-200 transition-colors"
                         >
                             Cancel
                         </button>
                         <button
                             onClick={handleSubmit}
                             disabled={isSubmitting}
-                            className="flex-1 bg-[#042C89] text-white font-bold py-3 rounded-xl hover:bg-[#032066] transition-colors flex justify-center items-center gap-2 disabled:opacity-70"
+                            className="flex-1 bg-[#042C89] text-white font-bold py-2.5 sm:py-3 text-[13.5px] sm:text-[15px] rounded-xl hover:bg-[#032066] transition-colors flex justify-center items-center gap-2 disabled:opacity-70"
                         >
                             {isSubmitting ? (
                                 <>
-                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                    <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
                                     Freezing...
                                 </>
                             ) : (

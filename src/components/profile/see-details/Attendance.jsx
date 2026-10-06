@@ -41,16 +41,16 @@ const Attendance = ({ booking, details, loading }) => {
   };
 
   return (
-    <div className="py-4 sm:py-6 bg-white rounded-[30px] min-h-screen">
-      <h1 className="text-lg sm:text-xl px-4 sm:px-6 font-semibold text-gray-800 mb-4">Attendance</h1>
+    <div className="py-3.5 sm:py-6 bg-white rounded-[20px] sm:rounded-[30px] min-h-screen">
+      <h1 className="text-base sm:text-xl px-3.5 sm:px-6 font-semibold text-gray-800 mb-3 sm:mb-4">Attendance</h1>
 
       {/* Tab Buttons */}
-      <div className="flex px-4 sm:px-6 gap-2 mb-5 flex-wrap">
+      <div className="flex px-3.5 sm:px-6 gap-1.5 sm:gap-2 mb-4 sm:mb-5 flex-wrap">
         {attendanceDataMain.map((s) => (
           <button
             key={s.id}
             onClick={() => setActiveTab(s.id)}
-            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-[12px] text-[14px] sm:text-[16px] font-semibold transition-colors ${
+            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-[10px] sm:rounded-[12px] text-[13px] sm:text-[16px] font-semibold transition-colors ${
               (activeTab === s.id) || (!activeTab && attendanceDataMain[0]?.id === s.id)
                 ? 'bg-[#042C89] text-white'
                 : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
@@ -62,10 +62,10 @@ const Attendance = ({ booking, details, loading }) => {
       </div>
 
       {/* Mobile card view */}
-      <div className="block sm:hidden px-4 space-y-3">
+      <div className="block sm:hidden px-3.5 space-y-2.5">
         {sessions.length > 0 ? (
           sessions.map((session) => (
-            <div key={session.id} className="border border-gray-100 rounded-2xl p-4 space-y-3">
+            <div key={session.id} className="border border-gray-100 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
               <div className="flex justify-between items-start">
                 <span className="text-[13px] text-gray-500 font-semibold">Class Venue</span>
                 <span className="text-[13px] font-semibold text-gray-800 text-right max-w-[60%]">{venue}</span>

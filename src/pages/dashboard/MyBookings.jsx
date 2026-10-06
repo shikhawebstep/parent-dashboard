@@ -22,7 +22,7 @@ function PillButton({ color = "blue", onClick, children, type = "button", disabl
             type={type}
             onClick={onClick}
             disabled={disabled}
-            className={`w-full block text-center px-2 2xl:px-4 py-2.5 2xl:py-3 rounded-[12px] font-semibold 2xl:text-sm md:text-[12px] text-[14px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${pillButtonClasses[color]} ${className}`}
+            className={`w-full block text-center px-2.5 2xl:px-4 py-2 sm:py-2.5 2xl:py-3 rounded-[10px] sm:rounded-[12px] font-semibold 2xl:text-sm md:text-[12px] text-[13px] sm:text-[14px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${pillButtonClasses[color]} ${className}`}
         >
             {children}
         </button>
@@ -316,14 +316,14 @@ const MyBookings = () => {
     }
 
     return (
-        <div className="md:p-4 p-2 md:space-y-8 animate-fadeIn min-h-screen bg-[#fff] rounded-[30px] md:m-6 m-4">
+        <div className="p-3 sm:p-4 md:space-y-8 animate-fadeIn min-h-screen bg-[#fff] rounded-[20px] sm:rounded-[30px] m-2 sm:m-4 md:m-6">
             {/* Tabs */}
-            <div className="flex items-center md:gap-8 gap-2 mb-7 md:mb-0  pb-6">
+            <div className="flex items-center gap-1.5 sm:gap-2 md:gap-8 mb-5 sm:mb-7 md:mb-0 pb-3 sm:pb-6 overflow-x-auto">
                 {tabs.map((tab) => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
-                        className={`md:text-[18px] text-[16px] font-semibold md:px-5 px-2 py-2.5 rounded-[14px] relative transition-colors ${activeTab === tab
+                        className={`md:text-[18px] text-[13.5px] sm:text-[16px] font-semibold md:px-5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-[10px] sm:rounded-[14px] relative transition-colors whitespace-nowrap ${activeTab === tab
                             ? 'bg-[#042C89] text-white'
                             : 'text-[#282829] hover:text-[#282829]'
                             }`}
@@ -334,10 +334,10 @@ const MyBookings = () => {
             </div>
 
             {/* Content */}
-            <div className="space-y-6 relative">
+            <div className="space-y-4 sm:space-y-6 relative">
                 {(activeTab === 'Upcoming' && filteredBookings.length > 0) && (
                     <div className="mb-4 absolute -top-5 left-4">
-                        <span className="bg-[#0DD180] text-white text-[12px] font-bold px-3 py-1 rounded-[16px] uppercase">
+                        <span className="bg-[#0DD180] text-white text-[11px] sm:text-[12px] font-bold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-[16px] uppercase">
                             Coming Up
                         </span>
                     </div>
@@ -361,22 +361,22 @@ const MyBookings = () => {
                             <div key={formatted.id || index}>
 
                                 {showMonthHeader && !isCurrentMonth && (
-                                    <div className="flex items-center gap-4 mb-4 mt-8 bg-[#EAF0FF] p-2 px-11 md:text-[24px] text-[20px] rounded-[15px] text-[#042C89] font-bold uppercase w-full">
-                                        <img src="/assets/calender.png" className='w-6' alt="" />
+                                    <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 mt-6 sm:mt-8 bg-[#EAF0FF] p-2 sm:p-2.5 px-4 sm:px-6 md:px-11 text-[16px] sm:text-[20px] md:text-[24px] rounded-[12px] sm:rounded-[15px] text-[#042C89] font-bold uppercase w-full">
+                                        <img src="/assets/calender.png" className='w-5 sm:w-6' alt="" />
                                         {formatted.fullMonth} {formatted.year}
                                     </div>
                                 )}
-                                <div className="bg-[#F8F8F8] p-6 py-2 rounded-[16px] flex flex-col md:flex-row  overflow-hidden mb-4">
+                                <div className="bg-[#F8F8F8] p-3.5 sm:p-5 md:p-6 py-3.5 md:py-2 rounded-[16px] flex flex-col md:flex-row overflow-hidden mb-4">
                                     {/* Date Column */}
 
-                                    <div className="md:w-[120px] text-left flex flex-col md:items-center md:text-center 2xl:px-5 px-0  2xl:pe-10 md:pe-5 md:justify-center md:border-r border-b md:border-b-0 border-[#E2E1E5]">
-                                        <span className="text-[#5F5F6D] 2xl:text-[24px] text-[20px] font-bold block">{formatted.day}</span>
-                                        <span className="text-[#5F5F6D] font-bold 2xl:text-[42px] text-[36px]">{formatted.date}</span>
+                                    <div className="md:w-[120px] text-left flex flex-row md:flex-col items-center md:text-center gap-3 md:gap-0 pb-2.5 md:pb-0 md:justify-center md:border-r border-b md:border-b-0 border-[#E2E1E5]">
+                                        <span className="text-[#5F5F6D] 2xl:text-[24px] text-[16px] sm:text-[20px] font-bold block">{formatted.day}</span>
+                                        <span className="text-[#5F5F6D] font-bold 2xl:text-[42px] text-[26px] sm:text-[36px]">{formatted.date}</span>
                                     </div>
 
 
                                     {/* Details */}
-                                    <div className="flex-1 xl:flex grid grid-cols-1 sm:grid-cols-2 mt-4 md:mt-0 md:grid-cols-3 md:ps-7 lg:gap-6 gap-3 justify-between items-center">
+                                    <div className="flex-1 xl:flex grid grid-cols-1 sm:grid-cols-2 mt-3 sm:mt-4 md:mt-0 md:grid-cols-3 md:ps-7 lg:gap-6 gap-2.5 sm:gap-3 justify-between items-center">
                                         <div className='self-start xl:w-[16%]'>
                                             <p className="text-[#9E9FAA] 2xl:text-[16px] text-[14px] mb-1">Venue</p>
                                             <p className="text-[#5F5F6D] 2xl:text-[16px] text-[14px] font-semibold">{formatted.venue}</p>

@@ -64,15 +64,22 @@ const TABS = ["Parent Profile", "Student Profile", "Service History", "Feedback"
 const phoneInputStyles = `
 .phone-field .react-tel-input .form-control {
     width: 100% !important;
-    height: 52px !important;
-    border-radius: 15px !important;
+    height: 48px !important;
+    border-radius: 12px !important;
     border: 1px solid #D1D5DB !important;
-    font-size: 14px !important;
+    font-size: 13.5px !important;
     font-weight: 600 !important;
     color: #383A46 !important;
-    padding-left: 52px !important;
+    padding-left: 48px !important;
     background: #fff !important;
-   
+}
+@media (min-width: 640px) {
+    .phone-field .react-tel-input .form-control {
+        height: 52px !important;
+        border-radius: 15px !important;
+        font-size: 14px !important;
+        padding-left: 52px !important;
+    }
 }
 .phone-field.editable .react-tel-input .form-control {
     background: #fff !important;
@@ -83,22 +90,39 @@ const phoneInputStyles = `
 .phone-field .react-tel-input .flag-dropdown {
     border: 1px solid #D1D5DB !important;
     border-right: none !important;
-    border-radius: 15px 0 0 15px !important;
+    border-radius: 12px 0 0 12px !important;
     background: transparent !important;
 }
+@media (min-width: 640px) {
+    .phone-field .react-tel-input .flag-dropdown {
+        border-radius: 15px 0 0 15px !important;
+    }
+}
 .phone-field .react-tel-input .selected-flag {
-    border-radius: 15px 0 0 15px !important;
+    border-radius: 12px 0 0 12px !important;
     padding: 0 8px 0 10px !important;
     background: transparent !important;
+}
+@media (min-width: 640px) {
+    .phone-field .react-tel-input .selected-flag {
+        border-radius: 15px 0 0 15px !important;
+    }
 }
 .phone-field .react-tel-input .selected-flag:hover,
 .phone-field .react-tel-input .selected-flag:focus,
 .phone-field .react-tel-input .flag-dropdown.open .selected-flag {
     background: #fff !important;
-    border-radius: 15px 0 0 15px !important;
+    border-radius: 12px 0 0 12px !important;
+}
+@media (min-width: 640px) {
+    .phone-field .react-tel-input .selected-flag:hover,
+    .phone-field .react-tel-input .selected-flag:focus,
+    .phone-field .react-tel-input .flag-dropdown.open .selected-flag {
+        border-radius: 15px 0 0 15px !important;
+    }
 }
 .phone-field .react-tel-input .country-list {
-    border-radius: 15px !important;
+    border-radius: 14px !important;
     box-shadow: 0 4px 20px rgba(0,0,0,0.12) !important;
     font-size: 13px !important;
     z-index: 9999 !important;
@@ -438,15 +462,15 @@ const ParentProfile = () => {
     };
 
     return (
-        <div className="min-h-screen md:p-0 p-5">
+        <div className="min-h-screen md:p-0 p-3.5 sm:p-5">
             <style>{phoneInputStyles}</style>
 
-            <div className="flex gap-5 mt-2 items-start md:flex-row flex-col-reverse">
+            <div className="flex gap-4 sm:gap-5 mt-2 items-start md:flex-row flex-col-reverse">
                 {/* LEFT */}
-                <div className="flex-1 lg:w-9/12 min-w-0 space-y-5">
+                <div className="flex-1 lg:w-9/12 min-w-0 space-y-4 sm:space-y-5">
 
                     {/* Parent Info Card */}
-                    <div className="bg-white rounded-[16px] md:p-6 shadow-sm p-3">
+                    <div className="bg-white rounded-[16px] p-3.5 sm:p-5 md:p-6 shadow-sm">
                         {parents.length === 0 && (
                             <div className="text-center py-12">
                                 <p className="text-gray-500 font-medium mb-4 text-[18px]">No parent information found.</p>
@@ -624,9 +648,9 @@ const ParentProfile = () => {
 
                     {/* Emergency Contact Card */}
                     {hasEmergencyContact && (
-                        <div className="bg-white rounded-[16px] md:p-6 shadow-sm p-3">
+                        <div className="bg-white rounded-[16px] p-3.5 sm:p-5 md:p-6 shadow-sm">
                             <div className="flex justify-between items-center mb-4">
-                                <h2 className="font-bold text-[18px] text-[#282829]">Emergency contact details</h2>
+                                <h2 className="font-bold text-[16px] sm:text-[18px] text-[#282829]">Emergency contact details</h2>
                                 {emergencyEditing ? (
                                     <button onClick={handleSaveEmergency} className="text-gray-500 hover:text-black">
                                         <Save size={18} />
@@ -639,14 +663,14 @@ const ParentProfile = () => {
                                 )}
                             </div>
 
-                            <label className="flex items-center gap-2 text-[14px] text-[#717073] font-medium mb-5 cursor-pointer select-none">
+                            <label className="flex items-center gap-2 text-[13.5px] sm:text-[14px] text-[#717073] font-medium mb-4 sm:mb-5 cursor-pointer select-none">
                                 <input type="checkbox" checked={sameAsParent}
                                     onChange={(e) => setSameAsParent(e.target.checked)}
                                     className="w-4 h-4 accent-[#042C89]" />
                                 Fill same as above
                             </label>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                                 <Field label="First name" error={emergencyErrors.emergencyFirstName}>
                                     <input value={emergency.emergencyFirstName}
                                         disabled={!(!sameAsParent && emergencyEditing)}
@@ -685,36 +709,36 @@ const ParentProfile = () => {
                 </div>
 
                 {/* RIGHT SIDEBAR */}
-                <div className="xl:w-[30%] md:w-[40%]  m-auto mt-5 md:mt-0 w-full">
-                    <div className="bg-[#363E49] rounded-[30px] overflow-hidden text-white shadow-lg flex flex-col lg:p-4 p-3 h-fit">
+                <div className="xl:w-[30%] md:w-[40%] m-auto mt-4 md:mt-0 w-full">
+                    <div className="bg-[#363E49] rounded-[20px] sm:rounded-[24px] md:rounded-[30px] overflow-hidden text-white shadow-lg flex flex-col p-3 sm:p-4 lg:p-4 h-fit">
 
                         {/* Header */}
                         <div
                             style={{ backgroundImage: "url('/assets/Frame.png')" }}
-                            className="bg-cover bg-center px-6 rounded-[20px] md:py-4 py-2 flex justify-between items-center relative overflow-hidden"
+                            className="bg-cover bg-center px-4 sm:px-6 rounded-[14px] sm:rounded-[20px] py-2.5 sm:py-4 flex justify-between items-center relative overflow-hidden"
                         >
                             <div className="flex flex-col">
-                                <h3 className="text-black font-bold 2xl:text-[20px] text-[18px] leading-tight">
+                                <h3 className="text-black font-bold text-[16px] sm:text-[18px] 2xl:text-[20px] leading-tight">
                                     Account Status
                                 </h3>
-                                <span className="text-black/80 lg:text-[16px] text-[14px] text-[#282829] font-semibold">
+                                <span className="text-black/80 text-[13px] sm:text-[14px] lg:text-[16px] text-[#282829] font-semibold">
                                     {displayBooking?.status || sidebarInfo?.status || "Active"}
                                 </span>
                             </div>
                         </div>
 
-                        <div className="md:px-5 py-4 space-y-4">
-                            <div className="flex items-center gap-4">
+                        <div className="px-2 sm:px-3 md:px-5 py-4 space-y-4">
+                            <div className="flex items-center gap-3 sm:gap-4">
                                 <img
                                     src={profilePhoto || "/assets/dummy-avatar.png"}
                                     alt="Avatar"
-                                    className="w-20 h-20  object-cover rounded-full"
+                                    className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 object-cover rounded-full"
                                 />
                                 <div>
-                                    <h4 className="md:text-[24px] 2xl:text-[20px] text-[18px] font-bold leading-tight">
+                                    <h4 className="text-[16px] sm:text-[18px] md:text-[20px] 2xl:text-[20px] font-bold leading-tight">
                                         Account Holder
                                     </h4>
-                                    <p className="lg:text-[16px] text-[14px] text-[#BDC0C3] font-medium">
+                                    <p className="text-[13px] sm:text-[14px] lg:text-[16px] text-[#BDC0C3] font-medium">
                                         {parentDisplayName}
                                         {parentRelation}
                                     </p>
@@ -802,22 +826,21 @@ const ParentProfile = () => {
 
 /* ─── Helpers ─── */
 const inputClass = (editable, hasError) =>
-    `w-full lg:p-3 p-2 border border-[#E2E1E5] rounded-[12px] focus:outline-none focus:border-[#042C89] text-[#383A46] outline-none  transition-colors bg-white focus:border-[#042C89]
-    } ${hasError ? "!border-red-500" : ""}`;
+    `w-full p-2.5 sm:p-3 border border-[#E2E1E5] rounded-[10px] sm:rounded-[12px] text-[13.5px] sm:text-sm font-medium focus:outline-none focus:border-[#042C89] text-[#383A46] outline-none transition-colors bg-white ${hasError ? "!border-red-500" : ""}`;
 
 const Field = ({ label, error, children }) => (
     <div>
-        <p className="text-[16px] font-semibold text-[#282829] mb-1.5">{label}</p>
+        <p className="text-[13.5px] sm:text-[15px] lg:text-[16px] font-semibold text-[#282829] mb-1 sm:mb-1.5">{label}</p>
         {children}
-        {error && <p className="text-red-500 text-[12px] mt-1">{error}</p>}
+        {error && <p className="text-red-500 text-[11.5px] sm:text-[12px] mt-1">{error}</p>}
     </div>
 );
 
 const SidebarRow = ({ label, value, children, mono }) => (
     <div className="border-b border-[#495362] pb-2">
-        <p className="text-white 2xl:text-[20px] xl:text-[18px] text-[16px] font-medium mb-1">{label}</p>
+        <p className="text-white text-[13.5px] sm:text-[15px] lg:text-[16px] xl:text-[18px] 2xl:text-[20px] font-medium mb-1">{label}</p>
         {children || (
-            <p className={`font-semibold text-[#BDC0C3] lg:text-[16px] text-[15px]`}>{value}</p>
+            <p className={`font-semibold text-[#BDC0C3] text-[13px] sm:text-[14px] lg:text-[16px]`}>{value}</p>
         )}
     </div>
 );
@@ -836,11 +859,11 @@ const CustomSelect = ({ value, onChange, editable, options, error }) => {
                     ...provided,
                     backgroundColor: "#fff",
                     borderColor: error ? "#ef4444" : "#E2E1E5",
-                    borderRadius: "12px",
-                    minHeight: "52px",
+                    borderRadius: "10px",
+                    minHeight: "46px",
                     fontWeight: "600",
                     color: "#383A46",
-                    fontSize: "14px",
+                    fontSize: "13.5px",
                     boxShadow: "none",
                     "&:hover": { borderColor: state.isFocused ? "#042C89" : "#9CA3AF" },
                 }),

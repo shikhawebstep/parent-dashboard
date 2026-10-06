@@ -104,12 +104,12 @@ export default function StepNavigation() {
   };
 
   return (
-    <div className="flex justify-center gap-3 md:mt-8">
+    <div className="flex justify-center gap-2.5 sm:gap-3 mt-4 sm:mt-8">
       {currentStep > 1 && (
         <button
           onClick={prevStep}
           disabled={currentStep === 1}
-          className="md:px-[70px] px-[20px] md:py-4 py-2 text-[#717073] poppins font-semibold md:text-[18px] border border-[#E1E1E1] rounded-[12px] disabled:opacity-40"
+          className="md:px-[70px] sm:px-[40px] px-5 md:py-4 py-2.5 sm:py-3 text-[#717073] poppins font-semibold text-[14px] sm:text-[16px] md:text-[18px] border border-[#E1E1E1] rounded-[10px] sm:rounded-[12px] disabled:opacity-40"
         >
           Cancel
         </button>
@@ -118,7 +118,7 @@ export default function StepNavigation() {
       <button
         onClick={currentStep === STEPS.length ? handleSubmit : nextStep}
         disabled={loading}
-        className="md:px-[70px] px-[20px] md:py-4 py-2 bg-[#237FEA] text-white poppins rounded-[12px] disabled:opacity-40"
+        className="md:px-[70px] sm:px-[40px] px-6 md:py-4 py-2.5 sm:py-3 bg-[#237FEA] text-white poppins font-semibold text-[14px] sm:text-[16px] md:text-[18px] rounded-[10px] sm:rounded-[12px] disabled:opacity-40"
       >
         {currentStep === STEPS.length
           ? loading

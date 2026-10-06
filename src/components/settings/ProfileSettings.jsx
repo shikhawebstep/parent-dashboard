@@ -130,12 +130,12 @@ const ProfileSettings = () => {
     const displayImage = imagePreview || profileImage;
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <div className="space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
 
             {/* Avatar row */}
-            <div className="flex items-center gap-6">
-                <div className="relative group">
-                    <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-white shadow-lg">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 sm:gap-6">
+                <div className="relative group shrink-0">
+                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-4 border-white shadow-lg">
                         <img
                             src={displayImage}
                             alt="Profile"
@@ -154,10 +154,10 @@ const ProfileSettings = () => {
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="absolute bottom-0 right-0 p-2 bg-[#00A6E3] rounded-full text-white border-2 border-white hover:bg-sky-600 transition-colors shadow-md"
+                            className="absolute bottom-0 right-0 p-1.5 sm:p-2 bg-[#00A6E3] rounded-full text-white border-2 border-white hover:bg-sky-600 transition-colors shadow-md"
                             title="Change profile photo"
                         >
-                            <Camera size={16} />
+                            <Camera size={15} />
                         </button>
                     )}
 
@@ -180,8 +180,8 @@ const ProfileSettings = () => {
                 </div>
 
                 <div>
-                    <h3 className="text-xl font-bold text-[#282829]">Profile Image</h3>
-                    <p className="text-[#717073] text-sm">Update your photo and personal details.</p>
+                    <h3 className="text-lg sm:text-xl font-bold text-[#282829]">Profile Image</h3>
+                    <p className="text-[#717073] text-xs sm:text-sm">Update your photo and personal details.</p>
                     {imagePreview && (
                         <p className="text-xs text-[#00A6E3] mt-1 font-medium">
                             New photo selected — save to apply.
@@ -191,67 +191,67 @@ const ProfileSettings = () => {
             </div>
 
             {/* Form fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-[#282829]">First Name</label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div className="space-y-1.5 sm:space-y-2">
+                    <label className="text-[13px] sm:text-[14px] font-semibold text-[#282829]">First Name</label>
                     <div className="relative">
-                        <User className="absolute left-4 top-8 -translate-y-1/2 text-[#717073]" size={18} />
+                        <User className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-[#717073]" size={17} />
                         <input
                             type="text"
                             name="firstName"
                             value={formData.firstName}
                             onChange={handleChange}
-                            className="w-full pl-12 pr-4 py-3 bg-[#FAFAFA] border border-[#E2E1E5] rounded-[14px] focus:outline-none focus:border-[#00A6E3] transition-colors font-medium text-[#282829]"
+                            className="w-full pl-10 sm:pl-12 pr-3.5 sm:pr-4 py-2.5 sm:py-3 bg-[#FAFAFA] border border-[#E2E1E5] rounded-[12px] sm:rounded-[14px] focus:outline-none focus:border-[#00A6E3] transition-colors font-medium text-[13.5px] sm:text-sm text-[#282829]"
                             placeholder="Enter first name"
                         />
                     </div>
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-[#282829]">Last Name</label>
+                <div className="space-y-1.5 sm:space-y-2">
+                    <label className="text-[13px] sm:text-[14px] font-semibold text-[#282829]">Last Name</label>
                     <div className="relative">
-                        <User className="absolute left-4 top-8 -translate-y-1/2 text-[#717073]" size={18} />
+                        <User className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-[#717073]" size={17} />
                         <input
                             type="text"
                             name="lastName"
                             value={formData.lastName}
                             onChange={handleChange}
-                            className="w-full pl-12 pr-4 py-3 bg-[#FAFAFA] border border-[#E2E1E5] rounded-[14px] focus:outline-none focus:border-[#00A6E3] transition-colors font-medium text-[#282829]"
+                            className="w-full pl-10 sm:pl-12 pr-3.5 sm:pr-4 py-2.5 sm:py-3 bg-[#FAFAFA] border border-[#E2E1E5] rounded-[12px] sm:rounded-[14px] focus:outline-none focus:border-[#00A6E3] transition-colors font-medium text-[13.5px] sm:text-sm text-[#282829]"
                             placeholder="Enter last name"
                         />
                     </div>
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-[#282829]">
+                <div className="space-y-1.5 sm:space-y-2">
+                    <label className="text-[13px] sm:text-[14px] font-semibold text-[#282829]">
                         Email Address
-                        <span className="ml-2 text-[11px] font-normal text-[#717073] bg-[#F0F0F0] px-2 py-0.5 rounded-full">
+                        <span className="ml-2 text-[10.5px] sm:text-[11px] font-normal text-[#717073] bg-[#F0F0F0] px-2 py-0.5 rounded-full">
                             Cannot be changed
                         </span>
                     </label>
                     <div className="relative">
-                        <Mail className="absolute left-4 top-8 -translate-y-1/2 text-[#BDBCBF]" size={18} />
+                        <Mail className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-[#BDBCBF]" size={17} />
                         <input
                             type="email"
                             name="email"
                             value={formData.email}
                             disabled
-                            className="w-full pl-12 pr-4 py-3 bg-[#F5F5F5] border border-[#E2E1E5] rounded-[14px] font-medium text-[#BDBCBF] cursor-not-allowed select-none"
+                            className="w-full pl-10 sm:pl-12 pr-3.5 sm:pr-4 py-2.5 sm:py-3 bg-[#F5F5F5] border border-[#E2E1E5] rounded-[12px] sm:rounded-[14px] font-medium text-[13.5px] sm:text-sm text-[#BDBCBF] cursor-not-allowed select-none"
                             placeholder="Email address"
                         />
                     </div>
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-[#282829]">Phone Number</label>
+                <div className="space-y-1.5 sm:space-y-2">
+                    <label className="text-[13px] sm:text-[14px] font-semibold text-[#282829]">Phone Number</label>
                     <div className="relative">
-                        <Phone className="absolute left-4 top-8 -translate-y-1/2 text-[#717073]" size={18} />
+                        <Phone className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-[#717073]" size={17} />
                         <input
                             type="tel"
                             name="phone"
                             value={formData.phone}
                             onChange={handleChange}
-                            className="w-full pl-12 pr-4 py-3 bg-[#FAFAFA] border border-[#E2E1E5] rounded-[14px] focus:outline-none focus:border-[#00A6E3] transition-colors font-medium text-[#282829]"
+                            className="w-full pl-10 sm:pl-12 pr-3.5 sm:pr-4 py-2.5 sm:py-3 bg-[#FAFAFA] border border-[#E2E1E5] rounded-[12px] sm:rounded-[14px] focus:outline-none focus:border-[#00A6E3] transition-colors font-medium text-[13.5px] sm:text-sm text-[#282829]"
                             placeholder="Enter phone number"
                         />
                     </div>
@@ -273,12 +273,12 @@ const ProfileSettings = () => {
                 </div>
             )}
 
-            <div className="flex justify-end pt-4">
+            <div className="flex justify-end pt-2 sm:pt-4">
                 <button
                     type="button"
                     onClick={handleSave}
                     disabled={saving}
-                    className="flex items-center gap-2 bg-[#00A6E3] hover:bg-sky-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-8 py-3 rounded-[14px] font-bold transition-all shadow-md active:scale-95"
+                    className="flex items-center justify-center gap-2 bg-[#00A6E3] hover:bg-sky-600 disabled:opacity-60 disabled:cursor-not-allowed text-white w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 rounded-[12px] sm:rounded-[14px] font-bold text-[14px] sm:text-base transition-all shadow-md active:scale-95"
                 >
                     {saving && <Loader2 size={16} className="animate-spin" />}
                     {saving ? "Saving…" : "Save Changes"}

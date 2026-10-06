@@ -41,20 +41,20 @@ export default function StepParent() {
         const hasError = field && index !== undefined ? !!errors[`${field}_${index}`] : false;
         return `mt-1 w-full placeholder:text-[#9C9C9C] bg-white poppins font-normal mainShadow ${
             hasError ? "border border-red-500" : ""
-        } p-3 rounded-[6px] text-sm focus:ring-2 focus:ring-[#0496FF] outline-none`;
+        } py-2.5 sm:py-3 px-3 sm:px-4 rounded-[6px] text-[13.5px] sm:text-sm focus:ring-2 focus:ring-[#0496FF] outline-none`;
     };
 
     const selectClass = (field, index) => {
         const hasError = field && index !== undefined ? !!errors[`${field}_${index}`] : false;
         return `mt-1 w-full placeholder:text-[#9C9C9C] bg-white poppins font-normal mainShadow ${
             hasError ? "border border-red-500" : ""
-        } p-3 rounded-[6px] text-sm focus:ring-2 focus:ring-[#0496FF] outline-none appearance-none text-[#494949]`;
+        } py-2.5 sm:py-3 px-3 sm:px-4 rounded-[6px] text-[13.5px] sm:text-sm focus:ring-2 focus:ring-[#0496FF] outline-none appearance-none text-[#494949]`;
     };
 
     return (
-        <div className="w-full max-w-4xl max-h-[500px] overflow-auto scroll-smooth mx-auto py-6 px-0 md:px-6 h-auto">
+        <div className="w-full max-w-4xl max-h-[500px] overflow-auto scroll-smooth mx-auto py-3 sm:py-6 px-0 md:px-6 h-auto">
             {parents.length <= 1 && (
-                <h2 className="text-[#191919] font-semibold md:text-[24px] text-[18px] mb-8 text-center poppins">
+                <h2 className="text-[#191919] font-semibold md:text-[24px] sm:text-[20px] text-[18px] mb-4 sm:mb-8 text-center poppins">
                     Parents information
                 </h2>
             )}
@@ -63,11 +63,11 @@ export default function StepParent() {
                 <div
                     key={index}
                     ref={(el) => (sectionRefs.current[index] = el)}
-                    className="max-w-[670px] m-auto mb-6"
+                    className="max-w-[670px] m-auto mb-5 sm:mb-6"
                 >
                     {/* Header */}
-                    <div className="flex justify-between items-center pb-2 border-b border-gray-200 mb-5">
-                        <h3 className="text-[#191919] font-semibold md:text-[20px] text-[16px] poppins">
+                    <div className="flex justify-between items-center pb-2 border-b border-gray-200 mb-3 sm:mb-5">
+                        <h3 className="text-[#191919] font-semibold md:text-[20px] text-[15px] sm:text-[16px] poppins">
                             {index === 0 ? "Parent information" : `Parent information ${index + 1}`}
                         </h3>
                         {index > 0 && (

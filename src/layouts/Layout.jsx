@@ -33,9 +33,9 @@ const Layout = ({ children }) => {
         {/* Mobile Menu Overlay */}
         <MobileMenu isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
 
-        <main className="flex-1 w-full lg:w-[80%] 2xl:w-[85%] w-full bg-white xl:bg-transparent">
+        <main className="flex-1 w-full lg:w-[80%] xl:w-[85%] 2xl:w-[85%] bg-white xl:bg-transparent">
           <Header onMenuClick={() => setIsMobileMenuOpen(true)} />
-          <div className="block lg:hidden md:p-6 p-4 bg-[#f4f6f9]">
+          <div className="block lg:hidden md:p-6 p-3.5 sm:p-4 bg-[#f4f6f9]">
             <HeaderBanner />
           </div>
           {children}

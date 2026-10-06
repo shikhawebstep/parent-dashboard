@@ -9,24 +9,24 @@ const Credits = ({ booking, details, loading }) => {
 
   return (
     <div className="min-h-screen">
-      <div className="bg-white rounded-[30px] overflow-hidden">
+      <div className="bg-white rounded-[20px] sm:rounded-[30px] overflow-hidden">
 
         {/* Header */}
-        <div className="flex items-center gap-2 px-4 sm:px-5 py-4 border-b border-gray-100">
+        <div className="flex items-center gap-2 px-3.5 sm:px-5 py-3 sm:py-4 border-b border-gray-100">
           <button
             onClick={() => navigate(-1)}
             className="text-gray-700 hover:text-gray-900 transition-colors"
           >
-            <img src="/assets/ArrowLeft.png" className='w-6 h-6' alt="" />
+            <img src="/assets/ArrowLeft.png" className='w-5 h-5 sm:w-6 sm:h-6' alt="Back" />
           </button>
-          <h1 className="text-[20px] sm:text-[24px] font-semibold text-[#282829]">Class Cancelled</h1>
+          <h1 className="text-[18px] sm:text-[24px] font-semibold text-[#282829]">Class Cancelled</h1>
         </div>
 
         {/* Mobile card view */}
-        <div className="block sm:hidden px-4 py-4 space-y-3">
+        <div className="block sm:hidden px-3.5 py-3.5 space-y-2.5">
           {cancelledClasses && cancelledClasses.length > 0 ? (
             cancelledClasses.map((row) => (
-              <div key={row.id} className="border border-gray-100 rounded-2xl p-4 space-y-3">
+              <div key={row.id} className="border border-gray-100 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
                 <div className="flex justify-between items-start gap-2">
                   <span className="text-[13px] text-[#717073] font-semibold shrink-0">Status</span>
                   <span className="text-[13px] text-[#282829] font-semibold text-right">{details?.venue?.name + " – " + row.date}</span>

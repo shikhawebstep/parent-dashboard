@@ -63,24 +63,24 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="w-full h-screen  flex items-center p-5 lg:p-10 xl:p-0">
-      <div className="w-full flex flex-col bg-white shadow-md max-w-[33%] 2xl:max-w-[25%] border border-gray-200 rounded-[20px] p-10 m-auto items-center justify-center  ">
-        <div className="text-center w-full mb-8">
-          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[60px] lg:max-w-[50px] max-w-[50px] m-auto">
+    <div className="w-full min-h-screen flex items-center p-3 sm:p-5 lg:p-10 xl:p-0">
+      <div className="w-full flex flex-col bg-white shadow-md max-w-md xl:max-w-[33%] 2xl:max-w-[25%] border border-gray-200 rounded-[20px] p-5 sm:p-8 md:p-10 m-auto items-center justify-center">
+        <div className="text-center w-full mb-5 sm:mb-8">
+          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[60px] lg:max-w-[50px] max-w-[44px] sm:max-w-[50px] m-auto">
             <img src="/assets/sambaLogoBlue.png" alt="" className="w-full" />
           </div>
-          <h2 className="2xl:text-[32px] text-[28px]  font-semibold mt-3">
+          <h2 className="2xl:text-[32px] text-[22px] sm:text-[26px] md:text-[28px] font-semibold mt-2 sm:mt-3">
             Forgot Password?
           </h2>
-          <p className="text-black text-[18px] font-semibold">
+          <p className="text-black text-[14px] sm:text-[16px] md:text-[18px] font-semibold mt-1">
             Enter your email to receive a reset link.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="w-full">
           {/* EMAIL */}
-          <div className="my-5">
-            <label className="2xl:text-[18px] lg:text-[16px] font-medium">
+          <div className="my-3.5 sm:my-5">
+            <label className="text-[13.5px] sm:text-[15px] lg:text-[16px] 2xl:text-[18px] font-medium">
               Email
             </label>
             <input
@@ -89,9 +89,9 @@ const ForgotPassword = () => {
               placeholder="Enter your registered email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={`w-full mt-1 px-4 py-2.5 border ${
+              className={`w-full mt-1 px-3.5 sm:px-4 py-2 sm:py-2.5 border ${
                 errors.email ? "border-red-500" : "border-[#D0CFD1]"
-              } placeholder:text-[#717073] rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              } placeholder:text-[#717073] text-[13.5px] sm:text-base rounded-[10px] sm:rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
             />
             {errors.email && (
               <p className="text-red-500 text-xs mt-1">{errors.email}</p>
@@ -102,25 +102,25 @@ const ForgotPassword = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#237FEA] text-white 2xl:text-[18px] lg:text-[16px] font-bold py-2.5 rounded-[14px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
+            className="w-full bg-[#237FEA] text-white text-[14px] sm:text-[16px] 2xl:text-[18px] font-bold py-2.5 sm:py-3 rounded-[10px] sm:rounded-[14px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
           >
             {loading && (
-              <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
             )}
             {loading ? "Sending..." : "Send Reset Link"}
           </button>
 
-          <div className="text-center mt-5">
+          <div className="text-center mt-4 sm:mt-5">
             <Link
               to="/auth/login"
-              className="text-[#237FEA] font-semibold hover:underline"
+              className="text-[#237FEA] text-[13.5px] sm:text-base font-semibold hover:underline"
             >
               Back to Login
             </Link>
           </div>
         </form>
 
-        <div className="mt-8 max-w-[150px] m-auto">
+        <div className="mt-6 sm:mt-8 max-w-[120px] sm:max-w-[150px] m-auto">
           <img src="/assets/sss-logo-parents.png" alt="" className="w-full" />
         </div>
       </div>

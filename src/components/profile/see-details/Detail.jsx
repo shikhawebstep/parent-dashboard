@@ -85,25 +85,25 @@ const Detail = () => {
     }
 
     return (
-        <div className="min-h-screen lg:p-8 p-3">
+        <div className="min-h-screen lg:p-8 md:p-6 p-3 sm:p-4">
 
             {/* Tab Bar */}
 
-            <div className="flex relative mb-5 items-center">
+            <div className="flex flex-wrap sm:flex-nowrap relative mb-4 sm:mb-5 items-center gap-2">
                 <button
                     onClick={() => navigate(-1)}
-                    className="p-1.5 text-gray-600 hover:text-gray-900 transition-colors mr-2"
+                    className="p-1.5 text-gray-600 hover:text-gray-900 transition-colors mr-1 shrink-0"
                 >
-                    <img src="/assets/ArrowLeft.png" className='w-6 h-6' alt="" />
+                    <img src="/assets/ArrowLeft.png" className='w-5 h-5 sm:w-6 sm:h-6' alt="Back" />
 
                 </button>
-                <div className="bg-white border w-max rounded-[19px] overflow-auto  border-[#E2E1E5] px-4 py-2 flex items-center justify-between">
+                <div className="bg-white border max-w-full rounded-[14px] sm:rounded-[19px] overflow-x-auto border-[#E2E1E5] px-2 sm:px-4 py-1.5 sm:py-2 flex items-center gap-1 sm:gap-2">
 
                     {availableTabs.map((tab) => (
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
-                            className={`px-4 py-1.5 rounded-[14px] whitespace-nowrap md:text-[18px] text-[14px] font-semibold transition-colors ${activeTab === tab.id
+                            className={`px-3 sm:px-4 py-1 sm:py-1.5 rounded-[10px] sm:rounded-[14px] whitespace-nowrap md:text-[18px] text-[13px] sm:text-[14px] font-semibold transition-colors ${activeTab === tab.id
                                 ? 'bg-[#237FEA] text-white'
                                 : 'text-gray-700 hover:bg-gray-100'
                                 }`}
@@ -114,7 +114,7 @@ const Detail = () => {
                 </div>
 
                 {activeTab === 'credits' && (
-                    <button className="bg-blue-600 hover:bg-blue-700 absolute right-0 top-4 text-white text-[18px] font-semibold px-4 py-1.5 rounded-[12px] transition-colors">
+                    <button className="bg-blue-600 hover:bg-blue-700 sm:absolute sm:right-0 sm:top-4 text-white text-[14px] sm:text-[18px] font-semibold px-3 sm:px-4 py-1.5 rounded-[10px] sm:rounded-[12px] transition-colors ml-auto">
                         Add Credits
                     </button>
                 )}

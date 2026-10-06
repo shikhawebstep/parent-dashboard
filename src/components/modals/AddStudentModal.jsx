@@ -51,9 +51,9 @@ const calculateAge = (dob) => {
 // ── style helpers (same as StudentProfile) ───────────────────────────────────
 
 const inputClass = (hasError) =>
-    `w-full lg:p-3 p-2 border ${hasError ? "border-red-500" : "border-[#E2E1E5]"} rounded-[12px] focus:outline-none focus:border-[#042C89] text-[#383A46] outline-none transition-colors bg-white`;
+    `w-full lg:p-3 p-2.5 border ${hasError ? "border-red-500" : "border-[#E2E1E5]"} rounded-[12px] focus:outline-none focus:border-[#042C89] text-[#383A46] text-[13.5px] sm:text-base outline-none transition-colors bg-white`;
 
-const labelClass = "text-[16px] font-semibold text-[#282829] mb-1.5 block";
+const labelClass = "text-[13.5px] sm:text-[16px] font-semibold text-[#282829] mb-1 sm:mb-1.5 block";
 
 const Field = ({ label, error, children }) => (
     <div>
@@ -158,20 +158,20 @@ const AddStudentModal = ({ isOpen, onClose, selectedBooking }) => {
 };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-[20px] w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+            <div className="bg-white rounded-[18px] sm:rounded-[20px] w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh]">
 
                 {/* Header */}
-                <div className="flex justify-between items-center p-6 border-b">
-                    <h2 className="text-2xl font-bold text-[#282829]">Add New Student</h2>
+                <div className="flex justify-between items-center p-4 sm:p-6 border-b">
+                    <h2 className="text-lg sm:text-2xl font-bold text-[#282829]">Add New Student</h2>
                     <button onClick={onClose} className="text-gray-500 hover:text-black">
-                        <X size={24} />
+                        <X size={22} />
                     </button>
                 </div>
 
                 {/* Form */}
-                <div className="p-6 overflow-y-auto flex-1">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
 
                         <Field label="First name" error={errors.studentFirstName}>
                             <input
@@ -242,13 +242,13 @@ const AddStudentModal = ({ isOpen, onClose, selectedBooking }) => {
                 </div>
 
                 {/* Footer */}
-                <div className="p-6 border-t flex justify-end gap-3">
+                <div className="p-4 sm:p-6 border-t flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3">
                     <button onClick={onClose}
-                        className="px-6 py-2.5 rounded-[12px] border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition">
+                        className="w-full sm:w-auto px-5 sm:px-6 py-2.5 rounded-[10px] sm:rounded-[12px] border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition text-sm sm:text-base">
                         Cancel
                     </button>
                     <button onClick={handleSubmit} disabled={loading}
-                        className="px-6 py-2.5 rounded-[12px] bg-[#0496FF] hover:bg-[#037ecc] disabled:opacity-60 text-white font-semibold flex items-center gap-2 transition">
+                        className="w-full sm:w-auto px-5 sm:px-6 py-2.5 rounded-[10px] sm:rounded-[12px] bg-[#0496FF] hover:bg-[#037ecc] disabled:opacity-60 text-white font-semibold flex items-center justify-center gap-2 transition text-sm sm:text-base">
                         {loading
                             ? <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Adding...</>
                             : <><Check size={16} /> Add Student</>

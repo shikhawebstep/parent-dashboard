@@ -148,25 +148,25 @@ const Login = () => {
   return (
     <div className="w-full h-full overflow-auto bg-white flex items-center p-5 lg:p-10 xl:p-0">
       <div className="w-full flex flex-col items-center justify-center m-auto ">
-        <div className="text-center w-full mb-6">
-          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[80px] lg:max-w-[50px] max-w-[60px] m-auto">
+        <div className="text-center w-full mb-4 sm:mb-6">
+          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[80px] lg:max-w-[50px] max-w-[50px] sm:max-w-[60px] m-auto">
             <img src="/assets/sambaLogoBlue.png" alt="" className="w-full" />
           </div>
-          <h2 className="2xl:text-[51px] text-[38px] lg:text-[40px] font-semibold md:mt-3 mt-7">Welcome</h2>
-          <p className="text-black md:text-[20px] text-[16px] font-semibold">Bookings made simple.</p>
+          <h2 className="2xl:text-[51px] text-[26px] sm:text-[32px] md:text-[38px] lg:text-[40px] font-semibold md:mt-3 mt-3 sm:mt-7">Welcome</h2>
+          <p className="text-black md:text-[20px] text-[14px] sm:text-[16px] font-semibold">Bookings made simple.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="xl:w-[55%] w-full">
-          <div className="my-5">
-            <label className="2xl:text-[18px] lg:text-[16px] font-medium">Email</label>
+          <div className="my-3.5 sm:my-5">
+            <label className="text-[13.5px] sm:text-[15px] lg:text-[16px] 2xl:text-[18px] font-medium">Email</label>
             <input
               type="email"
               name="email"
               placeholder="Enter email"
               value={formData.email}
               onChange={handleChange}
-              className={`w-full mt-1 px-4 py-2.5 border ${errors.email ? "border-red-500" : "border-[#D0CFD1]"
-                } placeholder:text-[#717073] md:rounded-[14px] rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full mt-1 px-3.5 sm:px-4 py-2 sm:py-2.5 border ${errors.email ? "border-red-500" : "border-[#D0CFD1]"
+                } placeholder:text-[#717073] text-[13.5px] sm:text-base md:rounded-[14px] rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
             />
             {errors.email && (
               <p className="text-red-500 text-xs mt-1">{errors.email}</p>
@@ -174,7 +174,7 @@ const Login = () => {
           </div>
 
           <div className="mb-1">
-            <label className="2xl:text-[18px] lg:text-[16px] font-medium">Password</label>
+            <label className="text-[13.5px] sm:text-[15px] lg:text-[16px] 2xl:text-[18px] font-medium">Password</label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -182,15 +182,15 @@ const Login = () => {
                 placeholder="Enter password"
                 value={formData.password}
                 onChange={handleChange}
-                className={`w-full mt-1 px-4 py-2.5 border ${errors.password ? "border-red-500" : "border-[#D0CFD1]"
-                  } placeholder:text-[#717073] md:rounded-[14px] rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                className={`w-full mt-1 px-3.5 sm:px-4 py-2 sm:py-2.5 border ${errors.password ? "border-red-500" : "border-[#D0CFD1]"
+                  } placeholder:text-[#717073] text-[13.5px] sm:text-base md:rounded-[14px] rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
+                className="absolute right-3 top-2.5 sm:top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
               >
-                {showPassword ? <EyeOff /> : <Eye />}
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
             {errors.password && (
@@ -198,8 +198,8 @@ const Login = () => {
             )}
           </div>
 
-          <div className="flex items-center justify-between mt-2 text-[16px] mb-10">
-            <label className="flex items-center gap-2 m-0">
+          <div className="flex items-center justify-between mt-2 text-[13px] sm:text-[15px] md:text-[16px] mb-6 sm:mb-10">
+            <label className="flex items-center gap-2 m-0 cursor-pointer">
               <input
                 type="checkbox"
                 name="remember"
@@ -217,14 +217,14 @@ const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full my-10 md:my-0 bg-[#237FEA] text-white 2xl:text-[22px] lg:text-[16px] font-bold py-2.5 md:rounded-[14px] rounded-[10px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
+            className="w-full my-6 md:my-0 bg-[#237FEA] text-white 2xl:text-[22px] lg:text-[16px] text-[14px] sm:text-base font-bold py-2.5 sm:py-3 md:rounded-[14px] rounded-[10px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
           >
             {loading && <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>}
             {loading ? "Logging In..." : "Log In"}
           </button>
         </form>
 
-        <div className="mt-10 max-w-[150px] m-auto">
+        <div className="mt-6 sm:mt-10 max-w-[120px] sm:max-w-[150px] m-auto">
           <img src="/assets/sss-logo-parents.png" alt="" className="w-full" />
         </div>
       </div>

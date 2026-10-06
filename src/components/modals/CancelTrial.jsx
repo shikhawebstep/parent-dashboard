@@ -54,22 +54,22 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking }) => {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-[24px] w-[90%] max-w-md p-6 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
+      <div className="bg-white rounded-[20px] sm:rounded-[24px] w-[95%] sm:w-[90%] max-w-md p-4 sm:p-6 relative max-h-[92vh] overflow-y-auto">
 
         <button
           onClick={onClose}
-          className="absolute top-4 left-4 text-gray-500 hover:text-gray-800 text-xl font-semibold"
+          className="absolute top-3.5 sm:top-4 left-3.5 sm:left-4 text-gray-500 hover:text-gray-800 text-lg sm:text-xl font-semibold p-1"
         >
           ✕
         </button>
-        <h2 className="text-center text-[18px] font-bold text-[#282829] mb-6">
+        <h2 className="text-center text-[16px] sm:text-[18px] font-bold text-[#282829] mb-4 sm:mb-6">
           Cancel Free Trial
         </h2>
 
         {/* Student */}
-        <div className="mb-4">
-          <label className="block text-[14px] font-semibold text-[#282829] mb-2">
+        <div className="mb-3.5 sm:mb-4">
+          <label className="block text-[13px] sm:text-[14px] font-semibold text-[#282829] mb-1.5 sm:mb-2">
             Select Student
           </label>
           <Select
@@ -84,8 +84,8 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking }) => {
         </div>
 
         {/* Reason */}
-        <div className="mb-4">
-          <label className="block text-[14px] font-semibold text-[#282829] mb-2">
+        <div className="mb-3.5 sm:mb-4">
+          <label className="block text-[13px] sm:text-[14px] font-semibold text-[#282829] mb-1.5 sm:mb-2">
             Reason for Cancellation
           </label>
           <Select
@@ -100,15 +100,15 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking }) => {
         </div>
 
         {/* Notes */}
-        <div className="mb-6">
-          <label className="block text-[14px] font-semibold text-[#282829] mb-2">
+        <div className="mb-5 sm:mb-6">
+          <label className="block text-[13px] sm:text-[14px] font-semibold text-[#282829] mb-1.5 sm:mb-2">
             Additional Notes (Optional)
           </label>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            rows={4}
-            className="w-full border border-gray-200 rounded-[12px] px-4 py-3 text-[14px] text-[#282829] resize-none focus:outline-none focus:border-[#042C89]"
+            rows={3}
+            className="w-full border border-gray-200 rounded-[12px] px-3 sm:px-4 py-2 sm:py-3 text-[13px] sm:text-[14px] text-[#282829] resize-none focus:outline-none focus:border-[#042C89]"
           />
         </div>
 
@@ -116,7 +116,7 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking }) => {
           <button
             onClick={handleConfirm}
             disabled={!reason || !selectedStudent}
-            className="bg-[#FF5C5C] disabled:opacity-50 text-white px-8 py-3 rounded-[12px] text-[14px] font-bold border-b-4 border-[#e04040] hover:bg-[#e84d4d] transition-colors"
+            className="w-full sm:w-auto bg-[#FF5C5C] disabled:opacity-50 text-white px-6 sm:px-8 py-2.5 sm:py-3 rounded-[12px] text-[13.5px] sm:text-[14px] font-bold border-b-4 border-[#e04040] hover:bg-[#e84d4d] transition-colors"
           >
             Cancel Trial
           </button>

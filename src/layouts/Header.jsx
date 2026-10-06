@@ -152,11 +152,11 @@ const Header = ({ onMenuClick }) => {
 
   return (
     <header className="w-full bg-white border-b shadow-[rgba(0,0,0,0.1)_0px_5px_7px_-5px,_rgba(0,0,0,0.04)_0px_3px_10px_-5px]">
-      <div className="w-full px-6 py-4 pt-[20px] 2xl:pt-[40px] pb-[20px] flex items-center justify-between">
+      <div className="w-full px-3.5 sm:px-6 py-3 sm:py-4 pt-3.5 sm:pt-[20px] 2xl:pt-[40px] pb-3.5 sm:pb-[20px] flex items-center justify-between">
         {/* Left */}
-        <div className="flex items-center gap-4">
-          <button className="lg:hidden text-[#fff]" onClick={onMenuClick}>
-            <Menu size={28} />
+        <div className="flex items-center gap-2.5 sm:gap-4">
+          <button className="lg:hidden text-[#fff] p-1" onClick={onMenuClick}>
+            <Menu className="w-6 h-6 sm:w-7 sm:h-7" />
           </button>
           <div className="hidden lg:block">
             <p className="text-[18px] lg:text-[26px] font-medium text-[#282829] m-0">
@@ -174,7 +174,7 @@ const Header = ({ onMenuClick }) => {
         <img
           src="/assets/whiteParentLogo.png"
           alt=""
-          className="block lg:hidden max-w-[200px]"
+          className="block lg:hidden max-w-[130px] sm:max-w-[180px] object-contain"
         />
 
         {/* Right */}
@@ -248,7 +248,7 @@ const Header = ({ onMenuClick }) => {
             <img
               src={profile?.accountInfo?.profile || "/assets/dummy-avatar.png"}
               alt="User"
-              className="w-[52px] lg:h-[52px] rounded-full object-cover"
+              className="w-10 h-10 sm:w-11 sm:h-11 lg:w-[52px] lg:h-[52px] rounded-full object-cover"
             />
             <span className="2xl:text-[18px] text-[14px] hidden lg:block font-semibold text-[#282829]">
               {parentData?.firstName

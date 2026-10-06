@@ -206,23 +206,23 @@ export default function StepStudent() {
 
   const inputClass = (hasError) =>
     `mt-1 w-full placeholder:text-[#9C9C9C] bg-white poppins font-normal mainShadow ${hasError ? "border border-red-500" : ""
-    } p-3 rounded-[6px] text-sm focus:ring-2 focus:ring-[#0496FF] outline-none`;
+    } py-2.5 sm:py-3 px-3 sm:px-4 rounded-[6px] text-[13.5px] sm:text-sm focus:ring-2 focus:ring-[#0496FF] outline-none`;
 
   const student = formData.student || {};
   const atLimit = selectedStudents.length >= MAX_STUDENTS;
 
   return (
-    <div className="max-w-4xl mx-auto bg-white py-4 px-0 md:px-6">
-      <h2 className="text-center md:text-[24px] text-[18px] font-semibold poppins mb-2">
+    <div className="max-w-4xl mx-auto bg-white py-2 sm:py-4 px-0 md:px-6">
+      <h2 className="text-center md:text-[24px] sm:text-[20px] text-[18px] font-semibold poppins mb-1.5 sm:mb-2">
         Student information
       </h2>
 
-      <p className="text-center text-sm poppins text-[#939395] mb-6">
+      <p className="text-center text-xs sm:text-sm poppins text-[#939395] mb-4 sm:mb-6">
         {selectedStudents.length} / {MAX_STUDENTS} children selected
       </p>
 
       {atLimit && (
-        <div className="max-w-[670px] mx-auto mb-4 flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-700 text-sm poppins px-4 py-2.5 rounded-lg">
+        <div className="max-w-[670px] mx-auto mb-4 flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-700 text-xs sm:text-sm poppins px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg">
           <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z" />
@@ -232,21 +232,21 @@ export default function StepStudent() {
       )}
 
       {/* Tabs */}
-      <div className="flex justify-center items-center gap-6 mb-8">
+      <div className="flex justify-center items-center gap-2 sm:gap-6 mb-5 sm:mb-8">
         <button
           onClick={() => setActiveTab("existing")}
-          className={`poppins font-semibold transition-all ${activeTab === "existing"
-            ? "bg-[#E8F1FF] text-[#0496FF] md:px-6 px-3 py-2 rounded-lg"
-            : "text-[#282829] md:text-[16px] text-[14px]"
+          className={`poppins font-semibold transition-all text-[13px] sm:text-[14px] md:text-[16px] ${activeTab === "existing"
+            ? "bg-[#E8F1FF] text-[#0496FF] px-3 sm:px-6 py-2 rounded-lg"
+            : "text-[#282829] px-2 py-1.5"
             }`}
         >
           Select an existing child
         </button>
         <button
           onClick={() => setActiveTab("new")}
-          className={`poppins font-semibold transition-all ${activeTab === "new"
-            ? "bg-[#E8F1FF] text-[#0496FF] md:px-6 px-3 py-2 rounded-lg"
-            : "text-[#282829] md:text-[16px] text-[14px]"
+          className={`poppins font-semibold transition-all text-[13px] sm:text-[14px] md:text-[16px] ${activeTab === "new"
+            ? "bg-[#E8F1FF] text-[#0496FF] px-3 sm:px-6 py-2 rounded-lg"
+            : "text-[#282829] px-2 py-1.5"
             }`}
         >
           Add a new child
@@ -255,10 +255,10 @@ export default function StepStudent() {
 
       {/* ── Existing Students ── */}
       {activeTab === "existing" && (
-        <div className="grid max-h-[600px] overflow-auto sm:grid-cols-2 max-w-[670px] mx-auto gap-6">
+        <div className="grid max-h-[600px] overflow-auto sm:grid-cols-2 max-w-[670px] mx-auto gap-4 sm:gap-6">
           {availableStudents.length === 0 && (
             <div className="col-span-2 text-center py-8">
-              <p className="text-[#939395] text-sm poppins">
+              <p className="text-[#939395] text-xs sm:text-sm poppins">
                 No existing children found. Please add a new child.
               </p>
             </div>
@@ -277,7 +277,7 @@ export default function StepStudent() {
             return (
               <div
                 key={s.id}
-                className={`border rounded-xl p-6 relative transition-all ${isDisabled
+                className={`border rounded-xl p-4 sm:p-6 relative transition-all ${isDisabled
                   ? "border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed"
                   : isSelected
                     ? "border-[#0496FF] bg-blue-50/30 shadow-sm"
@@ -515,7 +515,7 @@ export default function StepStudent() {
           <div className="md:col-span-2 flex justify-end mt-4">
             <button
               onClick={saveNewStudent}
-              className="bg-[#0496FF] text-white px-8 py-3 rounded-lg font-bold hover:bg-[#037ecc] transition-colors"
+              className="w-full sm:w-auto bg-[#0496FF] text-white px-6 sm:px-8 py-2.5 sm:py-3 rounded-lg text-[14px] sm:text-base font-bold hover:bg-[#037ecc] transition-colors"
             >
               Save Student
             </button>

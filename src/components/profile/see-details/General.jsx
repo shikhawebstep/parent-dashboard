@@ -60,7 +60,7 @@ function PillButton({ color = "blue", onClick, children, type = "button", disabl
             type={type}
             onClick={onClick}
             disabled={disabled}
-            className={`w-full block text-center px-6 py-3 rounded-xl  text-[17px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${pillButtonClasses[color]}`}
+            className={`w-full block text-center px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl text-[14.5px] sm:text-[17px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${pillButtonClasses[color]}`}
         >
             {children}
         </button>
@@ -71,11 +71,11 @@ function PillButton({ color = "blue", onClick, children, type = "button", disabl
 
 function DetailRow({ label, value }) {
     return (
-        <div className="border-b border-[#495362] pb-3">
-            <p className="text-white 2xl:text-[20px] xl:text-[18px]  text-[16px] font-bold mb-0.5">
+        <div className="border-b border-[#495362] pb-2.5 sm:pb-3">
+            <p className="text-white 2xl:text-[20px] xl:text-[18px] text-[15px] sm:text-[16px] font-bold mb-0.5">
                 {label}
             </p>
-            <p className="font-semibold text-[#BDC0C3] lg:text-[16px] text-[15px]">
+            <p className="font-semibold text-[#BDC0C3] lg:text-[16px] text-[13.5px] sm:text-[15px]">
                 {safeValue(value)}
             </p>
         </div>
@@ -305,15 +305,15 @@ export default function General({ booking: propBooking, details, loading: mainLo
     return (
         <div className="animate-fadeIn">
 
-            <div className="flex flex-col-reverse md:flex-row items-start gap-6">
+            <div className="flex flex-col-reverse md:flex-row items-start gap-4 sm:gap-6">
                 {/* ── Left Side: Forms ── */}
-                <div className="flex-1 xl:w-[70%] md:w-[50%] w-full space-y-8 md:p-6 pb-10 p-4 rounded-[30px] bg-white">
+                <div className="flex-1 xl:w-[70%] md:w-[50%] w-full space-y-6 sm:space-y-8 p-3.5 sm:p-5 md:p-6 pb-8 sm:pb-10 rounded-[20px] sm:rounded-[30px] bg-white">
 
                     {/* Parent Information */}
                     {parents.length > 0 && (
                         parents.map((parent, idx) => (
-                            <section key={`parent-${idx}`} className={idx > 0 ? "pt-6 border-t border-gray-100" : ""}>
-                                <h2 className="md:text-[24px]  font-bold text-[#383A46] mb-4 text-[20px]">
+                            <section key={`parent-${idx}`} className={idx > 0 ? "pt-5 sm:pt-6 border-t border-gray-100" : ""}>
+                                <h2 className="text-[18px] sm:text-[20px] md:text-[24px] font-bold text-[#383A46] mb-3 sm:mb-4">
                                     Parent information {parents.length > 1 ? `(${idx + 1})` : ""}
                                 </h2>
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
@@ -492,25 +492,25 @@ export default function General({ booking: propBooking, details, loading: mainLo
                 </div>
 
                 {/* ── Right Side: Account Status Card ── */}
-                <div className="xl:w-[30%] md:w-[50%] w-[90%] mx-auto">
-                    <div className="bg-[#363E49] rounded-[30px] overflow-hidden text-white shadow-lg flex flex-col lg:p-7 p-3 h-fit">
+                <div className="xl:w-[30%] md:w-[50%] w-full">
+                    <div className="bg-[#363E49] rounded-[20px] sm:rounded-[30px] overflow-hidden text-white shadow-lg flex flex-col p-4 sm:p-5 lg:p-7 h-fit">
 
                         {/* Header */}
                         <div
                             style={{ backgroundImage: "url('/assets/Frame.png')" }}
-                            className="bg-cover bg-center px-6 rounded-[20px] md:py-4 py-2 flex justify-between items-center relative overflow-hidden"
+                            className="bg-cover bg-center px-4 sm:px-6 rounded-[16px] sm:rounded-[20px] md:py-4 py-2.5 flex justify-between items-center relative overflow-hidden"
                         >
                             <div className="flex flex-col">
-                                <h3 className="text-black font-bold 2xl:text-[20px] text-[18px] leading-tight">
+                                <h3 className="text-black font-bold 2xl:text-[20px] text-[16px] sm:text-[18px] leading-tight">
                                     Account Status
                                 </h3>
-                                <span className="text-black/80 lg:text-[16px] text-[14px] text-[#282829] font-semibold">
+                                <span className="text-black/80 lg:text-[16px] text-[13.5px] sm:text-[14px] font-semibold">
                                     {safeValue(booking?.status, "Active")}
                                 </span>
                             </div>
                         </div>
 
-                        <div className="py-6 pb-2 space-y-5">
+                        <div className="py-4 sm:py-6 pb-2 space-y-4 sm:space-y-5">
                             {/* Profile */}
                             {parents.length > 0 ? (() => {
                                 const parent = parents[0];
@@ -523,17 +523,17 @@ export default function General({ booking: propBooking, details, loading: mainLo
                                     ? ` / ${parent.relationChild}`
                                     : "";
                                 return (
-                                    <div className="flex items-center gap-4">
+                                    <div className="flex items-center gap-3 sm:gap-4">
                                         <img
                                             src={profilePhoto || "/assets/dummy-avatar.png"}
                                             alt="Avatar"
-                                            className="w-20 h-20 rounded-full object-cover"
+                                            className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full object-cover shrink-0"
                                         />
                                         <div>
-                                            <h4 className="md:text-[24px] 2xl:text-[20px] text-[18px] font-bold leading-tight">
+                                            <h4 className="md:text-[24px] 2xl:text-[20px] text-[16px] sm:text-[18px] font-bold leading-tight">
                                                 Account Holder
                                             </h4>
-                                            <p className="lg:text-[16px] text-[14px] text-[#BDC0C3] font-medium">
+                                            <p className="lg:text-[16px] text-[13px] sm:text-[14px] text-[#BDC0C3] font-medium">
                                                 {parentDisplayName}
                                                 {parentRelation}
                                             </p>

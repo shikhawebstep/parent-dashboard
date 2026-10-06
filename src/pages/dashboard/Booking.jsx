@@ -11,12 +11,12 @@ export default function Booking() {
         navigate(-1);
     };
   return (
-    <div className="md:p-6 p-4">
-      <div className="bg-[#125294] rounded-[20px] p-4">
-          <div className="flex gap-2 items-center"> <ArrowLeft size={20}  className="text-white" onClick={handleBack}/>
-            <h3 className="text-[24px] text-white font-bold">Booking</h3></div>
+    <div className="md:p-6 p-3 sm:p-4">
+      <div className="bg-[#125294] rounded-[16px] sm:rounded-[20px] p-3 sm:p-4">
+          <div className="flex gap-2 items-center"> <ArrowLeft size={20} className="text-white cursor-pointer" onClick={handleBack}/>
+            <h3 className="text-[20px] sm:text-[24px] text-white font-bold">Booking</h3></div>
         </div>
-      <div className="md:p-6 p-4 bg-white poppins border rounded-[20px] md:mt-6 mt-4 border-[#D3D3D3] md:space-y-8 space-y-4">
+      <div className="p-3.5 sm:p-6 bg-white poppins border rounded-[16px] sm:rounded-[20px] mt-3.5 sm:mt-6 border-[#D3D3D3] space-y-4 sm:space-y-8">
         <Stepper />
         <StepRenderer />
         <StepNavigation />

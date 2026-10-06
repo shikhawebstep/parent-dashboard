@@ -207,41 +207,41 @@ const SurveyDetail = () => {
   }
 
   return (
-    <div className="lg:p-8 p-4 min-h-screen lg:m-7  bg-[#fff] rounded-[30px] animate-fadeIn">
+    <div className="lg:p-8 md:p-6 p-3 sm:p-4 min-h-screen lg:m-7 m-2 sm:m-4 bg-[#fff] rounded-[20px] sm:rounded-[30px] animate-fadeIn">
       <button
         onClick={() => navigate("/surveys")}
-        className="flex items-center gap-1 text-gray-500 hover:text-gray-700 mb-4 text-sm font-semibold"
+        className="flex items-center gap-1 text-gray-500 hover:text-gray-700 mb-3 sm:mb-4 text-sm font-semibold"
       >
         <ChevronLeft size={18} /> Back
       </button>
-      <h2 className="text-[#191919] font-bold text-2xl mb-8">
+      <h2 className="text-[#191919] font-bold text-xl sm:text-2xl mb-5 sm:mb-8">
         {survey?.title || survey?.template?.title || "Survey"}
       </h2>
 
-      <div className="bg-white rounded-[30px] lg:p-10 p-4 border border-[#D0CFD1] max-w-[990px]">
+      <div className="bg-white rounded-[20px] sm:rounded-[30px] lg:p-10 p-3.5 sm:p-5 border border-[#D0CFD1] max-w-[990px]">
         <div className="relative">
           {/* Vertical Line for Stepper */}
-          <div className="absolute md:left-[15px] left-3 rounded-[15px] top-4 bottom-20 md:w-[6px] w-[4px] bg-[#D9D9D9] h-full"></div>
+          <div className="absolute md:left-[15px] left-3 rounded-[15px] top-4 bottom-20 md:w-[6px] w-[3px] bg-[#D9D9D9] h-full"></div>
 
-          <div className="space-y-12">
+          <div className="space-y-8 sm:space-y-12">
             {questions.map((q, idx) => (
-              <div key={q.questionId} className="relative flex md:gap-8 gap-4">
+              <div key={q.questionId} className="relative flex md:gap-8 gap-3 sm:gap-4">
                 {/* Step Number */}
-                <div className="z-10 flex-shrink-0 md:w-8 md:h-8 h-7 w-7 mt-10 rounded-full bg-[#0DD180] text-white text-sm font-bold flex items-center justify-center border-4 border-[#D6EFDD] shadow-sm">
+                <div className="z-10 flex-shrink-0 md:w-8 md:h-8 h-6 w-6 sm:h-7 sm:w-7 mt-5 sm:mt-10 rounded-full bg-[#0DD180] text-white text-xs sm:text-sm font-bold flex items-center justify-center border-2 sm:border-4 border-[#D6EFDD] shadow-sm">
                   {idx + 1}
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 bg-white shadow-[2px_5px_20px_0px_rgba(0,0,0,0.08)] rounded-[20px] p-4">
-                  <h3 className="text-[#34AE56] font-bold text-[16px] ">
+                <div className="flex-1 bg-white shadow-[2px_5px_20px_0px_rgba(0,0,0,0.08)] rounded-[16px] sm:rounded-[20px] p-3.5 sm:p-5">
+                  <h3 className="text-[#34AE56] font-bold text-[13px] sm:text-[16px]">
                     Question {idx + 1}
                   </h3>
-                  <h3 className="text-[#282829] font-bold md:text-[20px] text-[16px] mb-4">
+                  <h3 className="text-[#282829] font-bold md:text-[20px] text-[15px] sm:text-[18px] mb-3 sm:mb-4">
                     {q.questionText}
                   </h3>
 
                   {q.type === "multiple_choice" && (
-                    <div className="space-y-3">
+                    <div className="space-y-2.5 sm:space-y-3">
                       {(q.options || []).map((option, optIdx) => (
                         <label
                           key={optIdx}
@@ -255,10 +255,10 @@ const SurveyDetail = () => {
                               onChange={() =>
                                 handleAnswerChange(q.questionId, option)
                               }
-                              className="peer appearance-none w-5 h-5 rounded-full border-2 border-gray-300 checked:border-[#00D285] checked:bg-[#00D285] transition-all"
+                              className="peer appearance-none w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-gray-300 checked:border-[#00D285] checked:bg-[#00D285] transition-all"
                             />
                           </div>
-                          <span className="md:text-[16px] text-[14px] text-[#282829] font-medium group-hover:text-gray-900">
+                          <span className="md:text-[16px] text-[13.5px] sm:text-[14px] text-[#282829] font-medium group-hover:text-gray-900">
                             {option}
                           </span>
                         </label>
@@ -267,13 +267,13 @@ const SurveyDetail = () => {
                   )}
 
                   {q.type === "rating_10" && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
                       {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
                         <button
                           type="button"
                           key={n}
                           onClick={() => handleAnswerChange(q.questionId, n)}
-                          className={`h-10 w-10 rounded-lg border text-sm font-bold transition ${
+                          className={`h-8 w-8 sm:h-10 sm:w-10 rounded-lg border text-xs sm:text-sm font-bold transition ${
                             answers[q.questionId] === n
                               ? "border-[#00D285] bg-[#00D285] text-white"
                               : "border-gray-200 text-gray-700 hover:border-gray-300"
@@ -291,7 +291,7 @@ const SurveyDetail = () => {
                       onChange={(e) =>
                         handleAnswerChange(q.questionId, e.target.value)
                       }
-                      className="w-full bg-[#F9FAFB] h-24 p-3 border border-gray-200 rounded-xl resize-none focus:ring-2 focus:ring-blue-500 outline-none text-sm placeholder:text-gray-400"
+                      className="w-full bg-[#F9FAFB] h-20 sm:h-24 p-2.5 sm:p-3 border border-gray-200 rounded-xl resize-none focus:ring-2 focus:ring-blue-500 outline-none text-[13.5px] sm:text-sm placeholder:text-gray-400"
                       placeholder="Type your answer..."
                     />
                   )}
@@ -309,24 +309,24 @@ const SurveyDetail = () => {
 
         {/* Google/Trustpilot Review Section — high-score responders only */}
         {isHighScore && (
-          <div className="mt-8  bg-[#FFFCE6] border-[6px] border-[#FFDE14] rounded-[20px] p-6 relative">
+          <div className="mt-6 sm:mt-8 bg-[#FFFCE6] border-4 sm:border-[6px] border-[#FFDE14] rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 relative">
             <div className="flex items-start gap-4">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="font-bold text-[20px] text-[#101014]">
+                  <span className="font-bold text-[18px] sm:text-[20px] text-[#101014]">
                     Google
                   </span>
                   <span className="text-gray-400">
-                    <img src="/assets/star1.png" className="w-6" alt="" />
+                    <img src="/assets/star1.png" className="w-5 sm:w-6" alt="" />
                   </span>
-                  <span className="font-bold text-[20px] text-[#101014]">
+                  <span className="font-bold text-[18px] sm:text-[20px] text-[#101014]">
                     Trustpilot
                   </span>
                 </div>
-                <h4 className="font-bold text-[#282829] text-[20px] mb-1">
+                <h4 className="font-bold text-[#282829] text-[16px] sm:text-[20px] mb-1">
                   Would you like to upload the review to Google / Trustpilot?
                 </h4>
-                <p className="text-[16px] font-medium text-[#3E3E47] mb-4">
+                <p className="text-[13.5px] sm:text-[16px] font-medium text-[#3E3E47] mb-3 sm:mb-4">
                   We'll send you an email with a link for you to verify your
                   review.
                 </p>
@@ -358,7 +358,7 @@ const SurveyDetail = () => {
                     ></span>
                   </div>
 
-                  <span className="text-[16px] font-semibold text-gray-700 whitespace-nowrap">
+                  <span className="text-[14px] sm:text-[16px] font-semibold text-gray-700 whitespace-nowrap">
                     Yes, Upload
                   </span>
                 </label>
@@ -376,17 +376,17 @@ const SurveyDetail = () => {
         )}
 
         {/* Footer Actions */}
-        <div className="flex justify-end gap-4 mt-8 lg:ml-16">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-4 mt-6 sm:mt-8 lg:ml-16">
           <button
             onClick={() => navigate("/surveys")}
-            className="sm:px-8 px-4 py-3 md:min-w-[200px] rounded-xl text-gray-500 font-bold border border-[#E2E1E5] text-[18px] hover:bg-gray-50 transition-colors"
+            className="w-full sm:w-auto sm:px-8 px-4 py-2.5 sm:py-3 md:min-w-[180px] rounded-xl text-gray-500 font-bold border border-[#E2E1E5] text-[15px] sm:text-[18px] hover:bg-gray-50 transition-colors"
           >
             Cancel
           </button>
           <button
             onClick={handleComplete}
             disabled={submitting || submitted}
-            className={`bg-[#042C89] text-white sm:px-10  px-4 py-3 md:min-w-[200px] rounded-xl font-bold text-[18px] hover:bg-[#032066] transition-colors shadow-lg ${
+            className={`w-full sm:w-auto bg-[#042C89] text-white sm:px-10 px-4 py-2.5 sm:py-3 md:min-w-[180px] rounded-xl font-bold text-[15px] sm:text-[18px] hover:bg-[#032066] transition-colors shadow-lg ${
               submitting || submitted ? "opacity-60 cursor-not-allowed" : ""
             }`}
           >

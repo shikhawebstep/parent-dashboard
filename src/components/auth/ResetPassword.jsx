@@ -108,26 +108,24 @@ const ResetPassword = () => {
   if (!token) return null;
 
   return (
-    <div className="w-full h-screen  flex items-center p-5  lg:p-10 xl:p-0">
-      <div className="w-full flex flex-col 2xl:max-w-[25%] md:max-w-[33%]  bg-white shadow-md border border-gray-200 rounded-[20px]  p-10  m-auto items-center justify-center">
-        <div className="text-center w-full mb-8">
-          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[80px] lg:w-[50px] w-[50px] m-auto">
+    <div className="w-full min-h-screen flex items-center p-3 sm:p-5 lg:p-10 xl:p-0">
+      <div className="w-full flex flex-col 2xl:max-w-[25%] xl:max-w-[33%] max-w-md bg-white shadow-md border border-gray-200 rounded-[20px] p-5 sm:p-8 md:p-10 m-auto items-center justify-center">
+        <div className="text-center w-full mb-5 sm:mb-8">
+          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[80px] lg:w-[50px] w-[44px] sm:w-[50px] m-auto">
             <img src="/assets/sambaLogoBlue.png" alt="" className="w-full" />
           </div>
-          <h2 className="2xl:text-[36px] text-[26px] lg:text-[32px] font-semibold mt-3">
+          <h2 className="2xl:text-[36px] text-[22px] sm:text-[26px] md:text-[28px] lg:text-[32px] font-semibold mt-2 sm:mt-3">
             Reset Password
           </h2>
-          <p className="text-black xl:text-[20px] md:text-[16px] font-semibold">
+          <p className="text-black text-[14px] sm:text-[16px] xl:text-[20px] font-semibold mt-1">
             Enter your new password below.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="w-full">
-          {/* <div className="bg-gray-50 border border-gray-200 rounded-[16px] shadow-sm px-6 py-6 mb-6"> */}
-
           {/* NEW PASSWORD */}
-          <div className="my-5">
-            <label className="2xl:text-[18px] lg:text-[16px] font-medium">
+          <div className="my-3.5 sm:my-5">
+            <label className="text-[13.5px] sm:text-[15px] lg:text-[16px] 2xl:text-[18px] font-medium">
               New Password
             </label>
             <div className="relative">
@@ -137,16 +135,16 @@ const ResetPassword = () => {
                 placeholder="Enter new password"
                 value={passwords.password}
                 onChange={handleChange}
-                className={`w-full mt-1 px-4 py-2.5 border ${
+                className={`w-full mt-1 px-3.5 sm:px-4 py-2 sm:py-2.5 border ${
                   errors.password ? "border-red-500" : "border-[#D0CFD1]"
-                } placeholder:text-[#717073] rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                } placeholder:text-[#717073] text-[13.5px] sm:text-base rounded-[10px] sm:rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
+                className="absolute right-3 top-2.5 sm:top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
               >
-                {showPassword ? <EyeOff /> : <Eye />}
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
             {errors.password && (
@@ -155,8 +153,8 @@ const ResetPassword = () => {
           </div>
 
           {/* CONFIRM PASSWORD */}
-          <div className="mb-8">
-            <label className="2xl:text-[18px] lg:text-[16px] font-medium">
+          <div className="mb-6 sm:mb-8">
+            <label className="text-[13.5px] sm:text-[15px] lg:text-[16px] 2xl:text-[18px] font-medium">
               Confirm Password
             </label>
             <div className="relative">
@@ -165,18 +163,18 @@ const ResetPassword = () => {
                 name="confirmPassword"
                 placeholder="Confirm new password"
                 value={passwords.confirmPassword}
-                onPaste={(e) => e.preventDefault()} // ← add this line
+                onPaste={(e) => e.preventDefault()}
                 onChange={handleChange}
-                className={`w-full mt-1 px-4 py-2.5 border ${
+                className={`w-full mt-1 px-3.5 sm:px-4 py-2 sm:py-2.5 border ${
                   errors.confirmPassword ? "border-red-500" : "border-[#D0CFD1]"
-                } placeholder:text-[#717073] rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                } placeholder:text-[#717073] text-[13.5px] sm:text-base rounded-[10px] sm:rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
+                className="absolute right-3 top-2.5 sm:top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
               >
-                {showConfirmPassword ? <EyeOff /> : <Eye />}
+                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
             {errors.confirmPassword && (
@@ -185,30 +183,30 @@ const ResetPassword = () => {
               </p>
             )}
           </div>
-          {/* </div> */}
+
           {/* BUTTON */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#237FEA] text-white 2xl:text-[18px] lg:text-[16px] font-bold py-2.5 rounded-[14px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
+            className="w-full bg-[#237FEA] text-white text-[14px] sm:text-[16px] 2xl:text-[18px] font-bold py-2.5 sm:py-3 rounded-[10px] sm:rounded-[14px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
           >
             {loading && (
-              <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
             )}
             {loading ? "Resetting..." : "Reset Password"}
           </button>
 
-          <div className="text-center mt-5">
+          <div className="text-center mt-4 sm:mt-5">
             <Link
               to="/auth/login"
-              className="text-[#237FEA] font-semibold hover:underline"
+              className="text-[#237FEA] text-[13.5px] sm:text-base font-semibold hover:underline"
             >
               Back to Login
             </Link>
           </div>
         </form>
 
-        <div className="mt-8 max-w-[130px] m-auto">
+        <div className="mt-6 sm:mt-8 max-w-[120px] sm:max-w-[130px] m-auto">
           <img src="/assets/sss-logo-parents.png" alt="" className="w-full" />
         </div>
       </div>

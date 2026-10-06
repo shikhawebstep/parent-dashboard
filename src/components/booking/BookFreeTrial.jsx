@@ -818,33 +818,33 @@ const BookFreeTrial = () => {
     }
 
     return (
-        <div className="min-h-screen booking-page bg-[#f8fafc] text-[#1f2733] font-['Poppins',sans-serif] pb-28 sm:pb-16 pt-5">
+        <div className="min-h-screen booking-page bg-[#f8fafc] text-[#1f2733] font-['Poppins',sans-serif] pb-28 sm:pb-16 pt-3 sm:pt-5">
             {/* ── Navy band ──────────────────────────────────────────────────── */}
-            <div className="bg-[#1e3a6e] text-white mx-6 rounded-[16px] px-6 py-4.5 flex items-center justify-between gap-3 font-bold text-[18px] shadow-md">
-                <div className="flex items-center gap-3">
+            <div className="bg-[#1e3a6e] text-white mx-3 sm:mx-6 rounded-[14px] sm:rounded-[16px] px-3.5 sm:px-6 py-3 sm:py-4.5 flex items-center justify-between gap-2.5 sm:gap-3 font-bold text-[15px] sm:text-[18px] shadow-md">
+                <div className="flex items-center gap-2 sm:gap-3">
                     <span
                         className="cursor-pointer opacity-90 hover:opacity-100 flex items-center p-1 hover:bg-white/10 rounded-lg transition-all"
                         onClick={() => navigate(-1)}
                     >
-                        <ChevronLeft size={22} />
+                        <ChevronLeft size={20} />
                     </span>
                     <span>Book a Free Trial</span>
                 </div>
-                <div className="bg-[#3b7df6] text-white text-[12px] font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+                <div className="bg-[#3b7df6] text-white text-[11px] sm:text-[12px] font-semibold px-2.5 sm:px-3 py-1 rounded-full flex items-center gap-1 sm:gap-1.5 shadow-sm shrink-0">
                     <Sparkles size={13} />
                     <span>Free Session</span>
                 </div>
             </div>
 
-            <div className="max-w-[1140px] mx-auto md:px-6 pt-6 px-3">
+            <div className="max-w-[1140px] mx-auto md:px-6 pt-4 sm:pt-6 px-3">
                 {flowStep !== "D" ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 sm:gap-8 items-start">
 
                         {/* ── Left Column: Form Sections ── */}
-                        <div className="flex flex-col gap-6">
+                        <div className="flex flex-col gap-4 sm:gap-6">
 
                             {/* Card 1: Who's this trial for? */}
-                            <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
+                            <div className="bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
                                 <div className="flex items-center gap-2.5 mb-5">
                                     <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-[#3b7df6]">
                                         <Users size={18} />
@@ -918,7 +918,7 @@ const BookFreeTrial = () => {
                             </div>
 
                             {/* Card 2: Venue & Class select */}
-                            <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
+                            <div className="bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
                                 <div className="flex items-center gap-2.5 mb-5">
                                     <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500">
                                         <MapPin size={18} />
@@ -1018,7 +1018,7 @@ const BookFreeTrial = () => {
                             </div>
 
                             {/* Card 3: Date calendar */}
-                            <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
+                            <div className="bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
                                 <div className="flex items-center gap-2.5 mb-5">
                                     <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-500">
                                         <CalendarDays size={18} />
@@ -1029,7 +1029,7 @@ const BookFreeTrial = () => {
                                     </div>
                                 </div>
 
-                                <div className="border border-[#e2e8f0] rounded-[16px] p-6 bg-[#fdfdfd] flex justify-center">
+                                <div className="border border-[#e2e8f0] rounded-[16px] p-3 sm:p-6 bg-[#fdfdfd] flex justify-center">
                                     <div className="w-full max-w-[420px]">
                                         <CalendarWidget
                                             selectedDate={selectedDate}
@@ -1048,7 +1048,7 @@ const BookFreeTrial = () => {
 
                             {/* Card 4: Student detail inputs */}
                             {activeStudents.length > 0 && (
-                                <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
+                                <div className="bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
                                     <div className="flex items-center gap-2.5 mb-6">
                                         <div className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500">
                                             <Smile size={18} />
@@ -1176,7 +1176,7 @@ const BookFreeTrial = () => {
                             )}
 
                             {/* Card 5: Parent details */}
-                            <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
+                            <div className="bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
                                 <div className="flex items-center justify-between mb-5 pb-3 border-b border-gray-100 flex-wrap gap-3">
                                     <div className="flex items-center gap-2.5">
                                         <div className="w-9 h-9 rounded-xl bg-purple-50 flex items-center justify-center text-purple-500">
@@ -1385,7 +1385,7 @@ const BookFreeTrial = () => {
                             </div>
 
                             {/* Card 6: Emergency details */}
-                            <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
+                            <div className="bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
                                 <div className="flex items-center gap-2.5 mb-5 pb-3 border-b border-gray-100">
                                     <div className="w-9 h-9 rounded-xl bg-rose-50 flex items-center justify-center text-rose-500">
                                         <ShieldAlert size={18} />
@@ -1396,7 +1396,7 @@ const BookFreeTrial = () => {
                                     </div>
                                 </div>
 
-                                <div className="border border-[#e2e8f0] rounded-[16px] p-5 bg-[#fdfdfd]">
+                                <div className="border border-[#e2e8f0] rounded-[16px] p-3.5 sm:p-5 bg-[#fdfdfd]">
                                     <label className="flex items-center gap-2.5 cursor-pointer mb-4.5 select-none">
                                         <input
                                             type="checkbox"
@@ -1490,7 +1490,7 @@ const BookFreeTrial = () => {
                         <div className="lg:sticky lg:top-6 flex flex-col gap-5">
 
                             {/* Summary Card */}
-                            <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm">
+                            <div className="bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 border border-[#e2e8f0] shadow-sm">
                                 <h3 className="font-bold text-[16px] text-gray-900 mb-4 pb-2.5 border-b border-gray-100 flex items-center gap-2">
                                     <Sparkles size={16} className="text-[#3b7df6]" />
                                     Trial Summary

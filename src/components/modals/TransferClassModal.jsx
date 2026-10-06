@@ -167,23 +167,23 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-[#00000066] flex justify-center items-center z-50">
-            <div className="bg-white rounded-2xl w-[541px] max-h-[90%] overflow-y-auto relative scrollbar-hide">
+        <div className="fixed inset-0 bg-[#00000066] flex justify-center items-center z-50 p-3 sm:p-4">
+            <div className="bg-white rounded-2xl w-full max-w-[541px] max-h-[92vh] overflow-y-auto relative scrollbar-hide shadow-xl">
                 <button
-                    className="absolute top-4 left-4 p-2 text-gray-500 hover:text-gray-700"
+                    className="absolute top-3.5 sm:top-4 left-3.5 sm:left-4 p-1.5 sm:p-2 text-gray-500 hover:text-gray-700 text-lg"
                     onClick={onClose}
                 >
                     ✕
                 </button>
 
-                <div className="text-center py-6 border-b border-gray-300">
-                    <h2 className="font-semibold text-[24px]">Transfer Class Form</h2>
+                <div className="text-center py-4 sm:py-6 border-b border-gray-300 px-4">
+                    <h2 className="font-semibold text-lg sm:text-[22px] md:text-[24px]">Transfer Class Form</h2>
                 </div>
 
-                <div className="space-y-4 px-6 pb-6 pt-4">
+                <div className="space-y-3.5 sm:space-y-4 px-4 sm:px-6 pb-5 sm:pb-6 pt-3 sm:pt-4">
                     {/* Select Students */}
                     <div>
-                        <label className="block text-[16px] font-semibold">
+                        <label className="block text-[13.5px] sm:text-[15px] md:text-[16px] font-semibold">
                             Select Student(s)
                         </label>
                         <Select
@@ -194,14 +194,15 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                             }
                             options={studentOptions}
                             placeholder="Select Student(s)"
-                            className="rounded-lg mt-2"
+                            className="rounded-lg mt-1.5 sm:mt-2"
                             styles={{
                                 control: (base) => ({
                                     ...base,
                                     borderRadius: "0.7rem",
                                     boxShadow: "none",
-                                    padding: "4px 8px",
-                                    minHeight: "48px",
+                                    padding: "2px 6px",
+                                    minHeight: "44px",
+                                    fontSize: "14px",
                                 }),
                                 placeholder: (base) => ({ ...base, fontWeight: 600 }),
                                 dropdownIndicator: (base) => ({ ...base, color: "#9CA3AF" }),
@@ -212,21 +213,22 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
                     {/* Select Venue */}
                     <div>
-                        <label className="block text-[16px] font-semibold">Select Venue</label>
+                        <label className="block text-[13.5px] sm:text-[15px] md:text-[16px] font-semibold">Select Venue</label>
                         <Select
                             value={venueOptions.find(opt => opt.value === transferData.venueId) || null}
                             onChange={(selected) => {
                                 handleSelectChange(selected, "venueId", setTransferData);
                             }} options={venueOptions}
                             placeholder="Select Venue"
-                            className="rounded-lg mt-2"
+                            className="rounded-lg mt-1.5 sm:mt-2"
                             styles={{
                                 control: (base) => ({
                                     ...base,
                                     borderRadius: "0.7rem",
                                     boxShadow: "none",
-                                    padding: "4px 8px",
-                                    minHeight: "48px",
+                                    padding: "2px 6px",
+                                    minHeight: "44px",
+                                    fontSize: "14px",
                                 }),
                                 placeholder: (base) => ({ ...base, fontWeight: 600 }),
                                 dropdownIndicator: (base) => ({ ...base, color: "#9CA3AF" }),
@@ -235,10 +237,10 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                         />
                     </div>
                     <div>
-                        <label className="block text-[16px] font-semibold">Current Class / Level</label>
+                        <label className="block text-[13.5px] sm:text-[15px] md:text-[16px] font-semibold">Current Class / Level</label>
                         <input
                             type="text"
-                            className="w-full mt-2 border border-gray-300 rounded-xl px-4 py-3 text-base bg-gray-50"
+                            className="w-full mt-1.5 sm:mt-2 border border-gray-300 rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-[13.5px] sm:text-base bg-gray-50"
                             value={booking?.students?.[0]?.classSchedule?.className || "-"}
                             readOnly
                         />
@@ -246,7 +248,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
                     {/* Select New Class / Level */}
                     <div>
-                        <label className="block text-[16px] font-semibold">
+                        <label className="block text-[13.5px] sm:text-[15px] md:text-[16px] font-semibold">
                             Select New Class / Level
                         </label>
                         <Select
@@ -260,14 +262,15 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                             }
                             options={newClasses}
                             placeholder="Select Class"
-                            className="rounded-lg mt-2"
+                            className="rounded-lg mt-1.5 sm:mt-2"
                             styles={{
                                 control: (base) => ({
                                     ...base,
                                     borderRadius: "0.7rem",
                                     boxShadow: "none",
-                                    padding: "4px 8px",
-                                    minHeight: "48px",
+                                    padding: "2px 6px",
+                                    minHeight: "44px",
+                                    fontSize: "14px",
                                 }),
                                 placeholder: (base) => ({ ...base, fontWeight: 600 }),
                                 dropdownIndicator: (base) => ({ ...base, color: "#9CA3AF" }),
@@ -278,28 +281,28 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
                     {/* Additional Notes */}
                     <div>
-                        <label className="block text-[16px] font-semibold">
+                        <label className="block text-[13.5px] sm:text-[15px] md:text-[16px] font-semibold">
                             Reason for Transfer
                         </label>
                         <textarea
                             name="transferReasonClass"
-                            className="w-full mt-2 border border-gray-300 rounded-xl px-4 py-3 text-base"
-                            rows={6}
+                            className="w-full mt-1.5 sm:mt-2 border border-gray-300 rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-[13.5px] sm:text-base resize-none focus:outline-none focus:border-[#237FEA]"
+                            rows={4}
                             value={transferData.transferReasonClass}
                             onChange={(e) => handleInputChange(e, setTransferData)}
                         />
                     </div>
 
                     {/* Buttons */}
-                    <div className="flex gap-4 pt-4 justify-end">
+                    <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4 pt-3 sm:pt-4 justify-end">
                         <button
-                            className="w-1/2 bg-gray-200 text-gray-700 rounded-xl py-3 text-[18px] font-medium hover:bg-gray-300 transition-colors"
+                            className="w-full sm:w-1/2 bg-gray-200 text-gray-700 rounded-xl py-2.5 sm:py-3 text-[14px] sm:text-[16px] md:text-[18px] font-medium hover:bg-gray-300 transition-colors"
                             onClick={onClose}
                         >
                             Cancel
                         </button>
                         <button
-                            className="w-1/2 bg-[#237FEA] text-white rounded-xl py-3 text-[18px] font-medium hover:shadow-md transition-shadow flex justify-center items-center gap-2 disabled:opacity-70"
+                            className="w-full sm:w-1/2 bg-[#237FEA] text-white rounded-xl py-2.5 sm:py-3 text-[14px] sm:text-[16px] md:text-[18px] font-medium hover:shadow-md transition-shadow flex justify-center items-center gap-2 disabled:opacity-70"
                             onClick={() => transferMembershipSubmit(transferData)}
                             disabled={isSubmitting}
                         >

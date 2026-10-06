@@ -78,7 +78,7 @@ const MobileMenu = ({ isOpen, onClose }) => {
 
       {/* Menu Container */}
       <div
-        className={`relative w-[85%] max-w-[320px] h-full bg-[#0056B3] text-white flex flex-col p-6 overflow-y-auto transition-transform duration-300 ease-in-out transform ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`relative w-[85%] max-w-[320px] h-full bg-[#0056B3] text-white flex flex-col p-4 sm:p-6 overflow-y-auto transition-transform duration-300 ease-in-out transform ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
         style={{
           backgroundImage: "url('/assets/sidebarBg.png')",
           backgroundSize: "cover",
@@ -86,18 +86,18 @@ const MobileMenu = ({ isOpen, onClose }) => {
         }}
       >
         {/* Header: Title + Close Button */}
-        <div className="flex justify-end items-center mb-6">
+        <div className="flex justify-end items-center mb-4 sm:mb-6">
           <button onClick={onClose} className="text-white hover:text-gray-200">
             <X size={24} />
           </button>
         </div>
 
         {/* Date Section */}
-        <div className="mb-6">
-          <p className="text-[18px] font-semibold">
+        <div className="mb-5 sm:mb-6">
+          <p className="text-[16px] sm:text-[18px] font-semibold">
             {dateTime.toLocaleDateString("en-US", { weekday: "long" })}
           </p>
-          <p className="text-[14px] font-medium">
+          <p className="text-[13px] sm:text-[14px] font-medium text-white/90">
             {dateTime.toLocaleDateString("en-GB", {
               day: "numeric",
               month: "long",
@@ -113,13 +113,13 @@ const MobileMenu = ({ isOpen, onClose }) => {
         </div>
 
         {/* User Profile */}
-        <div className="flex items-center gap-3 mb-8">
+        <div className="flex items-center gap-3 mb-6 sm:mb-8">
           <img
             src={profile?.accountInfo?.profile || "/assets/dummy-avatar.png"}
-            alt="John Doe"
-            className="w-12 h-12 rounded-full border-2 border-green-500 object-cover"
+            alt="User"
+            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-green-500 object-cover"
           />
-          <span className="text-[18px] font-bold">
+          <span className="text-[15px] sm:text-[18px] font-bold truncate">
             {parentData?.firstName && parentData?.lastName
               ? `${parentData.firstName} ${parentData.lastName}`
               : parentData?.email || "N/A"}
@@ -127,7 +127,7 @@ const MobileMenu = ({ isOpen, onClose }) => {
         </div>
 
         {/* Menu Links */}
-        <nav className="flex-1  space-y-1">
+        <nav className="flex-1 space-y-1">
           {menu.map((item) => (
             <NavLink
               key={item.name}
@@ -135,15 +135,15 @@ const MobileMenu = ({ isOpen, onClose }) => {
               end
               onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3 rounded-[12px] text-[18px] font-semibold transition
-                              ${isActive ? "bg-[#0DD180]" : ""}`
+                `flex items-center gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-[12px] text-[15px] sm:text-[17px] font-semibold transition
+                              ${isActive ? "bg-[#0DD180]" : "hover:bg-white/10"}`
               }
             >
               {({ isActive }) => (
                 <>
                   <img
                     src={isActive ? item.activeImg : item.icon}
-                    className="w-5"
+                    className="w-4.5 sm:w-5"
                     alt=""
                   />
                   {item.name}
@@ -154,9 +154,9 @@ const MobileMenu = ({ isOpen, onClose }) => {
         </nav>
 
         {/* Action Buttons */}
-        <div className="space-y-4 mb-8 mt-3">
-          <button className="w-full bg-white text-[#002855] font-bold py-3 rounded-full flex items-center justify-center gap-2">
-            <Bell size={20} />
+        <div className="space-y-3 sm:space-y-4 mb-6 sm:mb-8 mt-3">
+          <button className="w-full bg-white text-[#002855] font-bold py-2.5 sm:py-3 rounded-full flex items-center justify-center gap-2 text-[14px] sm:text-[16px]">
+            <Bell size={18} />
             Notifications
           </button>
           <button
@@ -167,7 +167,7 @@ const MobileMenu = ({ isOpen, onClose }) => {
                 "noopener,noreferrer",
               )
             }
-            className="w-full bg-[#00A6E3] hover:bg-[#0095CC] text-white font-bold py-3 rounded-full"
+            className="w-full bg-[#00A6E3] hover:bg-[#0095CC] text-white font-bold py-2.5 sm:py-3 rounded-full text-[14px] sm:text-[16px]"
           >
             Go back to the website
           </button>

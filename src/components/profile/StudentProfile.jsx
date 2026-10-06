@@ -84,23 +84,23 @@ function calculateAge(dateOfBirth) {
 
 /* ─── Same inputClass helper as ParentProfile ─── */
 const inputClass = (editable, hasError) =>
-  `w-full lg:p-3 p-2 border border-[#E2E1E5] rounded-[12px] focus:outline-none focus:border-[#042C89] text-[#383A46] outline-none transition-colors bg-white ${hasError ? "!border-red-500" : ""}`;
+  `w-full p-2.5 sm:p-3 border border-[#E2E1E5] rounded-[10px] sm:rounded-[12px] text-[13.5px] sm:text-sm font-medium focus:outline-none focus:border-[#042C89] text-[#383A46] outline-none transition-colors bg-white ${hasError ? "!border-red-500" : ""}`;
 
 /* ─── Field wrapper same as ParentProfile ─── */
 const Field = ({ label, error, children }) => (
   <div>
-    <p className="text-[16px] font-semibold text-[#282829] mb-1.5">{label}</p>
+    <p className="text-[13.5px] sm:text-[15px] lg:text-[16px] font-semibold text-[#282829] mb-1 sm:mb-1.5">{label}</p>
     {children}
-    {error && <p className="text-red-500 text-[12px] mt-1">{error}</p>}
+    {error && <p className="text-red-500 text-[11.5px] sm:text-[12px] mt-1">{error}</p>}
   </div>
 );
 
 /* ─── Sidebar row helper ─── */
 const SidebarRow = ({ label, value, children }) => (
   <div className="border-b border-[#495362] pb-2">
-    <p className="text-white 2xl:text-[20px] xl:text-[18px] text-[16px] font-medium mb-1">{label}</p>
+    <p className="text-white text-[13.5px] sm:text-[15px] lg:text-[16px] xl:text-[18px] 2xl:text-[20px] font-medium mb-1">{label}</p>
     {children || (
-      <p className="font-semibold text-[#BDC0C3] lg:text-[16px] text-[15px]">{value}</p>
+      <p className="font-semibold text-[#BDC0C3] text-[13px] sm:text-[14px] lg:text-[16px]">{value}</p>
     )}
   </div>
 );
@@ -282,27 +282,27 @@ const StudentProfile = () => {
   };
 
   return (
-    <div className="min-h-screen p-5 md:p-0">
-      <div className="flex gap-5 mt-2 items-start md:flex-row flex-col-reverse">
+    <div className="min-h-screen p-3.5 sm:p-5 md:p-0">
+      <div className="flex gap-4 sm:gap-5 mt-2 items-start md:flex-row flex-col-reverse">
 
         {/* LEFT — Student Cards */}
         <div className="flex-1 lg:w-9/12 min-w-0 md:py-4 w-full">
 
           {/* Add Student Button */}
           {students.length <= 3 && (
-            <div className="md:text-right md:px-6 lg:p-0 lg:bg-white md:bg-transparent xl:absolute top-7 right-5 mb-6">
+            <div className="md:text-right md:px-6 lg:p-0 lg:bg-transparent md:bg-transparent lg:absolute lg:top-6 lg:right-6 lg:h-[64px] flex items-center justify-end mb-4 sm:mb-6 lg:mb-0 z-20">
               <button
                 onClick={() => setIsAddModalOpen(true)}
-                className="inline-flex items-center gap-2 font-medium md:text-[18px] text-[15px] px-4 py-2 bg-[#0DD180] text-white rounded-lg hover:bg-green-700"
+                className="inline-flex items-center gap-1.5 sm:gap-2 font-medium text-[13.5px] sm:text-[15px] md:text-[18px] px-3.5 py-2 sm:px-4 sm:py-2.5 bg-[#0DD180] text-white rounded-lg hover:bg-green-700 transition"
               >
-                <Plus size={20} className="text-white font-bold" />
+                <Plus size={18} className="text-white font-bold" />
                 Add New Student
               </button>
             </div>
           )}
 
           {students.length === 0 && (
-            <div className="bg-white lg:rounded-[30px] p-6 py-16 md:mb-6 text-center text-gray-500 text-[18px] font-medium border border-gray-100 shadow-sm">
+            <div className="bg-white rounded-[18px] sm:rounded-[24px] md:rounded-[30px] p-4 sm:p-6 py-12 sm:py-16 md:mb-6 text-center text-gray-500 text-[16px] sm:text-[18px] font-medium border border-gray-100 shadow-sm">
               No students found.
             </div>
           )}
@@ -312,17 +312,17 @@ const StudentProfile = () => {
             const err = errors[index] || {};
 
             return (
-              <div key={index} className="bg-white rounded-[30px] mt-4 md:mt-0 md:p-6 md:mb-6 shadow-sm">
+              <div key={index} className="bg-white rounded-[18px] sm:rounded-[24px] md:rounded-[30px] mt-3 sm:mt-4 md:mt-0 p-3.5 sm:p-5 md:p-6 md:mb-6 shadow-sm">
 
                 {/* Card Header */}
-                <div className="flex justify-between items-center mb-5">
-                  <h2 className="font-bold text-[18px] text-[#282829]">
+                <div className="flex justify-between items-center mb-4 sm:mb-5">
+                  <h2 className="font-bold text-[16px] sm:text-[18px] text-[#282829]">
                     Student {index + 1} information
                   </h2>
                   <button
                     onClick={() => { if (isEditing) handleSave(index); else setEditingIndex(index); }}
                     title={isEditing ? "Save" : "Edit"}
-                    className="text-gray-400 hover:text-black"
+                    className="text-gray-400 hover:text-black p-1"
                   >
                     {isEditing
                       ? <Save size={18} />
@@ -331,7 +331,7 @@ const StudentProfile = () => {
                 </div>
 
                 {/* Fields Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
 
                   {/* First Name */}
                   <Field label="First name" error={err.studentFirstName}>
@@ -451,33 +451,33 @@ const StudentProfile = () => {
         </div>
 
         {/* RIGHT SIDEBAR */}
-        <div className="xl:w-[30%] md:w-[40%]  m-auto mt-5 md:mt-0 w-full">
-          <div className="bg-[#363E49] rounded-[30px] overflow-hidden text-white shadow-lg flex flex-col lg:p-4 p-3 h-fit">
+        <div className="xl:w-[30%] md:w-[40%] m-auto mt-4 md:mt-0 w-full">
+          <div className="bg-[#363E49] rounded-[20px] sm:rounded-[24px] md:rounded-[30px] overflow-hidden text-white shadow-lg flex flex-col p-3 sm:p-4 lg:p-4 h-fit">
 
             {/* Header banner */}
             <div
               style={{ backgroundImage: "url('/assets/Frame.png')" }}
-              className="bg-cover bg-center px-6 rounded-[20px] md:py-4 py-2 flex justify-between items-center relative overflow-hidden"
+              className="bg-cover bg-center px-4 sm:px-6 rounded-[14px] sm:rounded-[20px] py-2.5 sm:py-4 flex justify-between items-center relative overflow-hidden"
             >
               <div className="flex flex-col">
-                <h3 className="text-black font-bold 2xl:text-[20px] text-[18px] leading-tight">
+                <h3 className="text-black font-bold text-[16px] sm:text-[18px] 2xl:text-[20px] leading-tight">
                   Account Status
                 </h3>
-                <span className="text-black/80 lg:text-[16px] text-[14px] text-[#282829] font-semibold">
+                <span className="text-black/80 text-[13px] sm:text-[14px] lg:text-[16px] text-[#282829] font-semibold">
                   {displayBooking?.status || sidebarInfo?.status || "Active"}
                 </span>
               </div>
             </div>
 
-            <div className="md:px-5 py-4 space-y-4">
+            <div className="px-2 sm:px-3 md:px-5 py-4 space-y-4">
               {/* Avatar + name */}
-              <div className="flex items-center gap-4">
-                <img src={profilePhoto || "/assets/dummy-avatar.png"} alt="Avatar" className="w-20 h-20 rounded-full object-cover" />
+              <div className="flex items-center gap-3 sm:gap-4">
+                <img src={profilePhoto || "/assets/dummy-avatar.png"} alt="Avatar" className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full object-cover" />
                 <div>
-                  <h4 className="md:text-[24px] 2xl:text-[20px] text-[18px] font-bold leading-tight">
+                  <h4 className="text-[16px] sm:text-[18px] md:text-[20px] 2xl:text-[20px] font-bold leading-tight">
                     Account Holder
                   </h4>
-                  <p className="lg:text-[16px] text-[14px] text-[#BDC0C3] font-medium">
+                  <p className="text-[13px] sm:text-[14px] lg:text-[16px] text-[#BDC0C3] font-medium">
                     {parentDisplayName}{parentRelation}
                   </p>
                 </div>

@@ -98,11 +98,11 @@ const Feedback = () => {
   return (
     <>
       {/* ── List View ── */}
-      <div className={`p-4 lg:p-0 ${openResolve ? "hidden" : "block"}`}>
+      <div className={`p-3.5 sm:p-4 lg:p-0 ${openResolve ? "hidden" : "block"}`}>
         <div className="flex justify-end md:justify-between items-center mb-4 md:mb-6 lg:absolute md:top-10 md:right-5">
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1 px-4 py-2.5 font-semibold rounded-[12px] text-[16px] md:text-[18px] bg-[#0DD180] text-white hover:bg-[#0bb36d] transition-colors"
+            className="flex items-center gap-1 px-3 sm:px-4 py-2 sm:py-2.5 font-semibold rounded-[12px] text-[14px] sm:text-[16px] md:text-[18px] bg-[#0DD180] text-white hover:bg-[#0bb36d] transition-colors"
           >
             <Plus size={17} /> Add Feedback
           </button>
@@ -190,18 +190,18 @@ const Feedback = () => {
         </div>
 
         {/* Mobile Cards */}
-        <div className="md:hidden space-y-4 mt-4">
+        <div className="md:hidden space-y-3 sm:space-y-4 mt-3 sm:mt-4">
           {safeFeedback.length === 0 && (
-            <div className="text-center py-10 text-gray-500 font-medium gilory">
+            <div className="text-center py-8 text-gray-500 font-medium gilory">
               No feedback found.
             </div>
           )}
           {currentItems.map((item, idx) => (
             <div
               key={item?.id ?? idx}
-              className="bg-white rounded-[20px] p-3.5 shadow-sm border border-[#EFEEF2]"
+              className="bg-white rounded-[18px] sm:rounded-[20px] p-3 sm:p-4 shadow-sm border border-[#EFEEF2]"
             >
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <MobileRow label="Date submitted" value={formatDate(item?.createdAt)} />
                 <MobileRow label="Type of feedback" value={renderValue(item?.feedbackType)} />
                 <MobileRow label="Venue / Address" value={safeVenueName(item)} />
@@ -209,28 +209,28 @@ const Feedback = () => {
                 <MobileRow label="Notes" value={renderValue(item?.notes)} align="start" />
               </div>
 
-              <div className="mt-6 flex items-center justify-between pt-4 border-t border-gray-100">
+              <div className="mt-4 sm:mt-6 flex flex-wrap gap-2 items-center justify-between pt-3 sm:pt-4 border-t border-gray-100">
                 {item?.assignedAgents ? (
                   <div className="flex items-center gap-2">
                     <img
                       src={item?.profile || "/assets/Ethan-test1.png"}
-                      className="w-9 h-9 rounded-full object-cover"
+                      className="w-7 h-7 sm:w-9 sm:h-9 rounded-full object-cover"
                       alt=""
                     />
-                    <span className="font-semibold text-[#282829] text-[15px]">
+                    <span className="font-semibold text-[#282829] text-[13.5px] sm:text-[15px]">
                       {renderAgentName(item.assignedAgents)}
                     </span>
                   </div>
                 ) : (
                   <div />
                 )}
-                <div className="flex items-center gap-3">
-                  <span className="px-3 py-1.5 bg-[#FDF6E5] capitalize text-[#EDA600] rounded-[8px] text-[13px]">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-[#FDF6E5] capitalize text-[#EDA600] rounded-[8px] text-[12px] sm:text-[13px] font-semibold">
                     {safeStatus(item?.status)}
                   </span>
                   <button
                     onClick={() => handleResolve(item)}
-                    className="px-3 py-1.5 bg-[#237FEA] text-white rounded-[8px] text-[14px] hover:bg-blue-600 transition-colors"
+                    className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-[#237FEA] text-white rounded-[8px] text-[12.5px] sm:text-[14px] font-semibold hover:bg-blue-600 transition-colors"
                   >
                     Resolve
                   </button>
@@ -242,21 +242,21 @@ const Feedback = () => {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex justify-between md:justify-end md:gap-3 items-center mt-6 w-full px-2">
+          <div className="flex justify-between md:justify-end md:gap-3 items-center mt-5 sm:mt-6 w-full px-1 sm:px-2">
             <button
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((p) => p - 1)}
-              className="px-4 py-2 border border-[#E2E1E5] rounded-[10px] text-[14px] font-semibold text-[#717073] hover:bg-gray-50 disabled:opacity-50 transition-colors"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 border border-[#E2E1E5] rounded-[10px] text-[12.5px] sm:text-[14px] font-semibold text-[#717073] hover:bg-gray-50 disabled:opacity-50 transition-colors"
             >
               Previous
             </button>
-            <span className="text-[14px] font-bold text-[#282829]">
+            <span className="text-[12.5px] sm:text-[14px] font-bold text-[#282829]">
               Page {currentPage} of {totalPages}
             </span>
             <button
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage((p) => p + 1)}
-              className="px-4 py-2 border border-[#E2E1E5] rounded-[10px] text-[14px] font-semibold text-[#717073] hover:bg-gray-50 disabled:opacity-50 transition-colors"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 border border-[#E2E1E5] rounded-[10px] text-[12.5px] sm:text-[14px] font-semibold text-[#717073] hover:bg-gray-50 disabled:opacity-50 transition-colors"
             >
               Next
             </button>
@@ -270,12 +270,12 @@ const Feedback = () => {
       </div>
 
       {/* ── Resolve Detail View ── */}
-      <div className={`min-h-screen flex flex-col p-4 ${openResolve ? "flex" : "hidden"}`}>
+      <div className={`min-h-screen flex flex-col p-3.5 sm:p-4 ${openResolve ? "flex" : "hidden"}`}>
         {/* Main Card */}
-        <div className="bg-white rounded-2xl w-full max-w-4xl shadow-sm p-6 md:p-8">
-          <div className="flex items-center gap-2 mb-6">
+        <div className="bg-white rounded-2xl w-full max-w-4xl shadow-sm p-4 sm:p-6 md:p-8">
+          <div className="flex items-center gap-2 mb-4 sm:mb-6">
             <h2
-              className="text-lg font-semibold text-gray-800 flex items-center gap-2 cursor-pointer"
+              className="text-base sm:text-lg font-semibold text-gray-800 flex items-center gap-2 cursor-pointer"
               onClick={() => {
                 setOpenResolve(false);
                 setResolveData({});
@@ -284,7 +284,7 @@ const Feedback = () => {
               <img
                 src="/assets/arrow-left.png"
                 alt="Back"
-                className="w-5 h-5 md:w-6 md:h-6"
+                className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6"
               />
               Feedback
             </h2>
@@ -305,7 +305,7 @@ const Feedback = () => {
               value={renderValue(resolveData?.category)}
               capitalize
             />
-            <div className="flex justify-between py-3 text-sm md:text-base">
+            <div className="flex justify-between py-2.5 sm:py-3 text-[13px] sm:text-sm md:text-base">
               <span className="text-gray-500">Notes</span>
               <span className="text-gray-800 font-semibold max-w-[60%] text-right">
                 {renderValue(resolveData?.notes)}
@@ -324,16 +324,16 @@ const Feedback = () => {
 
 function MobileRow({ label, value, align = "center" }) {
   return (
-    <div className={`grid grid-cols-[140px_1fr] gap-4 items-${align}`}>
-      <span className="text-[#878787] font-semibold text-[15px]">{label}</span>
-      <span className="text-[#282829] font-semibold text-[15px]">{value}</span>
+    <div className={`grid grid-cols-[105px_1fr] sm:grid-cols-[135px_1fr] gap-2.5 sm:gap-4 items-${align}`}>
+      <span className="text-[#878787] font-semibold text-[13px] sm:text-[15px]">{label}</span>
+      <span className="text-[#282829] font-semibold text-[13.5px] sm:text-[15px] break-words">{value}</span>
     </div>
   );
 }
 
 function ResolveRow({ label, value, capitalize = false }) {
   return (
-    <div className="flex justify-between py-3 text-sm md:text-base">
+    <div className="flex justify-between py-2.5 sm:py-3 text-[13px] sm:text-sm md:text-base">
       <span className="text-gray-500">{label}</span>
       <span className={`text-gray-800 font-semibold${capitalize ? " capitalize" : ""}`}>
         {value}

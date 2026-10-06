@@ -74,13 +74,13 @@ const BookingCard = ({ booking, onSeeDetails }) => {
 
     const renderField = (label, value) => (
         <div>
-            <p className="text-[#717073] font-medium 2xl:text-sm text-xs">{label}</p>
+            <p className="text-[#717073] font-medium text-[12px] sm:text-[13px] lg:text-[14px] 2xl:text-[15px]">{label}</p>
             <div className="group relative">
-                <p className="mt-1 text-[#282829] font-semibold text-xs 2xl:text-[16px] truncate">
+                <p className="mt-0.5 sm:mt-1 text-[#282829] font-semibold text-[13px] sm:text-[14.5px] lg:text-[15.5px] 2xl:text-[17px] truncate">
                     {safeValue(value)}
                 </p>
 
-                <div className="absolute left-0 top-full z-50 hidden group-hover:block bg-black text-white text-xs rounded px-2 py-1 max-w-xs break-words">
+                <div className="absolute left-0 top-full z-50 hidden group-hover:block bg-black text-white text-xs sm:text-sm rounded px-2.5 py-1 max-w-xs break-words">
                     {safeValue(value)}
                 </div>
             </div>
@@ -113,23 +113,23 @@ const BookingCard = ({ booking, onSeeDetails }) => {
     return (
         <>
             {booking?.serviceType && (
-                <div className="bg-white rounded-[30px] p-3 mb-6 relative">
+                <div className="bg-white rounded-[18px] sm:rounded-[24px] md:rounded-[30px] p-2.5 sm:p-3 mb-4 sm:mb-6 relative shadow-sm">
 
                     {/* Header */}
-                    <div className="flex justify-between items-center bg-[#383A46] md:rounded-[22px] rounded-[15px] md:p-4 p-2.5">
-                        <div className="flex items-center gap-3">
+                    <div className="flex justify-between items-center bg-[#383A46] md:rounded-[22px] rounded-[13px] sm:rounded-[15px] md:p-4 p-2.5">
+                        <div className="flex items-center gap-2 sm:gap-3">
                             <img
                                 src={renderImage(booking?.serviceType)}
                                 alt={safeValue(booking?.serviceType, "booking")}
-                                className="md:w-6 w-5"
+                                className="w-4.5 sm:w-5 md:w-6"
                             />
-                            <h3 className="text-white lg:text-[20px] text-[16px] capitalize font-semibold">
+                            <h3 className="text-white lg:text-[20px] text-[14.5px] sm:text-[16px] capitalize font-semibold">
                                 {booking?.bookingType == "waiting list" ? "Weekly Waiting List" : renderTitle(booking?.serviceType)}
                             </h3>
                         </div>
 
                         <span
-                            className={`px-3 py-2 sm:block hidden rounded-lg capitalize text-sm ${statusColors[booking?.status] || "bg-gray-400 text-white"
+                            className={`px-3 py-1.5 sm:py-2 sm:block hidden rounded-lg capitalize text-xs sm:text-sm ${statusColors[booking?.status] || "bg-gray-400 text-white"
                                 }`}
                         >
                             {safeValue(booking?.status)}
@@ -137,13 +137,13 @@ const BookingCard = ({ booking, onSeeDetails }) => {
                     </div>
 
                     {/* Details */}
-                    <div className="bg-[#FCF9F6] rounded-[22px] p-4 mt-4 relative">
+                    <div className="bg-[#FCF9F6] rounded-[15px] sm:rounded-[22px] p-3 sm:p-4 mt-3 sm:mt-4 relative">
                         <div
-                            className={`grid grid-cols-2 serviceHistory sm:grid-cols-4 md:grid-cols-4 gap-4 mb-4 ${(booking?.serviceType === "birthday party" || booking?.bookingType == "free")
-                                ? "lg:grid-cols-7"
+                            className={`grid grid-cols-2 serviceHistory sm:grid-cols-4 md:grid-cols-4 gap-2.5 sm:gap-4 mb-3 sm:mb-4 ${(booking?.serviceType === "birthday party" || booking?.bookingType == "free")
+                                ? "xl:grid-cols-7 lg:grid-cols-4"
                                 : (booking?.serviceType === "weekly class trial" && booking?.bookingType == "waiting list")
-                                    ? "lg:grid-cols-6"
-                                    : "lg:grid-cols-8"
+                                    ? "xl:grid-cols-6 lg:grid-cols-4"
+                                    : "xl:grid-cols-8 lg:grid-cols-4"
                                 }`}
                         >
                             {/* ── Weekly Class Membership ── */}
@@ -397,7 +397,7 @@ const BookingCard = ({ booking, onSeeDetails }) => {
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="flex flex-wrap mt-5 gap-3">
+                        <div className="flex flex-wrap mt-3.5 sm:mt-5 gap-2 sm:gap-3">
                             <button
                                 onClick={() => {
                                     if (onSeeDetails) {
@@ -407,7 +407,7 @@ const BookingCard = ({ booking, onSeeDetails }) => {
                                         state: { booking, activeTab: 'general' }
                                     })
                                 }}
-                                className="md:px-4 md:py-2 px-2 py-1.5 border border-[#042C89] text-[#042C89] rounded-xl lg:text-[16px] text-[14px] font-semibold"
+                                className="px-2.5 sm:px-4 py-1.5 md:py-2 border border-[#042C89] text-[#042C89] rounded-lg sm:rounded-xl text-[12.5px] sm:text-[14px] lg:text-[16px] font-semibold transition-colors hover:bg-blue-50"
                             >
                                 See details
                             </button>
@@ -422,7 +422,7 @@ const BookingCard = ({ booking, onSeeDetails }) => {
                                             state: { booking, activeTab: 'payments' }
                                         })
                                     }}
-                                    className="md:px-4 md:py-2 px-2 py-1.5 border border-[#042C89] text-[#042C89] rounded-xl lg:text-[16px] text-[14px] font-semibold"
+                                    className="px-2.5 sm:px-4 py-1.5 md:py-2 border border-[#042C89] text-[#042C89] rounded-lg sm:rounded-xl text-[12.5px] sm:text-[14px] lg:text-[16px] font-semibold transition-colors hover:bg-blue-50"
                                 >
                                     See payments
                                 </button>
@@ -438,7 +438,7 @@ const BookingCard = ({ booking, onSeeDetails }) => {
                                             state: { booking, activeTab: 'attendance' }
                                         })
                                     }}
-                                    className="md:px-4 md:py-2 px-2 py-1.5 border border-[#042C89] text-[#042C89] rounded-xl lg:text-[16px] text-[14px] font-semibold"
+                                    className="px-2.5 sm:px-4 py-1.5 md:py-2 border border-[#042C89] text-[#042C89] rounded-lg sm:rounded-xl text-[12.5px] sm:text-[14px] lg:text-[16px] font-semibold transition-colors hover:bg-blue-50"
                                 >
                                     Attendance
                                 </button>
@@ -455,7 +455,7 @@ const BookingCard = ({ booking, onSeeDetails }) => {
                                             state: { booking, activeTab: 'credits' }
                                         })
                                     }}
-                                    className="md:px-4 md:py-2 px-2 py-1.5 border border-[#042C89] text-[#042C89] rounded-xl lg:text-[16px] text-[14px] font-semibold"
+                                    className="px-2.5 sm:px-4 py-1.5 md:py-2 border border-[#042C89] text-[#042C89] rounded-lg sm:rounded-xl text-[12.5px] sm:text-[14px] lg:text-[16px] font-semibold transition-colors hover:bg-blue-50"
                                 >
                                     Credits
                                 </button>
@@ -463,7 +463,7 @@ const BookingCard = ({ booking, onSeeDetails }) => {
                         </div>
 
                         <span
-                            className={`px-3 py-2 mt-3 sm:hidden w-full text-center block rounded-lg capitalize text-sm ${statusColors[booking?.status] || "bg-gray-400 text-white"
+                            className={`px-3 py-1.5 sm:py-2 mt-3 sm:hidden w-full text-center block rounded-lg capitalize text-xs sm:text-sm font-medium ${statusColors[booking?.status] || "bg-gray-400 text-white"
                                 }`}
                         >
                             {safeValue(booking?.status)}

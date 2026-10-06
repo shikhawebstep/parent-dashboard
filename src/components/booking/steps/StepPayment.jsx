@@ -159,32 +159,32 @@ export default function StepPayment() {
 
     const inputClass = (hasError) =>
         `w-full mainShadow rounded-lg ${hasError ? "border border-red-500" : "border-gray-200"
-        } py-3.5 px-4 text-[15px] focus:border-[#0496FF] outline-none transition-colors`;
+        } py-2.5 sm:py-3.5 px-3.5 sm:px-4 text-[13.5px] sm:text-[15px] focus:border-[#0496FF] outline-none transition-colors`;
 
     const cvvMaxLength = 4;
 
     return (
-        <div className="w-full max-w-5xl mx-auto py-4">
-            <h2 className="text-[#191919] font-semibold poppins md:text-[24px] text-[18px] mb-8 text-center">
+        <div className="w-full max-w-5xl mx-auto py-3 sm:py-4 px-1 sm:px-0">
+            <h2 className="text-[#191919] font-semibold poppins md:text-[24px] sm:text-[20px] text-[18px] mb-4 sm:mb-8 text-center">
                 Payment
             </h2>
 
-            <div className="border border-[#DBCACA] overflow-hidden rounded-[19px] flex flex-col items-stretch lg:flex-row gap-8">
+            <div className="border border-[#DBCACA] overflow-hidden rounded-[16px] sm:rounded-[19px] flex flex-col items-stretch lg:flex-row gap-5 sm:gap-8">
 
                 {/* ── Left: Summary Panel ── */}
-                <div className="w-full lg:w-1/3 bg-[#F1F4FC] rounded-[20px] p-6 space-y-4">
-                    <h3 className="text-[#042C89] font-bold poppins text-[20px] mt-6">Summary</h3>
+                <div className="w-full lg:w-1/3 bg-[#F1F4FC] rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 space-y-3 sm:space-y-4">
+                    <h3 className="text-[#042C89] font-bold poppins text-[18px] sm:text-[20px] mt-2 sm:mt-6">Summary</h3>
 
                     <div>
-                        <div className="flex justify-between items-start mb-3">
-                            <span className="font-bold poppins text-[#042C89]">
+                        <div className="flex justify-between items-start mb-2 sm:mb-3">
+                            <span className="font-bold poppins text-[#042C89] text-[14px] sm:text-base">
                                 {plan?.title || "-"} ({plan?.duration || "-"} {plan?.interval || ""})
                             </span>
-                            <span className="font-bold poppins text-[#191919]">
+                            <span className="font-bold poppins text-[#191919] text-[14px] sm:text-base">
                                 £{planPrice.toFixed(2)}
                             </span>
                         </div>
-                        <div className="text-[14px] poppins text-[#5F5F6D] space-y-1">
+                        <div className="text-[13px] sm:text-[14px] poppins text-[#5F5F6D] space-y-1">
                             <div className="flex justify-between">
                                 <span className="font-medium text-[#34353B]">
                                     {plan?.students || "-"} Student
@@ -208,59 +208,59 @@ export default function StepPayment() {
                         </div>
                     </div>
 
-                    <div className="border-t border-[#C3C4CC] pt-4">
-                        <h4 className="font-semibold poppins text-[#042C89] text-[16px] mb-2">
+                    <div className="border-t border-[#C3C4CC] pt-3 sm:pt-4">
+                        <h4 className="font-semibold poppins text-[#042C89] text-[14px] sm:text-[16px] mb-1.5 sm:mb-2">
                             {venue?.venueName || venue?.name || ""}
                         </h4>
-                        <div className="flex justify-between text-[14px] font-medium poppins">
+                        <div className="flex justify-between text-[13px] sm:text-[14px] font-medium poppins">
                             <span>Joining Fee</span>
                             <span className="font-bold">£{joiningFee.toFixed(2)}</span>
                         </div>
                     </div>
 
-                    <div className="border-t border-[#C3C4CC] pt-4">
-                        <h4 className="font-semibold poppins text-[#042C89] text-[16px] mb-2">
+                    <div className="border-t border-[#C3C4CC] pt-3 sm:pt-4">
+                        <h4 className="font-semibold poppins text-[#042C89] text-[14px] sm:text-[16px] mb-1.5 sm:mb-2">
                             Pro-rata lessons
                         </h4>
-                        <div className="flex justify-between text-[14px] font-medium poppins mb-1">
+                        <div className="flex justify-between text-[13px] sm:text-[14px] font-medium poppins mb-1">
                             <span>Number of lessons</span>
                             <span className="font-bold">{totalSessions}</span>
                         </div>
-                        <div className="flex justify-between text-[14px] font-medium poppins">
+                        <div className="flex justify-between text-[13px] sm:text-[14px] font-medium poppins">
                             <span>Fee</span>
                             <span className="font-bold">£{planPrice.toFixed(2)}</span>
                         </div>
                     </div>
 
-                    <div className="border-t border-[#C3C4CC] pt-4 flex justify-between items-center text-[#042C89]">
-                        <span className="font-bold poppins">Total to pay now</span>
-                        <span className="font-bold poppins text-xl">£{totalPayNow.toFixed(2)}</span>
+                    <div className="border-t border-[#C3C4CC] pt-3 sm:pt-4 flex justify-between items-center text-[#042C89]">
+                        <span className="font-bold poppins text-[14px] sm:text-base">Total to pay now</span>
+                        <span className="font-bold poppins text-lg sm:text-xl">£{totalPayNow.toFixed(2)}</span>
                     </div>
                 </div>
 
                 {/* ── Right: Payment Form ── */}
-                <div className="flex-1 bg-white rounded-[20px] p-6 lg:ps-0 lg:p-8">
-                    <div className="flex justify-between">
+                <div className="flex-1 bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 lg:ps-0 lg:p-8">
+                    <div className="flex justify-between items-start">
                         <div>
-                            <h3 className="font-semibold md:text-[22px] text-[18px] poppins text-[#191919] mb-2">
+                            <h3 className="font-semibold md:text-[22px] sm:text-[20px] text-[17px] poppins text-[#191919] mb-1.5 sm:mb-2">
                                 Set up your direct debit
                             </h3>
-                            <p className="text-[14px] poppins text-[#797A88] mb-8 font-normal">
+                            <p className="text-[13px] sm:text-[14px] poppins text-[#797A88] mb-4 sm:mb-8 font-normal">
                                 Your regular Direct Debit payments will be collected{" "}
                                 <br className="hidden md:block" />
                                 from this account starting from the 1st of next month.
                             </p>
                         </div>
-                        <div className="w-[100px]">
-                            <img src="/assets/debit.png" alt="" />
+                        <div className="w-[70px] sm:w-[100px] shrink-0">
+                            <img src="/assets/debit.png" alt="" className="w-full" />
                         </div>
                     </div>
 
-                    <div className="space-y-6">
+                    <div className="space-y-4 sm:space-y-6">
                         {/* Name Row */}
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                             <div>
-                                <label className="text-[13px] font-normal poppins text-[#191919] mb-2 block">
+                                <label className="text-[13px] font-normal poppins text-[#191919] mb-1.5 sm:mb-2 block">
                                     First Name
                                 </label>
                                 <input
@@ -272,11 +272,11 @@ export default function StepPayment() {
                                     placeholder="John"
                                 />
                                 {allErrors.firstName && (
-                                    <p className="text-red-500 text-[13px] poppins mt-1">{allErrors.firstName}</p>
+                                    <p className="text-red-500 text-[12px] sm:text-[13px] poppins mt-1">{allErrors.firstName}</p>
                                 )}
                             </div>
                             <div>
-                                <label className="text-[13px] font-normal poppins text-[#191919] mb-2 block">
+                                <label className="text-[13px] font-normal poppins text-[#191919] mb-1.5 sm:mb-2 block">
                                     Last Name
                                 </label>
                                 <input
@@ -357,9 +357,10 @@ export default function StepPayment() {
                         </div>
 
                         {/* Expiry + CVV */}
-                        <div className="grid grid-cols-2 gap-8">
+                        {/* Expiry + CVV */}
+                        <div className="grid grid-cols-2 gap-2.5 sm:gap-8">
                             <div>
-                                <label className="text-[13px] font-normal poppins text-[#191919] mb-2 block">
+                                <label className="text-[13px] font-normal poppins text-[#191919] mb-1.5 sm:mb-2 block">
                                     Expiry Date
                                 </label>
                                 <input
@@ -373,15 +374,15 @@ export default function StepPayment() {
                                     maxLength={5}
                                     inputMode="numeric"
                                     autoComplete="cc-exp"
-                                />
+                                    />
                                 {allErrors.expiryDate && (
-                                    <p className="text-red-500 text-[13px] poppins mt-1">{allErrors.expiryDate}</p>
+                                    <p className="text-red-500 text-[12px] sm:text-[13px] poppins mt-1">{allErrors.expiryDate}</p>
                                 )}
                             </div>
                             <div>
-                                <label className="text-[13px] font-normal poppins text-[#191919] mb-2 block">
+                                <label className="text-[13px] font-normal poppins text-[#191919] mb-1.5 sm:mb-2 block">
                                     Security Code
-                                    <span className="text-[#797A88] text-[12px] ml-1">
+                                    <span className="text-[#797A88] text-[11.5px] sm:text-[12px] ml-1">
                                         (3 or 4 digits)
                                     </span>
                                 </label>
@@ -401,14 +402,14 @@ export default function StepPayment() {
                                     <Lock size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-300" />
                                 </div>
                                 {allErrors.securityCode && (
-                                    <p className="text-red-500 text-[13px] poppins mt-1">{allErrors.securityCode}</p>
+                                    <p className="text-red-500 text-[12px] sm:text-[13px] poppins mt-1">{allErrors.securityCode}</p>
                                 )}
                             </div>
                         </div>
 
                         {/* Checkboxes */}
-                        <div className="space-y-3 pt-4">
-                            <label className="flex items-start gap-3 cursor-pointer group">
+                        <div className="space-y-2.5 sm:space-y-3 pt-2 sm:pt-4">
+                            <label className="flex items-start gap-2.5 sm:gap-3 cursor-pointer group">
                                 <div
                                     className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 mt-0.5 ${payment.agreeTerms
                                         ? "bg-emerald-400 border-emerald-400"
@@ -431,14 +432,14 @@ export default function StepPayment() {
                                     className="hidden"
                                 />
                                 <span
-                                    className={`text-[14px] font-normal poppins ${allErrors.agreeTerms ? "text-red-500" : "text-[#5F5F6D]"
+                                    className={`text-[13px] sm:text-[14px] font-normal poppins ${allErrors.agreeTerms ? "text-red-500" : "text-[#5F5F6D]"
                                         } underline decoration-gray-400 underline-offset-2`}
                                 >
                                     You agree to the <b>Terms &amp; Conditions</b> and Privacy Policy.
                                 </span>
                             </label>
 
-                            <label className="flex items-start gap-3 cursor-pointer group">
+                            <label className="flex items-start gap-2.5 sm:gap-3 cursor-pointer group">
                                 <div
                                     className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 mt-0.5 ${payment.agreePhotos
                                         ? "bg-emerald-400 border-emerald-400"
@@ -458,7 +459,7 @@ export default function StepPayment() {
                                     onChange={handlePaymentChange}
                                     className="hidden"
                                 />
-                                <span className="text-[14px] font-normal poppins text-[#5F5F6D] underline decoration-gray-400 underline-offset-2">
+                                <span className="text-[13px] sm:text-[14px] font-normal poppins text-[#5F5F6D] underline decoration-gray-400 underline-offset-2">
                                     You provide consent for your child to be included in photos.
                                 </span>
                             </label>
