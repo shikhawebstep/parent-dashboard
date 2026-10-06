@@ -33,7 +33,7 @@ const Payment = ({ booking, details, loading }) => {
       ? [details.payment]
       : []
 
-  const firstPayment = payments[0] || {};
+  const firstPayment = payments[1] || {};
 
 
   const detailss = [

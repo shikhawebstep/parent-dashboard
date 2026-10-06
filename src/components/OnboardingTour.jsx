@@ -1,27 +1,52 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import {
+    getPendingRedirectUrl,
+    clearPendingRedirectUrl,
+    isBookMembershipUrl,
+    getTourKey
+} from '../../utils/redirectHelper';
 
 const OnboardingTour = () => {
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(() => {
+        if (typeof window === "undefined") return false;
+        if (window.location.pathname.startsWith('/book-membership')) return false;
+        let pData = null;
+        try {
+            pData = JSON.parse(localStorage.getItem("parentData"));
+        } catch {
+            pData = null;
+        }
+        const key = getTourKey(pData);
+        if (!key) return false;
+        return localStorage.getItem(key) !== "true";
+    });
     const [currentStep, setCurrentStep] = useState(0);
     const navigate = useNavigate();
-    const parentData = JSON.parse(localStorage.getItem("parentData"));
+    const location = useLocation();
+
+    let parentData = null;
+    try {
+        parentData = JSON.parse(localStorage.getItem("parentData"));
+    } catch {
+        parentData = null;
+    }
 
     // Build the same key everywhere so read & write never go out of sync
-    const tourKey = `hasSeenOnboardingTour_${parentData?.id || parentData?.email}`;
-
-    // Persist tour state roughly (simulate trigger on first load)
-    useEffect(() => {
-        const hasSeenTour = localStorage.getItem(tourKey);
-        if (!hasSeenTour) {
-            setIsOpen(true);
-        }
-    }, [tourKey]);
+    const tourKey = getTourKey(parentData);
 
     const handleClose = () => {
         setIsOpen(false);
-        localStorage.setItem(tourKey, 'true');
-        navigate('/bookings')
+        if (tourKey) {
+            localStorage.setItem(tourKey, 'true');
+        }
+        const pendingUrl = getPendingRedirectUrl();
+        if (pendingUrl && isBookMembershipUrl(pendingUrl)) {
+            clearPendingRedirectUrl();
+            window.location.replace(pendingUrl);
+        } else {
+            navigate('/bookings');
+        }
     };
 
     const handleSkip = () => {
@@ -70,7 +95,7 @@ const OnboardingTour = () => {
             route: '/settings',
         },
         {
-            title: `Congratulations ${parentData.firstName} !`,
+            title: `Congratulations ${parentData?.firstName || ""} !`,
             description: "You have successfully completed the tour guide, you are ready to go.",
             icon: '/assets/step6.png',
             route: null,
@@ -86,6 +111,7 @@ const OnboardingTour = () => {
         }
     }, [currentStep, isOpen]);
 
+    if (location.pathname.startsWith('/book-membership')) return null;
     if (!isOpen) return null;
 
     const currentStepData = steps[currentStep];

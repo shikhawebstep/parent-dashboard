@@ -379,7 +379,10 @@ const BookMembership = () => {
 
   // True only for genuine reservation links: /booking?venueId=X&bookingId=Y&createdAt=Z
   const isReservedBookingFlow = Boolean(
-    urlVenueId && urlCreatedAt && !bookingSource,
+    urlVenueId &&
+      urlCreatedAt &&
+      !bookingSource &&
+      (!conversionToken || tokenValidation?.valid === true),
   );
 
   // { [tmpId]: 'membership' | 'waitlist' } — per-child choice when a class is over capacity
@@ -392,6 +395,16 @@ const BookMembership = () => {
   const RESERVATION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hr
   const [reservationTimeLeft, setReservationTimeLeft] = useState(null);
   const [reservationExpired, setReservationExpired] = useState(false);
+
+  const isLinkExpired = Boolean(
+    (conversionToken && tokenValidation && tokenValidation.valid === false) ||
+    (urlCreatedAt && urlVenueId && reservationExpired)
+  );
+
+  const isTokenValid = Boolean(
+    (!conversionToken || (tokenValidation && tokenValidation.valid === true)) &&
+    !isLinkExpired
+  );
 
   const [editingClassId, setEditingClassId] = useState(null);
 
@@ -939,6 +952,7 @@ const BookMembership = () => {
   }, [urlCreatedAt, booking?.createdAt]);
 
   useEffect(() => {
+    if (!isTokenValid) return;
     if (!urlVenueId || selectedVenue) return;
     const match = (venues?.capacityVenues || []).find(
       (v) => String(v.venueId) === String(urlVenueId),
@@ -950,10 +964,11 @@ const BookMembership = () => {
         all: match,
       });
     }
-  }, [venues, urlVenueId]);
+  }, [venues, urlVenueId, isTokenValid]);
 
   // ── Prefill venue + student class selections from MyBookings navigation ────
   useEffect(() => {
+    if (!isTokenValid) return;
     if (!booking || !venues?.capacityVenues?.length) return;
 
     const sourceVenueId = booking?.venue?.id ?? booking?.venueId;
@@ -1040,7 +1055,46 @@ const BookMembership = () => {
     if (bookingEmergency?.id) {
       setEmergency((prev) => ({ ...prev, id: bookingEmergency.id }));
     }
-  }, [booking, venues]);
+  }, [booking, venues, isTokenValid]);
+
+  // ── If link is invalid or expired, clear any automatic prefill from the booking link ──
+  useEffect(() => {
+    if (!isLinkExpired) return;
+
+    setSelectedVenue(null);
+    setSelectedDate(null);
+    setMembershipPlan(null);
+    setEditingClassId(null);
+    if (profile) {
+      const rawStudents = profile?.adminMeta?.students || [];
+      const normalizeDOB = (raw) => {
+        if (!raw) return "";
+        return raw.includes("-") ? formatDOBForDisplay(raw) : raw;
+      };
+      const normalizedStudents = rawStudents.map((s, index) => ({
+        _tmpId: s?.id ?? index,
+        id: null,
+        studentFirstName: s?.studentFirstName || "",
+        studentLastName: s?.studentLastName || "",
+        dateOfBirth: normalizeDOB(s?.dateOfBirth || s?.dob),
+        age: s?.age ?? "",
+        gender: s?.gender || "",
+        medicalInformation: s?.medicalInformation || s?.medicalInfo || "",
+        selectedClassId: null,
+        selectedClassData: null,
+      }));
+      setStudents(
+        normalizedStudents.length ? normalizedStudents : [INIT_STUDENT()],
+      );
+      if (normalizedStudents.length === 1) {
+        setSelectedStudentIds([normalizedStudents[0]._tmpId]);
+        setFlowStep("B");
+      } else if (normalizedStudents.length > 1) {
+        setSelectedStudentIds(normalizedStudents.map((s) => s._tmpId));
+        setFlowStep("A");
+      }
+    }
+  }, [isLinkExpired, profile]);
 
   useEffect(() => {
     const eligible =
@@ -1940,6 +1994,7 @@ const BookMembership = () => {
                 {selectedVenue &&
                   urlBookingId &&
                   !reservationExpired &&
+                  isTokenValid &&
                   (() => {
                     const firstClass = activeStudents.find(
                       (s) => s.selectedClassData,
@@ -3078,8 +3133,7 @@ const BookMembership = () => {
                 Pay for your starter pack
               </div>
               <div className="text-center text-[#6b7685] text-[14px] mb-6">
-                Only your starter pack & delivery are taken today by card — a
-                one-off payment
+                Only your starter pack & delivery are collected today by card payment
               </div>
 
               <div className="grid md:grid-cols-[1fr_1.3fr] gap-8">
@@ -3089,7 +3143,7 @@ const BookMembership = () => {
                     Due today
                   </h3>
                   <div className="font-semibold text-[#1e3a6e] mt-3.5 text-[14px]">
-                    Collected now (one-off)
+                    Collected now by card
                   </div>
                   {showStarterPack &&
                     (() => {
@@ -3145,7 +3199,7 @@ const BookMembership = () => {
                     Card details
                   </h3>
                   <p className="text-[13px] text-[#6b7685] mb-[18px]">
-                    This one-off payment covers your starter pack and delivery.
+                    This card payment covers your starter pack and delivery.
                   </p>
 
                   <div className="mb-4">

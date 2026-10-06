@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Loader from "../components/Loader";
+import { setPendingRedirectUrl, clearPendingRedirectUrl } from "../../utils/redirectHelper";
 
 const Middleware = ({ children }) => {
     const [loading, setLoading] = useState(true);
@@ -14,6 +15,7 @@ const Middleware = ({ children }) => {
             const currentPath = window.location.pathname + window.location.search;
 
             if (!token) {
+                setPendingRedirectUrl(currentPath);
                 window.location.replace(
                     `/auth/login?redirect=${encodeURIComponent(currentPath)}`
                 );
@@ -30,9 +32,13 @@ const Middleware = ({ children }) => {
                     }
                 );
                 localStorage.setItem("parentData", JSON.stringify(result?.data?.admin));
+                if (window.location.pathname.startsWith("/book-membership")) {
+                    clearPendingRedirectUrl();
+                }
                 setLoading(false);
-            } catch (error) {
+            } catch {
                 localStorage.removeItem("parentToken");
+                setPendingRedirectUrl(currentPath);
                 window.location.replace(
                     `/auth/login?redirect=${encodeURIComponent(currentPath)}`
                 );

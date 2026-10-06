@@ -39,7 +39,7 @@ const Layout = ({ children }) => {
             <HeaderBanner />
           </div>
           {children}
-          <OnboardingTour />
+          {!location.pathname.startsWith("/book-membership") && <OnboardingTour />}
         </main>
       </div>
     </Middleware>

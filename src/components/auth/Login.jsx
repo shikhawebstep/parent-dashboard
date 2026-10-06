@@ -2,6 +2,13 @@ import { useState, useEffect } from "react";
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate } from "react-router-dom";
 import { showError, ThemeSwal } from "../../../utils/swalHelper";
+import {
+  setPendingRedirectUrl,
+  getPendingRedirectUrl,
+  clearPendingRedirectUrl,
+  isBookMembershipUrl,
+  hasCompletedOnboarding,
+} from "../../../utils/redirectHelper";
 import axios from "axios";
 
 const Login = () => {
@@ -16,9 +23,21 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const redirectParam = params.get("redirect");
+    if (redirectParam && isBookMembershipUrl(redirectParam)) {
+      setPendingRedirectUrl(redirectParam);
+    }
+
     const token = localStorage.getItem("parentToken");
     if (token) {
-      window.location.href = "/";
+      const pendingUrl = getPendingRedirectUrl();
+      if (pendingUrl && isBookMembershipUrl(pendingUrl)) {
+        clearPendingRedirectUrl();
+        window.location.replace(pendingUrl);
+        return;
+      }
+      window.location.replace(redirectParam || "/");
     }
   }, []);
 
@@ -119,6 +138,24 @@ const Login = () => {
           } catch {
             window.location.href = changePasswordUrl;
           }
+          return;
+        }
+      }
+
+      // Check for pending Book Membership redirect
+      const admin = result?.data?.admin || {};
+      const tourCompleted = hasCompletedOnboarding(admin);
+      const pendingUrl = getPendingRedirectUrl();
+
+      if (pendingUrl && isBookMembershipUrl(pendingUrl)) {
+        if (tourCompleted) {
+          clearPendingRedirectUrl();
+          window.location.replace(pendingUrl);
+          return;
+        } else {
+          // Onboarding required: preserve pending redirect URL and start onboarding flow
+          setPendingRedirectUrl(pendingUrl);
+          window.location.replace("/bookings");
           return;
         }
       }
