@@ -87,8 +87,10 @@ const Payment = ({ booking, details, loading }) => {
           {payments?.map((p) => {
             const amount = p.price ?? p.amount ?? '-'
             const status = p.paymentStatus ?? p.payment_status ?? '-'
-            const date = p?.dueDate ?? p.createdAt ?? p.paymentDate ?? p.payment_date
-            const chargeDate = date ? new Date(date).toLocaleDateString('en-GB') : '-'
+            const chargeDateRaw = p?.chargeDate ?? p?.createdAt ?? p?.paymentDate ?? p?.payment_date
+            const chargeDate = chargeDateRaw ? new Date(chargeDateRaw).toLocaleDateString('en-GB') : '-'
+            const dueDateRaw = p?.dueDate ?? (p?.paymentStatus === 'paid' ? (p?.chargeDate ?? p?.createdAt) : null)
+            const dueDate = dueDateRaw ? new Date(dueDateRaw).toLocaleDateString('en-GB') : '-'
             const paymentType = p.paymentType ?? (p.stripePaymentIntentId ? 'stripe' : '-')
             const failed = status === 'failed'
             const isPending = status === 'pending' || status === 'pending_submission'
@@ -104,7 +106,7 @@ const Payment = ({ booking, details, loading }) => {
                 </div>
                 <div className="flex justify-between text-[13px] text-gray-500 font-semibold">
                   <span className="capitalize">{paymentType}</span>
-                  <span>{chargeDate}</span>
+                  <span>Charge: {chargeDate} {dueDate !== '-' ? `• Due: ${dueDate}` : ''}</span>
                 </div>
               </div>
             )
@@ -127,8 +129,10 @@ const Payment = ({ booking, details, loading }) => {
               {payments?.map((p) => {
                 const amount = p.price ?? p.amount ?? '-'
                 const status = p.paymentStatus ?? p.payment_status ?? '-'
-                const date = p?.dueDate ?? p.createdAt ?? p.paymentDate ?? p.payment_date
-                const chargeDate = date ? new Date(date).toLocaleDateString('en-GB') : '-'
+                const chargeDateRaw = p?.chargeDate ?? p?.createdAt ?? p?.paymentDate ?? p?.payment_date
+                const chargeDate = chargeDateRaw ? new Date(chargeDateRaw).toLocaleDateString('en-GB') : '-'
+                const dueDateRaw = p?.dueDate ?? (p?.paymentStatus === 'paid' ? (p?.chargeDate ?? p?.createdAt) : null)
+                const dueDate = dueDateRaw ? new Date(dueDateRaw).toLocaleDateString('en-GB') : '-'
                 const paymentType = p.paymentType ?? (p.stripePaymentIntentId ? 'stripe' : '-')
                 const failed = status === 'failed'
                 const isPending = status === 'pending' || status === 'pending_submission'
@@ -147,8 +151,8 @@ const Payment = ({ booking, details, loading }) => {
                       {paymentType}
                     </td>
                     <td className="px-5 py-3 text-[16px] font-semibold text-gray-800">{chargeDate}</td>
-                    <td className="px-5 py-3 text-[16px] font-semibold text-gray-500 capitalize">
-                      {p.paymentStatus ?? '-'}
+                    <td className="px-5 py-3 text-[16px] font-semibold text-gray-800">
+                      {dueDate}
                     </td>
                     <td className="px-5 py-3 text-[16px] font-semibold text-gray-800">
                       {amount} {p.currency}
