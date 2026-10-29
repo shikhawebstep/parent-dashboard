@@ -78,7 +78,7 @@ const SecuritySettings = () => {
                     </div>
                 </div>
 
-                <div className="pt-6 border-t border-gray-100">
+                <div className="pt-6 border-t border-[#042C89]/10">
                     <div className="flex items-center justify-between p-4 bg-[#EBF2FF] border border-[#4B84FF]/20 rounded-[20px]">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center border border-[#4B84FF]/20 shadow-sm text-[#4B84FF]">

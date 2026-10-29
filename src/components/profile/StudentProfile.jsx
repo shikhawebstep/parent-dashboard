@@ -302,7 +302,7 @@ const StudentProfile = () => {
           )}
 
           {students.length === 0 && (
-            <div className="bg-white rounded-[18px] sm:rounded-[24px] md:rounded-[30px] p-4 sm:p-6 py-12 sm:py-16 md:mb-6 text-center text-gray-500 text-[16px] sm:text-[18px] font-medium border border-gray-100 shadow-sm">
+            <div className="bg-white rounded-[18px] sm:rounded-[24px] md:rounded-[30px] p-4 sm:p-6 py-12 sm:py-16 md:mb-6 text-center text-gray-500 text-[16px] sm:text-[18px] font-medium border border-[#042C89]/10 shadow-sm">
               No students found.
             </div>
           )}

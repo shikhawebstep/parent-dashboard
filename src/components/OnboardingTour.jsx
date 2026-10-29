@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     getPendingRedirectUrl,
@@ -61,44 +61,50 @@ const OnboardingTour = () => {
         setCurrentStep((prev) => prev - 1);
     };
 
+    const userName = parentData?.firstName || "Sarah";
+
     const steps = [
         {
-            title: `Welcome ${parentData?.firstName && parentData?.lastName
-                ? `${parentData.firstName}`
-                : parentData?.email || "N/A"}`,
-            description: "Take a quick tour of your parent connect account.",
-            icon: '/assets/step1.png',
+            title: `Welcome to Samba Connect, ${userName}!`,
+            description: "A quick tour of everything in one place.",
+            icon: '/Samba-connect-images/icon-home-white.png',
             route: null,
+            isGreenBadge: false,
         },
         {
-            title: "Check out your Services",
-            description: "In the service history parent profile you can edit your profile and check your schedule",
-            icon: '/assets/step2.png',
+            title: "Your bookings",
+            description: "Classes, trials and camps, with dates, venues and coaches.",
+            icon: '/Samba-connect-images/icon-calendar-white.png',
             route: '/bookings',
+            isGreenBadge: false,
         },
         {
-            title: "Look at your Rewards",
-            description: "Check out the benefits of Refer a Friend, know your referrals and manage your loyalty points.",
-            icon: '/assets/step3.png',
+            title: "Skills tracker",
+            description: "Watch the videos and tick off each skill Leo learns.",
+            icon: '/Samba-connect-images/icon-skills-bar-chart-white.png',
+            route: '/skills',
+            isGreenBadge: false,
+        },
+        {
+            title: "Rewards",
+            description: "Refer friends and collect points for free kit.",
+            icon: '/Samba-connect-images/icon-gift-white.png',
             route: '/refer',
+            isGreenBadge: false,
         },
         {
-            title: "Check out your Surveys",
-            description: "In Surveys you can create and edit your surveys. You can also check your status.",
-            icon: '/assets/step4.png',
+            title: "Surveys & feedback",
+            description: "Tell us how it's going. Every survey earns points.",
+            icon: '/Samba-connect-images/icon-survey-form-white.png',
             route: '/surveys',
+            isGreenBadge: false,
         },
         {
-            title: "Access settings",
-            description: "Set up your account information, your profile, payment methods, security, and notifications in just a few steps.",
-            icon: '/assets/step5.png',
-            route: '/settings',
-        },
-        {
-            title: `Congratulations ${parentData?.firstName || ""} !`,
-            description: "You have successfully completed the tour guide, you are ready to go.",
-            icon: '/assets/step6.png',
+            title: "You're all set!",
+            description: "You can replay this tour any time in Settings.",
+            icon: null,
             route: null,
+            isGreenBadge: true,
         }
     ];
 
@@ -117,63 +123,92 @@ const OnboardingTour = () => {
     const currentStepData = steps[currentStep];
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 animate-fadeIn">
-            <div className="bg-white rounded-[30px] p-8 max-w-[400px] w-full flex flex-col items-center text-center shadow-2xl relative animate-scaleIn">
-                <img src={currentStepData.icon} className='w-full h-full object-cover' alt="" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-fadeIn">
+            <div className="bg-white rounded-[28px] overflow-hidden max-w-[360px] sm:max-w-[380px] w-full flex flex-col items-center text-center shadow-2xl relative border border-[#042C89]/10 animate-scaleIn">
+                {/* Mint top header with yellow wave */}
+                <div className="w-full bg-[#EAF7EE] pt-8 pb-5 relative flex flex-col items-center overflow-hidden">
+                    {/* Yellow wave at the bottom */}
+                    <img
+                        src="/Samba-connect-images/bg-shape-yellow-wave.png"
+                        alt=""
+                        className="w-full absolute bottom-0 left-0 h-12 object-cover object-bottom pointer-events-none"
+                    />
 
+                    {/* Centered circular icon badge */}
+                    {currentStepData.isGreenBadge ? (
+                        <div className="w-16 h-16 rounded-full bg-[#00D084] flex items-center justify-center relative z-10 shadow-md">
+                            <svg className="w-8 h-8 text-white stroke-[3.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                    ) : (
+                        <div className="w-16 h-16 rounded-full bg-[#042C89] flex items-center justify-center relative z-10 shadow-md p-4">
+                            <img
+                                src={currentStepData.icon}
+                                alt=""
+                                className="w-7 h-7 object-contain"
+                            />
+                        </div>
+                    )}
+                </div>
 
-                <h2 className="text-[26px] font-bold text-[#191919] my-3">{currentStepData.title}</h2>
-                <p className="text-[16px] font-semibold text-[#667085] mb-8 max-w-xs leading-5">
-                    {currentStepData.description}
-                </p>
+                {/* Content Section */}
+                <div className="p-6 pt-5 w-full flex flex-col items-center">
+                    <h2 className="text-xl font-bold text-[#042C89] mb-1.5 leading-snug">
+                        {currentStepData.title}
+                    </h2>
+                    <p className="text-xs sm:text-sm font-medium text-[#797A88] mb-6 max-w-[280px] leading-relaxed">
+                        {currentStepData.description}
+                    </p>
 
-                {/* Dots Indicator */}
-                {currentStep < steps.length - 1 && (
-                    <div className="flex gap-2 mb-8">
-                        {steps.slice(0, 5).map((_, idx) => (
+                    {/* 6 Dots Indicator */}
+                    <div className="flex gap-1.5 mb-6">
+                        {steps.map((_, idx) => (
                             <div
                                 key={idx}
-                                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${idx === currentStep ? 'bg-[#00D285] w-2.5' : 'bg-gray-200'
-                                    }`}
+                                className={`h-2 rounded-full transition-all duration-300 ${
+                                    idx === currentStep ? 'bg-[#00D084] w-2.5' : 'bg-[#E2E8F0] w-2'
+                                }`}
                             />
                         ))}
                     </div>
-                )}
 
+                    {/* Buttons */}
+                    <div className="flex gap-3 w-full">
+                        {currentStep === 0 ? (
+                            <button
+                                onClick={handleSkip}
+                                className="flex-1 py-2.5 rounded-full border border-[#042C89] text-xs sm:text-sm font-bold text-[#042C89] hover:bg-gray-50 transition cursor-pointer"
+                            >
+                                Skip
+                            </button>
+                        ) : (
+                            <button
+                                onClick={handleBack}
+                                className="flex-1 py-2.5 rounded-full border border-[#042C89] text-xs sm:text-sm font-bold text-[#042C89] hover:bg-gray-50 transition cursor-pointer"
+                            >
+                                Back
+                            </button>
+                        )}
 
-                {/* Buttons */}
-                <div className="flex gap-3 w-full mt-auto">
-                    {currentStep === 0 ? (
-                        <button
-                            onClick={handleSkip}
-                            className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[16px] font-bold text-gray-600 hover:bg-gray-50 transition-colors"
-                        >
-                            Skip
-                        </button>
-                    ) : (
-                        <button
-                            onClick={handleBack}
-                            className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[16px] font-bold text-gray-600 hover:bg-gray-50 transition-colors"
-                        >
-                            Back
-                        </button>
-                    )}
-
-                    {currentStep < steps.length - 1 ? (
-                        <button
-                            onClick={handleNext}
-                            className="flex-1 py-2.5 rounded-lg bg-[#237FEA] text-white text-[16px] font-bold hover:bg-[#037ecc] transition-colors shadow-md"
-                        >
-                            Next
-                        </button>
-                    ) : (
-                        <button
-                            onClick={handleClose}
-                            className="flex-1 py-2.5 rounded-lg bg-[#237FEA] text-white text-[16px] font-bold hover:bg-[#037ecc] transition-colors shadow-md"
-                        >
-                            Close
-                        </button>
-                    )}
+                        {currentStep < steps.length - 1 ? (
+                            <button
+                                onClick={handleNext}
+                                className="flex-1 py-2.5 rounded-full bg-[#042C89] hover:bg-[#032063] text-white text-xs sm:text-sm font-bold transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                                <span>Next</span>
+                                <span className="text-sm font-bold">→</span>
+                            </button>
+                        ) : (
+                            <button
+                                onClick={handleClose}
+                                className="flex-1 py-2.5 rounded-full bg-[#00D084] hover:bg-[#00ba76] text-white text-xs sm:text-sm font-bold transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                                <span>Let&apos;s go</span>
+                                <span className="text-sm font-bold">→</span>
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

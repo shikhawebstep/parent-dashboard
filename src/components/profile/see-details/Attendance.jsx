@@ -65,7 +65,7 @@ const Attendance = ({ booking, details, loading }) => {
       <div className="block sm:hidden px-3.5 space-y-2.5">
         {sessions.length > 0 ? (
           sessions.map((session) => (
-            <div key={session.id} className="border border-gray-100 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
+            <div key={session.id} className="border border-[#042C89]/10 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
               <div className="flex justify-between items-start">
                 <span className="text-[13px] text-gray-500 font-semibold">Class Venue</span>
                 <span className="text-[13px] font-semibold text-gray-800 text-right max-w-[60%]">{venue}</span>
@@ -101,7 +101,7 @@ const Attendance = ({ booking, details, loading }) => {
           <tbody>
             {sessions.length > 0 ? (
               sessions.map((session) => (
-                <tr key={session.id} className="border-t border-gray-100">
+                <tr key={session.id} className="border-t border-[#042C89]/10">
                   <td className="px-4 py-3 text-[14px] font-semibold text-gray-800">{venue}</td>
                   <td className="px-4 py-3 text-[14px] font-semibold text-gray-800">
                     {formatDate(session.sessionDate)}{' '}

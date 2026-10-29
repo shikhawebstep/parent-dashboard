@@ -58,7 +58,7 @@ const Payment = ({ booking, details, loading }) => {
         {detailss.map((item, i) => (
           <div
             key={item.label}
-            className={`flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 sm:gap-0 py-2.5 sm:py-4 text-sm ${i < detailss.length - 1 ? 'border-b border-gray-100' : ''}`}
+            className={`flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 sm:gap-0 py-2.5 sm:py-4 text-sm ${i < detailss.length - 1 ? 'border-b border-[#042C89]/10' : ''}`}
           >
             <span className="text-[#717073] text-[13px] sm:text-[16px] font-semibold sm:w-32 shrink-0">{item.label}</span>
             <span className="text-[#282829] text-[13.5px] sm:text-[16px] font-semibold capitalize sm:text-right break-all">{item.value}</span>
@@ -96,7 +96,7 @@ const Payment = ({ booking, details, loading }) => {
             const isPending = status === 'pending' || status === 'pending_submission'
 
             return (
-              <div key={p.id} className="border border-gray-100 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2">
+              <div key={p.id} className="border border-[#042C89]/10 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-2">
                     <span className={`w-2 h-2 rounded-full shrink-0 ${failed ? 'bg-red-500' : isPending ? 'bg-yellow-400' : 'bg-green-500'}`} />
@@ -138,7 +138,7 @@ const Payment = ({ booking, details, loading }) => {
                 const isPending = status === 'pending' || status === 'pending_submission'
 
                 return (
-                  <tr key={p.id} className="border-t border-gray-100">
+                  <tr key={p.id} className="border-t border-[#042C89]/10">
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-2">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${failed ? 'bg-red-500' : isPending ? 'bg-yellow-400' : 'bg-green-500'}`} />

@@ -209,7 +209,7 @@ const Feedback = () => {
                 <MobileRow label="Notes" value={renderValue(item?.notes)} align="start" />
               </div>
 
-              <div className="mt-4 sm:mt-6 flex flex-wrap gap-2 items-center justify-between pt-3 sm:pt-4 border-t border-gray-100">
+              <div className="mt-4 sm:mt-6 flex flex-wrap gap-2 items-center justify-between pt-3 sm:pt-4 border-t border-[#042C89]/10">
                 {item?.assignedAgents ? (
                   <div className="flex items-center gap-2">
                     <img

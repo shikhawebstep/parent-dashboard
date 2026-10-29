@@ -1,239 +1,297 @@
-import { useState, useEffect } from 'react'
-import { Play, CheckCircle2, Check } from 'lucide-react'
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { ArrowLeft, Play, Check, Clock } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import VideoPlayerModal from './VideoPlayerModal';
-import axios from 'axios';
-import { showError } from "../../../utils/swalHelper";
-import Loader from '../Loader';
 
 const SkillDetail = () => {
-    const { id } = useParams();
-    const navigate = useNavigate();
     const [selectedVideo, setSelectedVideo] = useState(null);
-    const [skill, setSkill] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
 
-    const fetchSkillData = async () => {
-        const token = localStorage.getItem("parentToken");
-        const parentData = JSON.parse(localStorage.getItem("parentData"));
-        const parentId = parentData?.id;
-        const API_URL = import.meta.env.VITE_API_BASE_URL;
-
-        if (!token || !parentId) {
-            setLoading(false);
-            return;
+    const videos = [
+        {
+            id: 1,
+            number: 'Video 1',
+            title: 'Welcome',
+            description: 'Meet the coach and set up your space.',
+            duration: '2 mins',
+            progress: 100,
+            baseColor: '#FFDE14',
+            waveColor: '#7AD74F',
+            status: 'completed',
+            checklist: [
+                { text: 'Knows the 3 house rules', checked: true }
+            ]
+        },
+        {
+            id: 2,
+            number: 'Video 2',
+            title: 'The sole roll',
+            description: 'Roll the ball side to side with the sole.',
+            duration: '6 mins',
+            progress: 100,
+            baseColor: '#00D084',
+            waveColor: '#92D845',
+            status: 'completed',
+            checklist: [
+                { text: 'Rolls the ball with the left sole', checked: true },
+                { text: 'Rolls the ball with the right sole', checked: true }
+            ]
+        },
+        {
+            id: 3,
+            number: 'Video 3',
+            title: 'Inside, outside',
+            description: 'Move the ball with both sides of the foot.',
+            duration: '5 mins',
+            progress: 60,
+            baseColor: '#FFDE14',
+            waveColor: '#7AD74F',
+            status: 'continue',
+            checklist: [
+                { text: 'Uses the inside of the foot', checked: false },
+                { text: 'Uses the outside of the foot', checked: false }
+            ]
+        },
+        {
+            id: 4,
+            number: 'Video 4',
+            title: 'Stop and go',
+            description: 'Stop the ball dead, then explode away.',
+            duration: '6 mins',
+            progress: 0,
+            baseColor: '#00D084',
+            waveColor: '#92D845',
+            status: 'start',
+            checklist: [
+                { text: 'Stops the ball under the sole', checked: false },
+                { text: 'Accelerates away in 2 touches', checked: false }
+            ]
         }
+    ];
 
-        setLoading(true);
-        setError(null);
-
-
-        try {
-            const response = await axios.get(
-                `${API_URL}api/parent/student-course/listBy/${id}`,
-
-            );
-
-            setSkill(response.data?.data ?? response.data);
-        } catch (err) {
-            console.error("Error fetching skill:", err);
-
-            // ✅ Extract API error message safely
-            const errorMessage =
-                err?.response?.data?.message ||
-                err?.response?.data?.error ||
-                "Something went wrong while fetching feedback.";
-
-            setError(errorMessage);
-
-            // ✅ Show SweetAlert
-            showError("Error", errorMessage);
-
-        } finally {
-            setLoading(false);
-        }
+    const handleOpenVideo = (v) => {
+        setSelectedVideo(v);
     };
-
-    useEffect(() => {
-        fetchSkillData();
-    }, []);
 
     const handleNextVideo = () => {
-        if (!selectedVideo || !skill?.videos) return;
-        const currentIndex = skill.videos.findIndex(v => v.id === selectedVideo.id);
-        if (currentIndex !== -1 && currentIndex < skill.videos.length - 1) {
-            setSelectedVideo(skill.videos[currentIndex + 1]);
+        if (!selectedVideo) return;
+        const currentIndex = videos.findIndex(v => v.id === selectedVideo.id);
+        if (currentIndex < videos.length - 1) {
+            setSelectedVideo(videos[currentIndex + 1]);
+        } else {
+            setSelectedVideo(null);
         }
     };
 
-    const handleBack = () => {
-        navigate(-1);
+    const handlePreviousVideo = () => {
+        if (!selectedVideo) return;
+        const currentIndex = videos.findIndex(v => v.id === selectedVideo.id);
+        if (currentIndex > 0) {
+            setSelectedVideo(videos[currentIndex - 1]);
+        }
     };
 
-    if (loading) {
-        return <Loader />
-    }
-
-
     return (
-        <div className="animate-fadeIn p-3 sm:p-4 md:p-6">
-            {/* Header / Banner */}
-            <div className="relative">
-                {/* Desktop background */}
-                <div
-                    className="hidden md:block p-[60px] px-[100px] bg-cover bg-center rounded-2xl"
-                    style={{ backgroundImage: "url('/assets/skillBanner.png')" }}
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-fadeIn">
+            {/* Back link */}
+            <Link
+                to="/skills"
+                className="inline-flex items-center gap-2 text-xs font-bold text-[#042C89] hover:underline"
+            >
+                <ArrowLeft size={16} />
+                <span>Back to Skills tracker</span>
+            </Link>
+
+            {/* HERO BANNER */}
+            <div className="relative overflow-hidden rounded-3xl bg-[#FFDE14] p-6 sm:p-8 lg:p-10 text-[#042C89] shadow-xs min-h-[220px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                {/* Organic wave shape on right */}
+                <svg
+                    className="absolute inset-0 w-full h-full pointer-events-none hidden md:block"
+                    viewBox="0 0 1000 300"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
                 >
-
-                    <div className="w-[50%]">
-                        <h4 className="recline text-[#042C89] text-[37px] leading-[46px] font-bold">
-                            {skill?.title || skill?.courseName}
-                        </h4>
-                    </div>
-                </div>
-                <div
-                    className="md:hidden py-10 px-5 min-h-[200px] sm:min-h-[260px] bg-cover bg-center rounded-2xl flex items-center justify-center"
-                    style={{ backgroundImage: "url('/assets/skillBannerMobile.png')" }}
-                >
-
-                    <div className="text-center">
-                        <h4 className="recline text-[#042C89] text-[22px] sm:text-[26px] leading-[28px] sm:leading-[32px] font-bold">
-                            {skill?.title || skill?.courseName}
-                        </h4>
-                    </div>
-                </div>
-            </div>
-
-
-
-            {/* Title & Overall Progress */}
-            <div className="flex flex-col px-1 sm:px-4 lg:px-0 md:flex-row md:items-center justify-between gap-3 sm:gap-4 mt-6 sm:mt-10 mb-5 sm:mb-8">
-                <div className="flex items-center cursor-pointer gap-2 w-full md:w-6/12">
-                    <img
-                        src="/assets/arrow-left.png"
-                        alt="Back"
-                        className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6"
-                        onClick={handleBack}
+                    <path
+                        d="M530 0 C 440 90, 480 200, 600 300 L 1000 300 L 1000 0 Z"
+                        fill="#00D084"
                     />
-                    <h2 className="2xl:text-[32px] lg:text-[24px] text-[18px] sm:text-[20px] font-bold text-[#191919] lg:leading-[36px] leading-[26px]">
-                        {skill?.title || skill?.courseName}
-                    </h2>
-                </div>
-                <div className="flex items-center gap-3 sm:gap-4 w-full md:w-4/12">
-                    <div className="w-full bg-gray-300 rounded-full h-2.5 sm:h-3">
-                        <div
-                            className="h-2.5 sm:h-3 rounded-full bg-[#43BE4F]"
-                            style={{ width: '78%' }}
-                        ></div>
+                </svg>
+
+                {/* Left content */}
+                <div className="relative z-10 max-w-lg py-1">
+                    <span className="text-[11px] sm:text-[12px] font-bold text-[#042C89] uppercase tracking-wider block mb-2">
+                        BEGINNERS · SKILL 2 OF 12
+                    </span>
+                    <h1 className="text-[32px] sm:text-[38px] lg:text-[42px] font-recline font-bold leading-tight text-[#042C89]">
+                        Play like
+                    </h1>
+                    <div className="text-[44px] sm:text-[52px] lg:text-[58px] font-gasoek font-normal text-[#042C89] tracking-tight leading-none mb-3">
+                        Neymar.
                     </div>
-                    <span className="text-[14px] sm:text-[16px] font-bold text-black whitespace-nowrap">78% completed</span>
+                    <p className="text-xs sm:text-[13px] font-bold text-[#042C89]">
+                        Block 1 | Neymar Jr. | 6 videos | 15 mins
+                    </p>
+                </div>
+
+                {/* Right decorative kids graphic */}
+                <div className="relative z-10 self-end -mb-6 sm:-mb-8 lg:-mb-10 shrink-0 hidden md:block">
+                    <img
+                        src="/Samba-connect-images/photo-kids-soccer-team-dribbling.png"
+                        alt="Soccer training"
+                        className="h-44 lg:h-52 object-contain"
+                    />
                 </div>
             </div>
 
-            {/* Video List */}
-            <div className="space-y-3 sm:space-y-4 px-1 sm:px-4 lg:px-0">
-                {Array.isArray(skill?.videos) && skill?.videos.map((video, indx) => (
-                    <div key={video.id} className="bg-white rounded-[16px] p-3 border border-[#EBEBEB]">
-                        <div className="xl:flex sm:grid grid-cols-2 flex-col md:flex-row xl:items-center md:items-start 2xl:gap-10 md:gap-6 gap-4">
-                            {/* Left: Thumbnail Section */}
-                            <div className="xl:w-[23%] 2xl:w-[20%] w-full">
-                                <div
-                                    className="aspect-video bg-[#C4C4C4] xl:h-[250px]  rounded-[12px] relative flex items-center justify-center mb-3  w-full h-full cursor-pointer group overflow-hidden"
-                                    onClick={() => setSelectedVideo(video)}
+            {/* PROGRESS SUMMARY */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <h3 className="text-base sm:text-lg font-bold text-[#042C89]">
+                    Leo&rsquo;s progress
+                </h3>
+                <div className="flex items-center gap-3">
+                    <div className="w-40 sm:w-56 h-2 sm:h-2.5 bg-[#E8EDF5] rounded-full overflow-hidden">
+                        <div
+                            className="h-full bg-[#FFDE14] rounded-full transition-all"
+                            style={{ width: '50%' }}
+                        />
+                    </div>
+                    <span className="text-xs font-bold text-[#797A88]">50% complete</span>
+                </div>
+            </div>
+
+            {/* VIDEO LIST */}
+            <div className="space-y-4">
+                {videos.map((vid) => (
+                    <div
+                        key={vid.id}
+                        onClick={() => handleOpenVideo(vid)}
+                        className="bg-white rounded-3xl p-4 sm:p-5 border border-[#D9DEEF] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-md transition-all cursor-pointer flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6"
+                    >
+                        {/* Thumbnail & Video Info */}
+                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                            {/* Video Thumbnail */}
+                            <div
+                                className="w-28 sm:w-36 h-20 sm:h-22 rounded-2xl relative overflow-hidden shrink-0 shadow-2xs group"
+                                style={{ backgroundColor: vid.baseColor }}
+                            >
+                                <svg
+                                    className="absolute inset-0 w-full h-full pointer-events-none"
+                                    viewBox="0 0 160 100"
+                                    preserveAspectRatio="none"
+                                    aria-hidden="true"
                                 >
-                                    <video src={video.videoUrl} className='rounded-[8px] h-full object-cover w-full'></video>
-                                    {/* <img src="/assets/video.png" alt="" srcset="" className='rounded-[8px] h-full object-cover w-full' /> */}
-                                    <div className="absolute top-7/12 left-7/12 -translate-x-1/2 -translate-y-1/2 w-12 h-12 bg-black/30 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
-                                        <Play className="text-white ml-1" size={20} fill="white" />
-                                    </div>
-                                    <div className="absolute bottom-0 left-0 w-full pointer-events-none">
-                                        <div className="bg-[#FFD600] w-full p-2 md:p-4 text-[#191919] font-bold inline-block rounded-sm">
-                                            <span className='text-[#042C89] text-[15px] sm:text-[17px] md:text-[20px] font-bold block'>Part {indx + 1} </span>
-                                            <span className="font-medium text-[#042C89] text-[12.5px] sm:text-[14px] md:text-[16px]">| {video.duration}</span>
-                                        </div>
+                                    <path
+                                        d="M90 0 C 70 35, 80 70, 105 100 L 160 100 L 160 0 Z"
+                                        fill={vid.waveColor}
+                                    />
+                                </svg>
+                                <img
+                                    src="/Samba-connect-images/photo-kids-soccer-training-cutout.png"
+                                    alt=""
+                                    className="absolute right-0 bottom-0 h-full w-auto object-contain object-bottom pointer-events-none"
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center z-10">
+                                    <div className="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+                                        <Play size={15} className="fill-[#042C89] text-[#042C89] ml-0.5" />
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Middle: Info */}
-                            <div className="xl:w-[38%] w-full space-y-2.5 sm:space-y-3">
-                                <h3 className="text-[18px] sm:text-[22px] md:text-[26px] capitalize font-bold text-[#191919]">{video.name}</h3>
-
-                                <div className="space-y-1">
-                                    <p className="text-[15px] sm:text-[18px] font-bold text-[#191919]">Brief</p>
-                                    <p className="text-[13.5px] sm:text-[15px] 2xl:text-[18px] text-[#626270] leading-relaxed">
-                                        {video.brief || "Lorem ipsum dolor sit amet consectetur. Maecenas dignissim euismod id ornare fringilla ut tincidunt venenatis eget. Adipiscing pellentesque nisi tincidunt pellentesque elit pellentesque."}
-                                    </p>
-                                </div>
-
-                                {/* Progress */}
-                                <div className="flex items-center gap-3 pt-1 sm:pt-2">
-                                    <div className="w-full bg-gray-100 rounded-full h-2">
+                            {/* Details */}
+                            <div className="space-y-1 flex-1 min-w-0">
+                                <h4 className="text-[15px] sm:text-base font-bold text-[#042C89] truncate">
+                                    {vid.number} · {vid.title}
+                                </h4>
+                                <p className="text-xs text-[#797A88] font-medium truncate">
+                                    {vid.description}
+                                </p>
+                                <div className="flex items-center gap-3 pt-1">
+                                    <span className="flex items-center gap-1.5 text-xs font-bold text-[#042C89]">
+                                        <Clock size={13} className="text-[#00A6E3]" />
+                                        <span>{vid.duration}</span>
+                                    </span>
+                                    <div className="w-24 sm:w-32 h-1.5 sm:h-2 bg-[#E8EDF5] rounded-full overflow-hidden">
                                         <div
-                                            className={`h-2 rounded-full ${video.status === 'Completed' ? 'bg-[#43BE4F]' : 'bg-[#F7D02A]'}`}
-                                            style={{ width: `${video.progress || 0}%` }}
-                                        ></div>
+                                            className={`h-full rounded-full ${
+                                                vid.progress === 100
+                                                    ? 'bg-[#00D084]'
+                                                    : vid.progress > 0
+                                                    ? 'bg-[#FFDE14]'
+                                                    : 'bg-transparent'
+                                            }`}
+                                            style={{ width: `${vid.progress}%` }}
+                                        />
                                     </div>
-                                    <span className="text-[13.5px] sm:text-[16px] font-bold text-[#333] whitespace-nowrap">
-                                        {video.progress || 0}% completed
+                                    <span className="text-[11px] font-bold text-[#797A88]">
+                                        {vid.progress}%
                                     </span>
                                 </div>
-
-                                {/* Metadata */}
-                                <div className="flex items-center gap-3 sm:gap-4 text-[13px] sm:text-[16px] text-[#797A88] font-medium pt-1">
-                                    <div className="flex items-center gap-1.5">
-                                        <img src="/assets/clock1.png" alt="" className='w-3.5 sm:w-4' />
-
-                                        <span>{skill.duration + ' ' + skill?.durationType}</span>
-                                    </div>
-                                    <div className="flex items-center gap-1.5">
-
-                                        <img src="/assets/ability.png" alt="" className='w-3.5 sm:w-4' />
-                                        <span>Ability</span>
-                                    </div>
-                                    <div className="flex items-center gap-1.5">
-                                        <img src="/assets/easy.png" alt="" className='w-3.5 sm:w-4' />
-                                        <span>Easy</span>
-                                    </div>
-                                </div>
                             </div>
+                        </div>
 
-                            {/* Right: Checklist & Action */}
-                            <div className="xl:w-[27%] 2xl:w-[25%] w-full flex flex-col justify-between">
-                                <div>
-                                    <p className="text-[14.5px] sm:text-[16px] 2xl:text-[18px] font-bold text-[#191919] mb-1.5 sm:mb-2">My child can...</p>
-                                    <div className="space-y-1.5 sm:space-y-2">
-                                        {Array.isArray(video.childFeatures) && video.childFeatures.map((check) => (
-                                            <div key={check.id} className="flex items-start gap-2 py-0.5 sm:py-1">
-                                                <CheckCircle2 size={17} className="text-[#333] shrink-0 mt-0.5" />
-                                                <span className="text-[13px] sm:text-[14px] 2xl:text-[17px] text-[#626270] leading-tight">{check}</span>
+                        {/* "Leo can..." Checklist */}
+                        <div className="w-full md:w-56 lg:w-64 shrink-0 pl-0 md:pl-2">
+                            <span className="text-[11px] font-medium text-[#797A88] block mb-1.5">
+                                Leo can...
+                            </span>
+                            <div className="space-y-1.5">
+                                {vid.checklist.map((item, idx) => (
+                                    <div key={idx} className="flex items-center gap-2 text-xs font-medium">
+                                        {item.checked ? (
+                                            <div className="w-4 h-4 rounded-full bg-[#00D084] text-white flex items-center justify-center shrink-0">
+                                                <Check size={11} strokeWidth={3.5} />
                                             </div>
-                                        ))}
+                                        ) : (
+                                            <div className="w-4 h-4 rounded-full border-2 border-[#D9DEEF] bg-white shrink-0" />
+                                        )}
+                                        <span className={item.checked ? 'text-[#042C89]' : 'text-[#797A88]'}>
+                                            {item.text}
+                                        </span>
                                     </div>
-                                </div>
+                                ))}
+                            </div>
+                        </div>
 
-                            </div>
-                            <div className="mt-3.5 lg:mt-0 xl:w-[14%] flex justify-end items-center w-full">
-                                {video.status === 'Completed' ? (
-                                    <button
-                                        onClick={() => setSelectedVideo(video)}
-                                        className="2xl:px-6 p-2.5 sm:p-3 py-2 bg-[#43BE4F] text-white rounded-[12px] sm:rounded-[14px] w-full text-center justify-center text-[14px] sm:text-[16px] font-semibold flex items-center gap-1 hover:bg-[#0bb36d] transition-colors"
-                                    >
-                                        <Check size={16} /> Completed
-                                    </button>
-                                ) : (
-                                    <button
-                                        onClick={() => setSelectedVideo(video)}
-                                        className={`px-3.5 sm:px-4 py-2 md:py-3 rounded-[12px] sm:rounded-[14px] 2xl:text-[16px] gap-2 w-full text-center text-[13.5px] sm:text-[14px] justify-center font-semibold flex items-center transition-colors ${video.status === 'Continue'
-                                            ? 'bg-[#F7D02A] text-[#042C89] hover:bg-[#e6c200]' // Fixed yellow for Continue
-                                            : 'bg-[#042C89] text-white hover:bg-[#092b63]' // Blue for Start
-                                            }`}>
-                                        <Play size={16} />
-                                        {video.status || 'Start training'}
-                                    </button>
-                                )}
-                            </div>
+                        {/* Action Button */}
+                        <div className="shrink-0 self-stretch sm:self-auto flex items-center justify-end">
+                            {vid.status === 'completed' && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleOpenVideo(vid);
+                                    }}
+                                    className="h-10 sm:h-11 px-5 sm:px-6 rounded-full bg-[#00D084] hover:bg-[#00ba76] text-white font-bold text-xs sm:text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                                >
+                                    <Check size={14} strokeWidth={3} />
+                                    <span>Completed</span>
+                                </button>
+                            )}
+                            {vid.status === 'continue' && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleOpenVideo(vid);
+                                    }}
+                                    className="h-10 sm:h-11 px-5 sm:px-6 rounded-full bg-[#FFDE14] hover:bg-[#ebd010] text-[#042C89] font-bold text-xs sm:text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                                >
+                                    <Play size={13} className="fill-[#042C89]" />
+                                    <span>Continue</span>
+                                </button>
+                            )}
+                            {vid.status === 'start' && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleOpenVideo(vid);
+                                    }}
+                                    className="h-10 sm:h-11 px-5 sm:px-6 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-xs sm:text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                                >
+                                    <Play size={13} className="fill-white" />
+                                    <span>Start video</span>
+                                </button>
+                            )}
                         </div>
                     </div>
                 ))}
@@ -241,13 +299,14 @@ const SkillDetail = () => {
 
             {/* Video Player Modal */}
             <VideoPlayerModal
-                isOpen={!!selectedVideo}
+                isOpen={Boolean(selectedVideo)}
                 onClose={() => setSelectedVideo(null)}
                 video={selectedVideo}
                 onNext={handleNextVideo}
+                onPrevious={handlePreviousVideo}
             />
         </div>
-    )
-}
+    );
+};
 
-export default SkillDetail
+export default SkillDetail;

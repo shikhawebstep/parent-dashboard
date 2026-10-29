@@ -1,0 +1,228 @@
+import React, { useState } from 'react';
+import { X, Snowflake, ArrowRight } from 'lucide-react';
+
+/**
+ * FreezeMembershipModal
+ * Screens 09d, 09e from Membership.jpg
+ * - Step 1: Reason + start date + 1-month timeline + Direct Debit notice
+ * - Step 2: Confirmation with updated plan end date & freezes left
+ */
+const reasons = ['Injury or illness', 'Holiday', 'School or exams', 'Other'];
+
+const startDateOptions = [
+  { date: '3 Nov', day: 'TUE', start: 'Tue 3 Nov', last: 'Tue 1 Dec', back: 'Tue 8 Dec' },
+  { date: '10 Nov', day: 'TUE', start: 'Tue 10 Nov', last: 'Tue 8 Dec', back: 'Tue 15 Dec' },
+  { date: '17 Nov', day: 'TUE', start: 'Tue 17 Nov', last: 'Tue 15 Dec', back: 'Tue 22 Dec' },
+  { date: '24 Nov', day: 'TUE', start: 'Tue 24 Nov', last: 'Tue 22 Dec', back: 'Tue 29 Dec' },
+];
+
+const FreezeMembershipModal = ({ isOpen, onClose }) => {
+  const [step, setStep] = useState(1); // 1: Freeze details, 2: Done
+  const [selectedReason, setSelectedReason] = useState('Injury or illness');
+  const [selectedStartDate, setSelectedStartDate] = useState('3 Nov');
+
+  if (!isOpen) return null;
+
+  const currentSelection =
+    startDateOptions.find((d) => d.date === selectedStartDate) || startDateOptions[0];
+
+  const handleResetAndClose = () => {
+    setStep(1);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-[#00000080] backdrop-blur-xs flex justify-center items-center z-50 p-4 animate-fadeIn">
+      <div className="bg-white rounded-3xl w-full max-w-xl p-6 sm:p-8 relative shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+        {/* Close Button */}
+        <button
+          onClick={handleResetAndClose}
+          aria-label="Close"
+          className="absolute top-5 right-5 w-9 h-9 rounded-full bg-[#EEF2FB] hover:bg-[#E1E8F7] text-[#042C89] flex items-center justify-center transition cursor-pointer"
+        >
+          <X size={16} strokeWidth={3} />
+        </button>
+
+        {/* Modal Header */}
+        <div className="pr-12 pb-4 mb-4 border-b border-[#E8ECF5]">
+          <h2 className="text-xl sm:text-2xl font-poppins font-bold text-[#042C89]">
+            Freeze membership
+          </h2>
+          <p className="text-sm text-[#797A88] mt-1">Pause Leo&apos;s classes for 1 month</p>
+        </div>
+
+        {/* Stepper */}
+        <div className="mb-5">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#00A6E3] mb-2">
+            {step === 1 ? 'Step 1 of 2 · Freeze details' : 'Step 2 of 2 · Done'}
+          </p>
+          <div className="flex gap-1.5">
+            <div className="flex-1 h-1.5 rounded-full bg-[#00D084]" />
+            <div
+              className={`flex-1 h-1.5 rounded-full transition-colors duration-300 ${
+                step >= 2 ? 'bg-[#00D084]' : 'bg-[#E6EAF6]'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* ── STEP 1 (Screen 09d) ── */}
+        {step === 1 && (
+          <div className="space-y-5 animate-fadeIn">
+            {/* Freezes used */}
+            <div className="px-4 py-3.5 rounded-2xl bg-[#E3F4FC] flex items-center gap-3.5">
+              <Snowflake size={18} strokeWidth={2.5} className="text-[#042C89] shrink-0 ml-1" />
+              <div>
+                <p className="text-sm font-bold text-[#042C89]">Freezes used this year: 0 of 2</p>
+                <p className="text-xs text-[#797A88] mt-0.5">Each freeze is 1 month (4 sessions).</p>
+              </div>
+            </div>
+
+            {/* Reason */}
+            <div>
+              <label className="block text-sm font-bold text-[#042C89] mb-2.5">
+                Why do you need to freeze?
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {reasons.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setSelectedReason(r)}
+                    className={`py-3 px-2 rounded-xl text-xs font-bold text-[#042C89] border transition cursor-pointer ${
+                      selectedReason === r
+                        ? 'bg-[#E3F4FC] border-2 border-[#042C89]'
+                        : 'bg-white border-[#D9DEEF] hover:border-[#B8C1DE]'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Start date */}
+            <div>
+              <label className="block text-sm font-bold text-[#042C89] mb-2.5">
+                When should the freeze start?
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
+                {startDateOptions.map((item) => (
+                  <button
+                    key={item.date}
+                    type="button"
+                    onClick={() => setSelectedStartDate(item.date)}
+                    className={`py-3 px-2 rounded-xl border text-center transition cursor-pointer ${
+                      selectedStartDate === item.date
+                        ? 'bg-[#E3F4FC] border-2 border-[#042C89]'
+                        : 'bg-white border-[#D9DEEF] hover:border-[#B8C1DE]'
+                    }`}
+                  >
+                    <span className="block text-sm font-extrabold text-[#042C89]">{item.date}</span>
+                    <span className="block text-[10px] uppercase text-[#797A88]">{item.day}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Timeline */}
+              <div className="relative flex justify-between items-start">
+                <div className="absolute top-[7px] left-2 right-2 h-0.5 bg-[#DCE4F2]" />
+
+                <div className="relative flex flex-col items-start">
+                  <div className="w-4 h-4 rounded-full bg-[#00A6E3] mb-2" />
+                  <span className="text-xs font-bold text-[#042C89]">{currentSelection.start}</span>
+                  <span className="text-[11px] text-[#797A88]">Freeze starts</span>
+                </div>
+
+                <div className="relative flex flex-col items-center">
+                  <div className="w-4 h-4 rounded-full bg-[#00A6E3] mb-2" />
+                  <span className="text-xs font-bold text-[#042C89]">{currentSelection.last}</span>
+                  <span className="text-[11px] text-[#797A88]">Last frozen week</span>
+                </div>
+
+                <div className="relative flex flex-col items-end">
+                  <div className="w-4 h-4 rounded-full bg-[#00D084] mb-2" />
+                  <span className="text-xs font-bold text-[#042C89]">{currentSelection.back}</span>
+                  <span className="text-[11px] text-[#797A88]">Leo is back</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Direct Debit notice */}
+            <div className="px-4 py-3.5 rounded-2xl bg-[#FEF3DC] flex items-center gap-3">
+              <div className="w-6 h-6 rounded-full bg-[#8A5100] flex items-center justify-center shrink-0">
+                <span className="w-2 h-2.5 border-x-2 border-white" />
+              </div>
+              <div className="text-xs text-[#8A5100]">
+                <p className="font-bold">Freezing doesn&apos;t skip a payment.</p>
+                <p className="mt-0.5">
+                  Your Direct Debit carries on and we add 1 month to the end of your plan.
+                </p>
+              </div>
+            </div>
+
+            {/* Action */}
+            <div className="pt-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-sm transition cursor-pointer"
+              >
+                Freeze membership
+                <ArrowRight size={16} strokeWidth={2.5} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── STEP 2 (Screen 09e) ── */}
+        {step === 2 && (
+          <div className="space-y-5 text-center animate-fadeIn">
+            <div className="w-12 h-12 rounded-full bg-[#E3F4FC] text-[#042C89] flex items-center justify-center mx-auto">
+              <Snowflake size={22} strokeWidth={2.5} />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-poppins font-bold text-[#042C89]">
+                Leo&apos;s membership is frozen
+              </h3>
+              <p className="text-xs text-[#797A88] mt-1">
+                {currentSelection.start} – {currentSelection.last}. See you back on{' '}
+                {currentSelection.back}.
+              </p>
+            </div>
+
+            <div className="bg-[#F5F7FC] rounded-2xl p-5 text-left text-xs space-y-4">
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-[#797A88] font-semibold">Plan now ends</span>
+                <span className="font-bold text-[#042C89] text-right">
+                  30 Nov 2027 (was 31 Oct 2027)
+                </span>
+              </div>
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-[#797A88] font-semibold">Payments</span>
+                <span className="font-bold text-[#042C89] text-right">
+                  Carry on as normal on the 1st
+                </span>
+              </div>
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-[#797A88] font-semibold">Freezes left this year</span>
+                <span className="font-bold text-[#042C89] text-right">1 of 2</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleResetAndClose}
+              className="w-full py-3.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-sm transition cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default FreezeMembershipModal;

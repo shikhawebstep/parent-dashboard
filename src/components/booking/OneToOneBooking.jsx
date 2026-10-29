@@ -198,7 +198,7 @@ function ParentCard({ parent, index, errors, onChange, onRemove, canRemove }) {
     const set = (field) => (ev) => onChange(parent.id, field, ev.target.value);
 
     return (
-        <div className={`${index > 0 ? "mt-8 pt-8 border-t border-gray-100 relative" : "relative"}`}>
+        <div className={`${index > 0 ? "mt-8 pt-8 border-t border-[#042C89]/10 relative" : "relative"}`}>
             {index > 0 && (
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center justify-between mb-4">
@@ -360,7 +360,7 @@ function PaymentModal({ pkg, onClose, onSuccess }) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-                <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                <div className="flex items-center justify-between p-5 border-b border-[#042C89]/10">
                     <h3 className="text-lg font-semibold text-gray-800">Payment</h3>
                     <button onClick={onClose} className="text-gray-400 hover:text-gray-700 text-xl leading-none">✕</button>
                 </div>

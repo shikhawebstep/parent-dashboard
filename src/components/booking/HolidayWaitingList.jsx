@@ -583,7 +583,7 @@ const HolidayWaitingList = () => {
                                                     </div>
                                                 </div>
 
-                                                <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-gray-100">
+                                                <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-[#042C89]/10">
                                                     <div>
                                                         <div className="text-[10px] text-[#6b7685] uppercase tracking-wider font-semibold">Age</div>
                                                         <div className="text-[13px] font-bold text-gray-700">{s.age ? `${s.age} yrs` : "–"}</div>
@@ -647,7 +647,7 @@ const HolidayWaitingList = () => {
                                     )}
 
                                     {/* Camp options selector */}
-                                    <div className="p-5 border-b border-gray-100 bg-white">
+                                    <div className="p-5 border-b border-[#042C89]/10 bg-white">
                                         <label className={labelClass}>Select Camp(s)</label>
                                         <Select
                                             styles={selectStyles(!!errors.camps)}
@@ -749,7 +749,7 @@ const HolidayWaitingList = () => {
                                                     className="border border-[#e2e8f0] rounded-[16px] p-5 bg-gray-50/10 relative"
                                                 >
                                                     {/* Card sub header */}
-                                                    <div className="flex items-center gap-2.5 mb-5.5 pb-3 border-b border-gray-100">
+                                                    <div className="flex items-center gap-2.5 mb-5.5 pb-3 border-b border-[#042C89]/10">
                                                         <div className="w-[30px] h-[30px] rounded-full bg-blue-50 text-[#3b7df6] flex items-center justify-center font-bold text-[12px]">
                                                             {(student.studentFirstName || "?")[0].toUpperCase()}
                                                         </div>
@@ -854,7 +854,7 @@ const HolidayWaitingList = () => {
 
                             {/* Card 4: Parent details */}
                             <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
-                                <div className="flex items-center justify-between mb-5 pb-3 border-b border-gray-100 flex-wrap gap-3">
+                                <div className="flex items-center justify-between mb-5 pb-3 border-b border-[#042C89]/10 flex-wrap gap-3">
                                     <div className="flex items-center gap-2.5">
                                         <div className="w-9 h-9 rounded-xl bg-purple-50 flex items-center justify-center text-purple-500">
                                             <User size={18} />
@@ -1006,7 +1006,7 @@ const HolidayWaitingList = () => {
 
                             {/* Card 5: Emergency details */}
                             <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-shadow duration-300">
-                                <div className="flex items-center gap-2.5 mb-5 pb-3 border-b border-gray-100">
+                                <div className="flex items-center gap-2.5 mb-5 pb-3 border-b border-[#042C89]/10">
                                     <div className="w-9 h-9 rounded-xl bg-rose-50 flex items-center justify-center text-rose-500">
                                         <ShieldAlert size={18} />
                                     </div>
@@ -1096,7 +1096,7 @@ const HolidayWaitingList = () => {
 
                             {/* Summary Card */}
                             <div className="bg-white rounded-[20px] p-6 border border-[#e2e8f0] shadow-sm">
-                                <h3 className="font-bold text-[16px] text-gray-900 mb-4 pb-2.5 border-b border-gray-100 flex items-center gap-2">
+                                <h3 className="font-bold text-[16px] text-gray-900 mb-4 pb-2.5 border-b border-[#042C89]/10 flex items-center gap-2">
                                     <Sparkles size={16} className="text-[#3b7df6]" />
                                     Waitlist Summary
                                 </h3>
@@ -1141,7 +1141,7 @@ const HolidayWaitingList = () => {
                                             ) : (
                                                 <div className="flex flex-col gap-2 mt-1">
                                                     {activeStudents.map((s, i) => (
-                                                        <div key={s._tmpId ?? i} className="bg-gray-50 rounded-lg p-2.5 border border-gray-100/50">
+                                                        <div key={s._tmpId ?? i} className="bg-gray-50 rounded-lg p-2.5 border border-[#042C89]/10/50">
                                                             <div className="text-[13px] font-bold text-gray-800 leading-none mb-1">
                                                                 {s.studentFirstName || "Unnamed child"}
                                                             </div>
@@ -1158,7 +1158,7 @@ const HolidayWaitingList = () => {
                                     </div>
                                 </div>
 
-                                <div className="border-t border-gray-100 pt-4.5 mb-5">
+                                <div className="border-t border-[#042C89]/10 pt-4.5 mb-5">
                                     <div className="flex items-center justify-between text-gray-900">
                                         <span className="font-bold text-[14px]">Holiday Registration</span>
                                     </div>
@@ -1264,7 +1264,7 @@ const HolidayWaitingList = () => {
                             onClick={(e) => e.stopPropagation()}
                         >
                             {/* Header */}
-                            <div className="flex justify-between items-center px-7 py-5 border-b border-gray-100">
+                            <div className="flex justify-between items-center px-7 py-5 border-b border-[#042C89]/10">
                                 <div>
                                     <span className="text-[12px] uppercase tracking-wider text-[#3b7df6] font-bold">New Child Profile</span>
                                     <h2 className="text-[20px] font-bold text-gray-900 leading-tight">Add a new child</h2>
@@ -1366,7 +1366,7 @@ const HolidayWaitingList = () => {
                             </div>
 
                             {/* Footer */}
-                            <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 px-7 py-5 border-t border-gray-100">
+                            <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 px-7 py-5 border-t border-[#042C89]/10">
                                 <button
                                     onClick={() => setIsAddChildOpen(false)}
                                     disabled={isSavingChild}

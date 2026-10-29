@@ -1,0 +1,86 @@
+import React from 'react';
+import NoCampsOpen from './NoCampsOpen';
+import { hasOpenCamps } from '../../components/holiday-camps/constants/campData';
+import useCampBooking from '../../components/holiday-camps/hooks/useCampBooking';
+import CampListingView from '../../components/holiday-camps/listing/CampListingView';
+import CampBookingView from '../../components/holiday-camps/booking/CampBookingView';
+import CampBookedView from '../../components/holiday-camps/confirmation/CampBookedView';
+
+const HolidayCamps = () => {
+    const {
+        viewMode,
+        bookingStep,
+        setBookingStep,
+        listTab,
+        setListTab,
+        selectedChild,
+        setSelectedChild,
+        uniformChoice,
+        setUniformChoice,
+        agreedTerms,
+        setAgreedTerms,
+        photoConsent,
+        setPhotoConsent,
+        discountCode,
+        setDiscountCode,
+        isWaitlistModalOpen,
+        setIsWaitlistModalOpen,
+        uniformPrice,
+        totalToday,
+        handleStartBooking,
+        handleConfirmPayment,
+        handlePrevStep,
+        handleApplyDiscount,
+    } = useCampBooking();
+
+    // ─────────────────────────────────────────────────────────────
+    // RENDER: BOOKED CONFIRMATION (Screen 23)
+    // ─────────────────────────────────────────────────────────────
+    if (viewMode === 'booked') {
+        return <CampBookedView />;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // RENDER: BOOKING STEPPER (Screens 20, 21, 22)
+    // ─────────────────────────────────────────────────────────────
+    if (viewMode === 'booking') {
+        return (
+            <CampBookingView
+                bookingStep={bookingStep}
+                setBookingStep={setBookingStep}
+                onPrevStep={handlePrevStep}
+                selectedChild={selectedChild}
+                setSelectedChild={setSelectedChild}
+                uniformChoice={uniformChoice}
+                setUniformChoice={setUniformChoice}
+                agreedTerms={agreedTerms}
+                setAgreedTerms={setAgreedTerms}
+                photoConsent={photoConsent}
+                setPhotoConsent={setPhotoConsent}
+                discountCode={discountCode}
+                setDiscountCode={setDiscountCode}
+                onApplyDiscount={handleApplyDiscount}
+                uniformPrice={uniformPrice}
+                totalToday={totalToday}
+                onConfirmPayment={handleConfirmPayment}
+            />
+        );
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // RENDER: HOLIDAY CAMPS LISTING (Screen 19)
+    // ─────────────────────────────────────────────────────────────
+    if (!hasOpenCamps) return <NoCampsOpen />;
+
+    return (
+        <CampListingView
+            listTab={listTab}
+            setListTab={setListTab}
+            onBook={handleStartBooking}
+            isWaitlistModalOpen={isWaitlistModalOpen}
+            setIsWaitlistModalOpen={setIsWaitlistModalOpen}
+        />
+    );
+};
+
+export default HolidayCamps;

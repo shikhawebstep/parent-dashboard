@@ -314,7 +314,7 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         className="bg-white w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-[18px] sm:rounded-[24px] shadow-2xl custom-scrollbar"
       >
-        <div className="sticky top-0 bg-white/80 backdrop-blur-md z-10 px-4 sm:px-8 py-4 sm:py-6 border-b border-gray-100 flex justify-between items-center">
+        <div className="sticky top-0 bg-white/80 backdrop-blur-md z-10 px-4 sm:px-8 py-4 sm:py-6 border-b border-[#042C89]/10 flex justify-between items-center">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Change Plan</h2>
             <p className="text-xs sm:text-sm text-gray-500 mt-0.5 sm:mt-1 font-medium">Select a new plan and pick your start date.</p>
@@ -372,7 +372,7 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
                 2. Select Start Date
               </label>
 
-              <div className={`bg-gray-50/50 border rounded-[20px] p-6 w-full mx-auto shadow-sm ${errors.selectedDate ? "border-red-300" : "border-gray-100"}`}>
+              <div className={`bg-gray-50/50 border rounded-[20px] p-6 w-full mx-auto shadow-sm ${errors.selectedDate ? "border-red-300" : "border-[#042C89]/10"}`}>
                 <div className="flex justify-between items-center mb-6">
                   <button
                     onClick={goToPreviousMonth}
@@ -455,11 +455,11 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
                 </label>
 
                 {step === 0 && (
-                  <div className="bg-[#F8F9FA] rounded-[20px] p-6 border border-gray-100">
+                  <div className="bg-[#F8F9FA] rounded-[20px] p-6 border border-[#042C89]/10">
                     <div className="space-y-4 text-[15px] font-medium">
                       <div className="flex justify-between items-center text-gray-700 pb-4 border-b border-gray-200/60">
                         <span className="text-gray-500">Membership Plan</span>
-                        <span className="font-semibold text-gray-900 bg-white px-3 py-1 rounded-lg border border-gray-100 shadow-sm">
+                        <span className="font-semibold text-gray-900 bg-white px-3 py-1 rounded-lg border border-[#042C89]/10 shadow-sm">
                           {membershipPlan?.all?.duration}{" "}
                           {membershipPlan?.all?.interval}
                           {membershipPlan?.all?.duration > 1 ? "s" : ""}
@@ -515,7 +515,7 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
                 )}
 
                 {step === 1 && (
-                  <div className="bg-white rounded-[20px] p-8 border border-gray-100 shadow-sm">
+                  <div className="bg-white rounded-[20px] p-8 border border-[#042C89]/10 shadow-sm">
                     <h3 className="text-xl font-bold text-gray-900 mb-6">Set up your direct debit</h3>
 
                     <div className="space-y-5">
@@ -532,9 +532,9 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
                         {errors.email && <p className="text-red-500 text-xs mt-1 font-medium">{errors.email}</p>}
                       </div>
 
-                      <div className="bg-[#F8F9FA] p-4 rounded-xl border border-gray-100 flex justify-between items-center">
+                      <div className="bg-[#F8F9FA] p-4 rounded-xl border border-[#042C89]/10 flex justify-between items-center">
                         <span className="text-sm font-semibold text-gray-600">Payment Method</span>
-                        <span className="text-sm font-bold capitalize text-gray-900 px-3 py-1 bg-white rounded-md shadow-sm border border-gray-100">
+                        <span className="text-sm font-bold capitalize text-gray-900 px-3 py-1 bg-white rounded-md shadow-sm border border-[#042C89]/10">
                           {existingPayment?.paymentType !== "stripe" ? existingPayment?.paymentType : "Bank Transfer"}
                         </span>
                       </div>
@@ -650,7 +650,7 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
                     </label>
                     {errors.authorise && <p className="text-red-500 text-xs mt-1.5 font-medium">{errors.authorise}</p>}
 
-                    <div className="flex gap-4 mt-8 pt-6 border-t border-gray-100">
+                    <div className="flex gap-4 mt-8 pt-6 border-t border-[#042C89]/10">
                       <button
                         onClick={() => setStep(0)}
                         className="w-1/3 py-3.5 px-4 font-bold text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"

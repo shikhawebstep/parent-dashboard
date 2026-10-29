@@ -312,7 +312,7 @@ export default function General({ booking: propBooking, details, loading: mainLo
                     {/* Parent Information */}
                     {parents.length > 0 && (
                         parents.map((parent, idx) => (
-                            <section key={`parent-${idx}`} className={idx > 0 ? "pt-5 sm:pt-6 border-t border-gray-100" : ""}>
+                            <section key={`parent-${idx}`} className={idx > 0 ? "pt-5 sm:pt-6 border-t border-[#042C89]/10" : ""}>
                                 <h2 className="text-[18px] sm:text-[20px] md:text-[24px] font-bold text-[#383A46] mb-3 sm:mb-4">
                                     Parent information {parents.length > 1 ? `(${idx + 1})` : ""}
                                 </h2>
@@ -363,7 +363,7 @@ export default function General({ booking: propBooking, details, loading: mainLo
                     {/* Student Information */}
                     {students.length > 0 ? (
                         students.map((student, idx) => (
-                            <section key={`student-${idx}`} className={(idx > 0 || parents.length > 0) ? "pt-6 border-t border-gray-100" : ""}>
+                            <section key={`student-${idx}`} className={(idx > 0 || parents.length > 0) ? "pt-6 border-t border-[#042C89]/10" : ""}>
                                 <h2 className="md:text-[24px]  font-bold text-[#383A46] mb-4 text-[20px]">
                                     Student information {students.length > 1 ? `(${idx + 1})` : ""}
                                 </h2>
@@ -400,7 +400,7 @@ export default function General({ booking: propBooking, details, loading: mainLo
                             </section>
                         ))
                     ) : (
-                        <section className={parents.length > 0 ? "pt-6 border-t border-gray-100" : ""}>
+                        <section className={parents.length > 0 ? "pt-6 border-t border-[#042C89]/10" : ""}>
                             <h2 className="md:text-[24px]  font-bold text-[#383A46] mb-4 text-[20px]">
                                 Student information
                             </h2>
@@ -410,7 +410,7 @@ export default function General({ booking: propBooking, details, loading: mainLo
 
                     {/* Emergency Contact Information */}
                     {emergency && (
-                        <section className={(parents.length > 0 || students.length > 0) ? "pt-6 border-t border-gray-100" : ""}>
+                        <section className={(parents.length > 0 || students.length > 0) ? "pt-6 border-t border-[#042C89]/10" : ""}>
                             <h2 className="md:text-[24px]  font-bold text-[#383A46] mb-4 text-[20px]">
                                 Emergency contact details
                             </h2>
@@ -438,7 +438,7 @@ export default function General({ booking: propBooking, details, loading: mainLo
                     )}
 
                     {/* Booking Information */}
-                    <section className={(parents.length > 0 || students.length > 0 || emergency) ? "pt-6 border-t border-gray-100" : ""}>
+                    <section className={(parents.length > 0 || students.length > 0 || emergency) ? "pt-6 border-t border-[#042C89]/10" : ""}>
                         <h2 className="md:text-[24px]  font-bold text-[#383A46] mb-4 text-[20px]">
                             Booking information
                         </h2>

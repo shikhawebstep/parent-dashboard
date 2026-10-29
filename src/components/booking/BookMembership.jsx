@@ -3456,7 +3456,7 @@ const BookMembership = () => {
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <div className="flex justify-between items-center px-4 sm:px-8 py-3.5 sm:py-5 border-b border-gray-100">
+              <div className="flex justify-between items-center px-4 sm:px-8 py-3.5 sm:py-5 border-b border-[#042C89]/10">
                 <div>
                   <span className="text-[12px] sm:text-[14px] uppercase tracking-wider text-[#237FEA] font-semibold">
                     Size guides
@@ -3568,25 +3568,25 @@ const BookMembership = () => {
                           key={idx}
                           className="hover:bg-gray-50/70 transition-colors odd:bg-white even:bg-gray-50/30"
                         >
-                          <td className="py-3.5 px-4 font-semibold text-gray-900 border-r border-gray-100">
+                          <td className="py-3.5 px-4 font-semibold text-gray-900 border-r border-[#042C89]/10">
                             {row.size}
                           </td>
-                          <td className="py-3.5 px-4 border-r border-gray-100">
+                          <td className="py-3.5 px-4 border-r border-[#042C89]/10">
                             {row.age}
                           </td>
-                          <td className="py-3.5 px-4 border-r border-gray-100">
+                          <td className="py-3.5 px-4 border-r border-[#042C89]/10">
                             {row.height.cm}
                           </td>
-                          <td className="py-3.5 px-4 border-r border-gray-100">
+                          <td className="py-3.5 px-4 border-r border-[#042C89]/10">
                             {row.height.in}
                           </td>
-                          <td className="py-3.5 px-4 border-r border-gray-100">
+                          <td className="py-3.5 px-4 border-r border-[#042C89]/10">
                             {row.chest.cm}
                           </td>
-                          <td className="py-3.5 px-4 border-r border-gray-100">
+                          <td className="py-3.5 px-4 border-r border-[#042C89]/10">
                             {row.chest.in}
                           </td>
-                          <td className="py-3.5 px-4 border-r border-gray-100">
+                          <td className="py-3.5 px-4 border-r border-[#042C89]/10">
                             {row.waist.cm}
                           </td>
                           <td className="py-3.5 px-4">{row.waist.in}</td>
@@ -3606,7 +3606,7 @@ const BookMembership = () => {
                   </p>
                 </div>
 
-                <div className="flex justify-center items-center py-6 bg-[#fcfcfc] rounded-2xl border border-gray-100 shadow-inner">
+                <div className="flex justify-center items-center py-6 bg-[#fcfcfc] rounded-2xl border border-[#042C89]/10 shadow-inner">
                   <img
                     src="/assets/Kids-Size-Guide.png"
                     alt="Kids Measuring Guide"
@@ -3638,7 +3638,7 @@ const BookMembership = () => {
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
-              <div className="flex justify-between items-center px-4 sm:px-7 py-3.5 sm:py-5 border-b border-gray-100">
+              <div className="flex justify-between items-center px-4 sm:px-7 py-3.5 sm:py-5 border-b border-[#042C89]/10">
                 <div>
                   <span className="text-[12px] sm:text-[14px] uppercase tracking-wider text-[#3b7df6] font-semibold">
                     New child
@@ -3802,7 +3802,7 @@ const BookMembership = () => {
               </div>
 
               {/* Footer */}
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 px-7 py-5 border-t border-gray-100">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 px-7 py-5 border-t border-[#042C89]/10">
                 <button
                   onClick={() => setIsAddChildOpen(false)}
                   disabled={isSavingChild}

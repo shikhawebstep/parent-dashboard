@@ -55,7 +55,7 @@ const NotificationPopup = ({ notifications = [], onMarkRead }) => {
     ) || displayData.length === 0;
 
     return (
-        <div className="absolute top-full right-0 mt-4 w-[400px] bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-gray-100 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200 p-6 poppins">
+        <div className="absolute top-full right-0 mt-4 w-[400px] bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-[#042C89]/10 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200 p-6 poppins">
 
             {/* Header */}
             <div className="flex items-center justify-between mb-4">

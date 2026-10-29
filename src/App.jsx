@@ -17,6 +17,7 @@ import Settings from "./pages/dashboard/Settings";
 import NotFound from "./pages/NotFound";
 import { FeedbackProvider } from "./context/FeedbackContext";
 import { SkillProvider } from "./context/SkillContext";
+import Skills from "./components/profile/Skills";
 import SkillDetail from "./components/profile/SkillDetail";
 import SetPassword from "./components/auth/SetPassword";
 import Detail from "./components/profile/see-details/Detail";
@@ -27,6 +28,9 @@ import BookMembership from "./components/booking/BookMembership";
 import { PhoneInputProvider } from "./context/PhoneInputContext";
 import { CommonProvider } from "./context/CommonContext";
 import HolidayWaitingList from "./components/booking/HolidayWaitingList";
+import HolidayCamps from "./pages/dashboard/HolidayCamps";
+import MyFamily from "./pages/dashboard/MyFamily";
+import PlansAndPayments from "./pages/dashboard/PlansAndPayments";
 
 // Layout wrapper route — renders sidebar + header around its children
 function LayoutRoute({ children }) {
@@ -66,7 +70,12 @@ function App() {
                     <Route element={<LayoutRoute><MyBookings /></LayoutRoute>} path="/bookings" />
                     <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/refer" />
                     <Route element={<LayoutRoute><Detail /></LayoutRoute>} path="/account-information/see-details" />
+                    <Route element={<LayoutRoute><MyFamily /></LayoutRoute>} path="/my-family" />
+                    <Route element={<LayoutRoute><PlansAndPayments /></LayoutRoute>} path="/payments" />
+                    <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/rewards" />
+                    <Route element={<LayoutRoute><HolidayCamps /></LayoutRoute>} path="/holiday-camps" />
                     <Route element={<LayoutRoute><SkillDetail /></LayoutRoute>} path="/skills/:id" />
+                    <Route element={<LayoutRoute><Skills /></LayoutRoute>} path="/skills" />
                     <Route element={<LayoutRoute><Settings /></LayoutRoute>} path="/settings" />
 
                   </Routes>

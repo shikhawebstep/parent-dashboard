@@ -183,87 +183,142 @@ const Login = () => {
   };
 
   return (
-    <div className="w-full h-full overflow-auto bg-white flex items-center p-5 lg:p-10 xl:p-0">
-      <div className="w-full flex flex-col items-center justify-center m-auto ">
-        <div className="text-center w-full mb-4 sm:mb-6">
-          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[80px] lg:max-w-[50px] max-w-[50px] sm:max-w-[60px] m-auto">
-            <img src="/assets/sambaLogoBlue.png" alt="" className="w-full" />
-          </div>
-          <h2 className="2xl:text-[51px] text-[26px] sm:text-[32px] md:text-[38px] lg:text-[40px] font-semibold md:mt-3 mt-3 sm:mt-7">Welcome</h2>
-          <p className="text-black md:text-[20px] text-[14px] sm:text-[16px] font-semibold">Bookings made simple.</p>
+    <div className="w-full">
+      <div className="text-center mb-6">
+        <img
+          src="/Samba-connect-images/samba-connect-logo-navy.png"
+          alt="Samba Connect"
+          className="w-44 mb-6 mx-auto object-contain"
+        />
+        <h2 className="text-3xl sm:text-4xl font-poppins font-bold text-[#042C89] leading-tight">
+          Welcome
+        </h2>
+        <div className="highlight-line text-3xl sm:text-4xl font-recline text-[#00D084] tracking-tight relative inline-block select-none mt-1">
+          back!
+        </div>
+        <p className="text-[#797A88] text-sm mt-2 font-normal">
+          Log in to manage your bookings.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="w-full">
+        <div className="mb-4">
+          <label className="text-xs font-bold text-[#042C89] mb-1.5 block">
+            Email
+          </label>
+          <input
+            type="email"
+            name="email"
+            placeholder="sarah@email.com"
+            value={formData.email}
+            onChange={handleChange}
+            className={`w-full px-4 py-3 border ${
+              errors.email ? "border-red-500" : "border-[#E2E8F0]"
+            } rounded-xl text-sm placeholder:text-[#797A88] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#042C89]/20 focus:border-[#042C89] transition`}
+          />
+          {errors.email && (
+            <p className="text-red-500 text-xs mt-1">{errors.email}</p>
+          )}
         </div>
 
-        <form onSubmit={handleSubmit} className="xl:w-[55%] w-full">
-          <div className="my-3.5 sm:my-5">
-            <label className="text-[13.5px] sm:text-[15px] lg:text-[16px] 2xl:text-[18px] font-medium">Email</label>
+        <div className="mb-3">
+          <label className="text-xs font-bold text-[#042C89] mb-1.5 block">
+            Password
+          </label>
+          <div className="relative">
             <input
-              type="email"
-              name="email"
-              placeholder="Enter email"
-              value={formData.email}
+              type={showPassword ? "text" : "password"}
+              name="password"
+              placeholder="•••••••••"
+              value={formData.password}
               onChange={handleChange}
-              className={`w-full mt-1 px-3.5 sm:px-4 py-2 sm:py-2.5 border ${errors.email ? "border-red-500" : "border-[#D0CFD1]"
-                } placeholder:text-[#717073] text-[13.5px] sm:text-base md:rounded-[14px] rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full px-4 py-3 border ${
+                errors.password ? "border-red-500" : "border-[#E2E8F0]"
+              } rounded-xl text-sm placeholder:text-[#797A88] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#042C89]/20 focus:border-[#042C89] transition pr-11`}
             />
-            {errors.email && (
-              <p className="text-red-500 text-xs mt-1">{errors.email}</p>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#797A88] hover:text-[#042C89] transition cursor-pointer"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
           </div>
-
-          <div className="mb-1">
-            <label className="text-[13.5px] sm:text-[15px] lg:text-[16px] 2xl:text-[18px] font-medium">Password</label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                placeholder="Enter password"
-                value={formData.password}
-                onChange={handleChange}
-                className={`w-full mt-1 px-3.5 sm:px-4 py-2 sm:py-2.5 border ${errors.password ? "border-red-500" : "border-[#D0CFD1]"
-                  } placeholder:text-[#717073] text-[13.5px] sm:text-base md:rounded-[14px] rounded-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-2.5 sm:top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {errors.password && (
-              <p className="text-red-500 text-xs mt-1">{errors.password}</p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between mt-2 text-[13px] sm:text-[15px] md:text-[16px] mb-6 sm:mb-10">
-            <label className="flex items-center gap-2 m-0 cursor-pointer">
-              <input
-                type="checkbox"
-                name="remember"
-                checked={formData.remember}
-                onChange={handleChange}
-                className="text-[#282829]"
-              />
-              Remember me
-            </label>
-            <Link to="/auth/forgot-password" className="text-[#282829] hover:underline m-0">
-              Forgot password?
-            </Link>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full my-6 md:my-0 bg-[#237FEA] text-white 2xl:text-[22px] lg:text-[16px] text-[14px] sm:text-base font-bold py-2.5 sm:py-3 md:rounded-[14px] rounded-[10px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
-          >
-            {loading && <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>}
-            {loading ? "Logging In..." : "Log In"}
-          </button>
-        </form>
-
-        <div className="mt-6 sm:mt-10 max-w-[120px] sm:max-w-[150px] m-auto">
-          <img src="/assets/sss-logo-parents.png" alt="" className="w-full" />
+          {errors.password && (
+            <p className="text-red-500 text-xs mt-1">{errors.password}</p>
+          )}
         </div>
+
+        <div className="flex items-center justify-between text-xs sm:text-sm mt-2 mb-6">
+          <label className="flex items-center gap-2 cursor-pointer select-none text-[#1E293B] font-medium">
+            <input
+              type="checkbox"
+              name="remember"
+              checked={formData.remember}
+              onChange={handleChange}
+              className="w-4 h-4 rounded border-gray-300 text-[#042C89] focus:ring-[#042C89] accent-[#042C89] cursor-pointer"
+            />
+            Keep me logged in
+          </label>
+          <Link
+            to="/auth/forgot-password"
+            className="text-[#00A6E3] hover:underline font-semibold"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full py-3.5 px-6 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+        >
+          {loading && (
+            <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          )}
+          <span>{loading ? "Logging in..." : "Log in"}</span>
+          {!loading && (
+            <img
+              src="/Samba-connect-images/icon-arrow-right-white.png"
+              alt=""
+              className="w-4 h-4 ml-0.5 object-contain"
+            />
+          )}
+        </button>
+      </form>
+
+      <div className="text-center my-3 text-xs text-[#797A88] font-medium">
+        or
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          ThemeSwal.fire({
+            title: "Text Login Code",
+            text: "Please enter your registered mobile number to receive a one-time login code.",
+            icon: "info",
+            confirmButtonText: "Okay",
+          });
+        }}
+        className="w-full py-3 px-6 rounded-full border border-[#042C89] text-[#042C89] bg-white hover:bg-gray-50 font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition cursor-pointer"
+      >
+        <img
+          src="/Samba-connect-images/icon-phone-navy.png"
+          alt=""
+          className="w-4 h-4 object-contain"
+        />
+        <span>Text me a login code</span>
+      </button>
+
+      <div className="mt-8 text-center text-xs sm:text-sm text-[#797A88]">
+        <div>New to Samba?</div>
+        <Link
+          to="/book-free-trial"
+          className="text-[#00A6E3] font-bold hover:underline block mt-1"
+        >
+          Book a FREE trial
+        </Link>
       </div>
     </div>
   );

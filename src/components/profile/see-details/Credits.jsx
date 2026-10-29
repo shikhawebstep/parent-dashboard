@@ -12,7 +12,7 @@ const Credits = ({ booking, details, loading }) => {
       <div className="bg-white rounded-[20px] sm:rounded-[30px] overflow-hidden">
 
         {/* Header */}
-        <div className="flex items-center gap-2 px-3.5 sm:px-5 py-3 sm:py-4 border-b border-gray-100">
+        <div className="flex items-center gap-2 px-3.5 sm:px-5 py-3 sm:py-4 border-b border-[#042C89]/10">
           <button
             onClick={() => navigate(-1)}
             className="text-gray-700 hover:text-gray-900 transition-colors"
@@ -26,7 +26,7 @@ const Credits = ({ booking, details, loading }) => {
         <div className="block sm:hidden px-3.5 py-3.5 space-y-2.5">
           {cancelledClasses && cancelledClasses.length > 0 ? (
             cancelledClasses.map((row) => (
-              <div key={row.id} className="border border-gray-100 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
+              <div key={row.id} className="border border-[#042C89]/10 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
                 <div className="flex justify-between items-start gap-2">
                   <span className="text-[13px] text-[#717073] font-semibold shrink-0">Status</span>
                   <span className="text-[13px] text-[#282829] font-semibold text-right">{details?.venue?.name + " – " + row.date}</span>
@@ -59,7 +59,7 @@ const Credits = ({ booking, details, loading }) => {
             <tbody>
               {cancelledClasses && cancelledClasses.length > 0 ? (
                 cancelledClasses.map((row) => (
-                  <tr key={row.id} className="border-t border-gray-100">
+                  <tr key={row.id} className="border-t border-[#042C89]/10">
                     <td className="px-4 py-4 text-[#282829] text-[16px] font-semibold">{details?.venue?.name + " – " + row.date}</td>
                     <td className="px-4 py-4 text-[#282829] text-[16px] font-semibold">{row.reason}</td>
                     <td className="px-4 py-4 text-[#282829] text-[16px] font-semibold">{row.credit}</td>

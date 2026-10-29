@@ -1,6 +1,6 @@
 import { Menu, User, Settings, LogOut } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { showConfirm, showSuccess } from "../../utils/swalHelper";
 import NotificationPopup from "../components/NotificationPopup";
 import { useProfile } from "../context/ProfileContext";
@@ -15,28 +15,130 @@ const Header = ({ onMenuClick }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const getPageTitle = () => {
-    switch (location.pathname) {
-      case "/":
-        return "Account Profile";
-      case "/booking":
-        return "Book Now";
-      case "/bookings":
-        return "My Bookings";
-      case "/refer":
-        return "Refer a Friend";
-      case "/surveys":
-        return "Surveys";
-      case "/settings":
-        return "Settings";
-      default:
-        if (location.pathname.startsWith("/surveys/")) return "Survey Details";
-        return "Account Information";
+  const getBreadcrumb = () => {
+    const path = location.pathname;
+    if (path === "/") {
+      return (
+        <div className="flex items-center gap-1.5 text-xs font-bold text-[#042C89]">
+          <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+          <span>Home</span>
+        </div>
+      );
     }
-  };
-  const { profile } = useProfile();
+    if (path === "/bookings") {
+      return (
+        <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+          <Link to="/" className="flex items-center gap-1.5 hover:underline">
+            <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+            <span>Home</span>
+          </Link>
+          <span className="text-[#797A88]">&gt;</span>
+          <span className="text-[#042C89]">My bookings</span>
+        </div>
+      );
+    }
+    if (path.startsWith("/holiday-camps") || path.startsWith("/holiday-waiting-list")) {
+      return (
+        <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+          <Link to="/" className="flex items-center gap-1.5 hover:underline">
+            <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+            <span>Home</span>
+          </Link>
+          <span className="text-[#797A88]">&gt;</span>
+          <span className="text-[#042C89]">Holiday camps</span>
+        </div>
+      );
+    }
+    if (path.startsWith("/skills")) {
+      return (
+        <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+          <Link to="/" className="flex items-center gap-1.5 hover:underline">
+            <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+            <span>Home</span>
+          </Link>
+          <span className="text-[#797A88]">&gt;</span>
+          <span className="text-[#042C89]">Skills tracker</span>
+        </div>
+      );
+    }
+    if (path === "/my-family" || path === "/account-information/see-details") {
+      return (
+        <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+          <Link to="/" className="flex items-center gap-1.5 hover:underline">
+            <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+            <span>Home</span>
+          </Link>
+          <span className="text-[#797A88]">&gt;</span>
+          <span className="text-[#042C89]">My family</span>
+        </div>
+      );
+    }
+    if (path === "/payments" || path === "/booking") {
+      return (
+        <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+          <Link to="/" className="flex items-center gap-1.5 hover:underline">
+            <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+            <span>Home</span>
+          </Link>
+          <span className="text-[#797A88]">&gt;</span>
+          <span className="text-[#042C89]">Payments</span>
+        </div>
+      );
+    }
+    if (path === "/refer" || path === "/rewards") {
+      return (
+        <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+          <Link to="/" className="flex items-center gap-1.5 hover:underline">
+            <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+            <span>Home</span>
+          </Link>
+          <span className="text-[#797A88]">&gt;</span>
+          <span className="text-[#042C89]">Rewards</span>
+        </div>
+      );
+    }
+    if (path.startsWith("/surveys")) {
+      return (
+        <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+          <Link to="/" className="flex items-center gap-1.5 hover:underline">
+            <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+            <span>Home</span>
+          </Link>
+          <span className="text-[#797A88]">&gt;</span>
+          <span className="text-[#042C89]">Surveys</span>
+        </div>
+      );
+    }
+    if (path === "/settings") {
+      return (
+        <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+          <Link to="/" className="flex items-center gap-1.5 hover:underline">
+            <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+            <span>Home</span>
+          </Link>
+          <span className="text-[#797A88]">&gt;</span>
+          <span className="text-[#042C89]">Settings</span>
+        </div>
+      );
+    }
 
-  const parentData = JSON.parse(localStorage.getItem("parentData"));
+    return (
+      <div className="flex items-center gap-2 text-xs font-bold text-[#042C89]">
+        <Link to="/" className="flex items-center gap-1.5 hover:underline">
+          <img src="/Samba-connect-images/icon-home-cyan.png" alt="" className="w-4 h-4 object-contain" />
+          <span>Home</span>
+        </Link>
+      </div>
+    );
+  };
+
+  const { profile } = useProfile();
+  let parentData = null;
+  try {
+    parentData = JSON.parse(localStorage.getItem("parentData"));
+  } catch {
+    parentData = null;
+  }
   const API_URL = import.meta.env.VITE_API_BASE_URL;
 
   const unreadCount = notifications.filter((item) => {
@@ -47,7 +149,6 @@ const Header = ({ onMenuClick }) => {
     return recipient ? recipient.isRead === false : false;
   }).length;
 
-  // ── Mark all notifications as read ──────────────────────────
   const markNotificationsAsRead = async () => {
     const token = localStorage.getItem("parentToken");
     if (!token) return;
@@ -62,12 +163,8 @@ const Header = ({ onMenuClick }) => {
         body: JSON.stringify({ category: "Updates" }),
       });
 
-      if (!response.ok) {
-        console.error("Failed to mark notifications as read:", response.status);
-        return;
-      }
+      if (!response.ok) return;
 
-      // Optimistically update local state so badge clears immediately
       setNotifications((prev) =>
         prev.map((item) => ({
           ...item,
@@ -81,17 +178,14 @@ const Header = ({ onMenuClick }) => {
     }
   };
 
-  // ── Toggle notification panel + mark read on open ───────────
   const handleNotificationToggle = () => {
     const willOpen = !isNotificationOpen;
     setIsNotificationOpen(willOpen);
-
     if (willOpen && unreadCount > 0) {
       markNotificationsAsRead();
     }
   };
 
-  // ── Click outside ────────────────────────────────────────────
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -108,7 +202,6 @@ const Header = ({ onMenuClick }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // ── Poll notifications every 5s ──────────────────────────────
   useEffect(() => {
     const fetchNotificationList = () => {
       const token = localStorage.getItem("parentToken");
@@ -121,22 +214,16 @@ const Header = ({ onMenuClick }) => {
         .then((res) => res.json())
         .then((result) => {
           if (result?.data) {
-            setNotifications(result.data?.customNotifications);
+            setNotifications(result.data?.customNotifications || []);
           }
         })
-        .catch((error) => console.error(error));
+        .catch(() => {});
     };
 
     fetchNotificationList();
     const intervalId = setInterval(fetchNotificationList, 20000);
     return () => clearInterval(intervalId);
   }, [API_URL]);
-
-  // ── Clock ────────────────────────────────────────────────────
-  useEffect(() => {
-    const timer = setInterval(() => setDateTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const handleLogout = () => {
     showConfirm("Are you sure?", "You want to logout?", "Yes, logout!").then(
@@ -150,70 +237,49 @@ const Header = ({ onMenuClick }) => {
     );
   };
 
+  const firstName = parentData?.firstName || "Sarah";
+  const userInitial = firstName.charAt(0).toUpperCase();
+
+  const formattedDate = dateTime.toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
   return (
-    <header className="w-full bg-white border-b shadow-[rgba(0,0,0,0.1)_0px_5px_7px_-5px,_rgba(0,0,0,0.04)_0px_3px_10px_-5px]">
-      <div className="w-full px-3.5 sm:px-6 py-3 sm:py-4 pt-3.5 sm:pt-[20px] 2xl:pt-[40px] pb-3.5 sm:pb-[20px] flex items-center justify-between">
-        {/* Left */}
-        <div className="flex items-center gap-2.5 sm:gap-4">
-          <button className="lg:hidden text-[#fff] p-1" onClick={onMenuClick}>
-            <Menu className="w-6 h-6 sm:w-7 sm:h-7" />
+    <header className="w-full bg-white border-b border-[#042C89]/10 shadow-xs px-6 py-4">
+      <div className="flex items-center justify-between">
+        {/* Left: Mobile menu toggle & Breadcrumbs */}
+        <div className="flex items-center gap-3">
+          <button
+            className="lg:hidden text-[#042C89] p-1.5 rounded-lg hover:bg-gray-100 cursor-pointer"
+            onClick={onMenuClick}
+          >
+            <Menu className="w-6 h-6" />
           </button>
-          <div className="hidden lg:block">
-            <p className="text-[18px] lg:text-[26px] font-medium text-[#282829] m-0">
-              Hi{" "}
-              {parentData?.firstName && parentData?.lastName
-                ? `${parentData.firstName}`
-                : parentData?.email || "N/A"}
-            </p>
-            <h1 className="text-[24px] lg:text-[36px] m-0 font-semibold text-gray-900 leading-tight">
-              {getPageTitle()}
-            </h1>
-          </div>
+          <div>{getBreadcrumb()}</div>
         </div>
 
-        <img
-          src="/assets/whiteParentLogo.png"
-          alt=""
-          className="block lg:hidden max-w-[130px] sm:max-w-[180px] object-contain"
-        />
-
-        {/* Right */}
-        <div className="md:flex items-center 2xl:gap-8 gap-3">
-          <button
-            // onClick={() => navigate("https://synco-website.netlify.app/")}
-            onClick={() =>
-              window.open(
-                "https://synco-website.netlify.app/",
-                "_blank",
-                "noopener,noreferrer",
-              )
-            }
-            className="bg-[#00A6E3] hidden lg:block hover:bg-sky-600 text-white 2xl:px-6 px-3 glory py-3 rounded-full 2xl:text-[18px] text-[16px] font-semibold transition"
-          >
-            Go back to the website
-          </button>
+        {/* Right: Date, Notification Bell, User */}
+        <div className="flex items-center gap-4 sm:gap-6">
+          {/* Formatted Date */}
+          <span className="text-xs font-semibold text-[#797A88] hidden md:inline-block">
+            {formattedDate}
+          </span>
 
           {/* Notification bell */}
           <div className="relative" ref={notificationRef}>
             <button
               onClick={handleNotificationToggle}
-              className={`relative hidden lg:flex border rounded-full 2xl:h-[54px] 2xl:w-[54px] h-[40px] w-[40px] items-center justify-center transition-all ${
-                isNotificationOpen
-                  ? "bg-[#00A6E3] border-[#00A6E3]"
-                  : "border-[#E2E1E5]"
-              }`}
+              className="relative w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer border border-gray-200"
             >
               <img
-                src="/assets/notification-02.png"
-                alt="notification"
-                className={`2xl:w-6 2xl:h-6 w-4 h-4 transition-all ${
-                  isNotificationOpen ? "brightness-0 invert" : "text-gray-600"
-                }`}
+                src="/Samba-connect-images/icon-bell-notification-navy.png"
+                alt="Notification"
+                className="w-4 h-4 object-contain"
               />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
-                  {unreadCount}
-                </span>
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[#FFDE14] rounded-full ring-2 ring-white"></span>
               )}
             </button>
 
@@ -225,77 +291,43 @@ const Header = ({ onMenuClick }) => {
             )}
           </div>
 
-          {/* Date */}
-          <div className="text-right text-sm text-gray-600 hidden lg:block">
-            <p className="font-semibold 2xl:text-[18px] text-[16px] text-gray-900">
-              {dateTime.toLocaleDateString("en-US", { weekday: "long" })}
-            </p>
-            <p className="text-[14px] font-semibold text-[#717073]">
-              {dateTime.toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </p>
-          </div>
-
-          {/* Profile */}
+          {/* User profile avatar & dropdown */}
           <div
-            className="relative flex items-center gap-2 cursor-pointer lg:border-l border-[#E2E1E5] lg:ps-5"
+            className="relative flex items-center gap-2 cursor-pointer select-none"
             ref={dropdownRef}
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           >
-            <img
-              src={profile?.accountInfo?.profile || "/assets/dummy-avatar.png"}
-              alt="User"
-              className="w-10 h-10 sm:w-11 sm:h-11 lg:w-[52px] lg:h-[52px] rounded-full object-cover"
-            />
-            <span className="2xl:text-[18px] text-[14px] hidden lg:block font-semibold text-[#282829]">
-              {parentData?.firstName
-                ? `${parentData.firstName}`
-                : parentData?.email || "N/A"}
+            <span className="text-xs font-bold text-[#042C89] hidden sm:inline-block">
+              {firstName}
             </span>
-            <img
-              src="/assets/Arrows-down.png"
-              alt="arrow"
-              className={`w-4 hidden lg:block text-gray-600 transition-transform duration-200 ${
-                isDropdownOpen ? "rotate-180" : ""
-              }`}
-            />
+            <div className="w-8 h-8 rounded-full bg-[#EAF2FB] border border-[#042C89]/20 text-[#042C89] font-extrabold text-xs flex items-center justify-center">
+              {userInitial}
+            </div>
 
             {isDropdownOpen && (
-              <div className="absolute top-full right-0 mt-4 w-60 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-gray-100 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200">
-                <div className="p-2">
-                  <div className="px-4 py-3 border-b border-gray-50 mb-1 lg:hidden">
-                    <p className="font-semibold text-gray-900">John Doe</p>
-                    <p className="text-xs text-gray-500">parent@example.com</p>
-                  </div>
-
-                  <div className="space-y-1">
-                    <button className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-slate-50 hover:text-[#00A6E3] rounded-xl transition-all group">
-                      <div className="p-2 bg-gray-50 text-gray-500 group-hover:bg-[#00A6E3]/10 group-hover:text-[#00A6E3] rounded-lg transition-colors">
-                        <User size={18} />
-                      </div>
-                      My Profile
-                    </button>
-                    <button className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-slate-50 hover:text-[#00A6E3] rounded-xl transition-all group">
-                      <div className="p-2 bg-gray-50 text-gray-500 group-hover:bg-[#00A6E3]/10 group-hover:text-[#00A6E3] rounded-lg transition-colors">
-                        <Settings size={18} />
-                      </div>
-                      Settings
-                    </button>
-                  </div>
-
-                  <div className="h-px bg-gray-100 my-2" />
-
+              <div className="absolute top-full right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-[#042C89]/10 overflow-hidden z-50 animate-in fade-in duration-150">
+                <div className="p-2 space-y-1">
+                  <button
+                    onClick={() => navigate("/my-family")}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 rounded-lg text-left cursor-pointer"
+                  >
+                    <User size={15} />
+                    <span>My Profile</span>
+                  </button>
+                  <button
+                    onClick={() => navigate("/settings")}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 rounded-lg text-left cursor-pointer"
+                  >
+                    <Settings size={15} />
+                    <span>Settings</span>
+                  </button>
+                  <div className="h-px bg-gray-100 my-1" />
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-xl transition-all group"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg text-left cursor-pointer"
                   >
-                    <div className="p-2 bg-red-50 text-red-500 group-hover:bg-red-100 rounded-lg transition-colors">
-                      <LogOut size={18} />
-                    </div>
-                    Logout
+                    <LogOut size={15} />
+                    <span>Logout</span>
                   </button>
                 </div>
               </div>

@@ -1,0 +1,26 @@
+import React from 'react';
+import BookedHeroBanner from './BookedHeroBanner';
+import BookedCampDetails from './BookedCampDetails';
+import WhatToBringCard from './WhatToBringCard';
+import WhatHappensNextCard from './WhatHappensNextCard';
+
+const CampBookedView = () => (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
+        {/* CYAN HERO BANNER */}
+        <BookedHeroBanner />
+
+        {/* TWO-COLUMN DETAILS */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 xl:gap-12 items-start">
+            {/* LEFT COLUMN: Camp Details Card */}
+            <BookedCampDetails />
+
+            {/* RIGHT COLUMN: What to bring & What happens next */}
+            <div className="space-y-8">
+                <WhatToBringCard />
+                <WhatHappensNextCard />
+            </div>
+        </div>
+    </div>
+);
+
+export default CampBookedView;

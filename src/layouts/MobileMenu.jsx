@@ -1,52 +1,90 @@
 import { NavLink } from "react-router-dom";
-import { X, ChevronDown, Bell, LogOut } from "lucide-react";
-import { useState, useEffect } from "react";
+import { X, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { showConfirm, showSuccess } from "../../utils/swalHelper";
-import { useProfile } from "../context/ProfileContext";
 
-// Reusing the same menu items from Sidebar
 const menu = [
   {
-    name: "Account Profile",
+    name: "Home",
     path: "/",
-    icon: "/assets/dashboard.png",
-    activeImg: "/assets/dashboard-active.png",
+    icon: "/Samba-connect-images/icon-home-white.png",
+    activeIcon: "/Samba-connect-images/icon-home-navy.png",
   },
   {
-    name: "My Bookings",
+    name: "My bookings",
     path: "/bookings",
-    icon: "/assets/booking.png",
-    activeImg: "/assets/booking-active.png",
+    icon: "/Samba-connect-images/icon-calendar-white.png",
+    activeIcon: "/Samba-connect-images/icon-calendar-navy.png",
   },
   {
-    name: "Refer a friend",
+    name: "Holiday camps",
+    path: "/holiday-camps",
+    icon: "/Samba-connect-images/icon-camp-sun-navy.png",
+    activeIcon: "/Samba-connect-images/icon-camp-sun-navy.png",
+    needsInvert: true,
+  },
+  {
+    name: "Skills tracker",
+    path: "/skills",
+    icon: "/Samba-connect-images/icon-skills-bar-chart-white.png",
+    activeIcon: "/Samba-connect-images/icon-skills-bar-chart-navy.png",
+  },
+  {
+    name: "My family",
+    path: "/my-family",
+    icon: "/Samba-connect-images/icon-kids-players-navy.png",
+    activeIcon: "/Samba-connect-images/icon-kids-players-navy.png",
+    needsInvert: true,
+  },
+  {
+    name: "Payments",
+    path: "/payments",
+    icon: "/Samba-connect-images/icon-currency-pound-navy.png",
+    activeIcon: "/Samba-connect-images/icon-currency-pound-navy.png",
+    needsInvert: true,
+  },
+  {
+    name: "Rewards",
     path: "/refer",
-    icon: "/assets/refer.png",
-    activeImg: "/assets/refer-active.png",
+    icon: "/Samba-connect-images/icon-gift-white.png",
+    activeIcon: "/Samba-connect-images/icon-gift-rewards-navy.png",
+    badge: "350",
   },
   {
     name: "Surveys",
     path: "/surveys",
-    icon: "/assets/online-learning.png",
-    activeImg: "/assets/online-learning-active.png",
+    icon: "/Samba-connect-images/icon-survey-form-white.png",
+    activeIcon: "/Samba-connect-images/icon-survey-form-navy.png",
+    badge: "1",
   },
   {
     name: "Settings",
     path: "/settings",
-    icon: "/assets/setting-02.png",
-    activeImg: "/assets/setting-active.png",
+    icon: "/Samba-connect-images/icon-settings-gear-navy.png",
+    activeIcon: "/Samba-connect-images/icon-settings-gear-navy.png",
+    needsInvert: true,
   },
 ];
-const parentData = JSON.parse(localStorage.getItem("parentData"));
 
 const MobileMenu = ({ isOpen, onClose }) => {
-  const [dateTime, setDateTime] = useState(new Date());
   const navigate = useNavigate();
-  const { profile } = useProfile();
+
+  let parentData = null;
+  try {
+    parentData = JSON.parse(localStorage.getItem("parentData"));
+  } catch {
+    parentData = null;
+  }
+
+  const displayName = parentData?.firstName
+    ? `${parentData.firstName} ${parentData.lastName || ""}`.trim()
+    : "Sarah Smith";
+
+  const displayEmail = parentData?.email || "sarah@email.com";
+  const initial = displayName.charAt(0).toUpperCase() || "S";
 
   const handleLogout = () => {
-    onClose(); // Close mobile menu first
+    onClose();
     showConfirm("Are you sure?", "You want to logout?", "Yes, logout!").then(
       (result) => {
         if (result.isConfirmed) {
@@ -58,133 +96,113 @@ const MobileMenu = ({ isOpen, onClose }) => {
     );
   };
 
-  useEffect(() => {
-    if (!isOpen) return; // Only run timer when menu is open
-    const timer = setInterval(() => {
-      setDateTime(new Date());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isOpen]);
-
   return (
     <div
-      className={`fixed inset-0 z-50 lg:hidden transition-all duration-300 ${isOpen ? "pointer-events-auto visible" : "pointer-events-none invisible"}`}
+      className={`fixed inset-0 z-50 lg:hidden transition-all duration-300 ${
+        isOpen ? "pointer-events-auto visible" : "pointer-events-none invisible"
+      }`}
     >
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 bg-black/50 transition-opacity duration-300 ease-in-out ${isOpen ? "opacity-100" : "opacity-0"}`}
+        className={`fixed inset-0 bg-black/60 transition-opacity duration-300 ${
+          isOpen ? "opacity-100" : "opacity-0"
+        }`}
         onClick={onClose}
       />
 
-      {/* Menu Container */}
+      {/* Menu Drawer */}
       <div
-        className={`relative w-[85%] max-w-[320px] h-full bg-[#0056B3] text-white flex flex-col p-4 sm:p-6 overflow-y-auto transition-transform duration-300 ease-in-out transform ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
-        style={{
-          backgroundImage: "url('/assets/sidebarBg.png')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+        className={`relative w-[85%] max-w-[320px] h-full bg-[#042C89] text-white flex flex-col justify-between p-5 overflow-y-auto transition-transform duration-300 transform ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
-        {/* Header: Title + Close Button */}
-        <div className="flex justify-end items-center mb-4 sm:mb-6">
-          <button onClick={onClose} className="text-white hover:text-gray-200">
-            <X size={24} />
-          </button>
+        <div>
+          {/* Header */}
+          <div className="flex justify-between items-center mb-6">
+            <img
+              src="/Samba-connect-images/samba-connect-logo.png"
+              alt="Samba Connect"
+              className="w-32 object-contain"
+            />
+            <button onClick={onClose} className="text-white/80 hover:text-white p-1">
+              <X size={22} />
+            </button>
+          </div>
+
+          {/* Profile Card */}
+          <div className="bg-[#0B256B] rounded-2xl p-2.5 px-3 flex items-center gap-3 mb-5 border border-white/10">
+            <div className="w-9 h-9 rounded-full bg-[#00A6E3] text-white font-bold flex items-center justify-center text-sm shrink-0">
+              {initial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-white truncate">{displayName}</p>
+              <p className="text-[11px] text-white/60 truncate">{displayEmail}</p>
+            </div>
+          </div>
+
+          {/* Links */}
+          <nav className="space-y-1">
+            {menu.map((item) => (
+              <NavLink
+                key={item.name}
+                to={item.path}
+                end={item.path === "/"}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                    isActive
+                      ? "bg-[#00D084] text-[#042C89] font-bold"
+                      : "text-white/80 hover:text-white hover:bg-white/10"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <img
+                      src={isActive ? item.activeIcon : item.icon}
+                      alt=""
+                      className={`w-4 h-4 object-contain shrink-0 ${
+                        !isActive && item.needsInvert ? "brightness-0 invert" : ""
+                      }`}
+                    />
+                    <span className="truncate flex-1">{item.name}</span>
+                    {item.badge && (
+                      <span
+                        className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                          isActive
+                            ? "bg-[#042C89] text-[#FFDE14]"
+                            : "bg-[#FFDE14] text-[#042C89]"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
         </div>
 
-        {/* Date Section */}
-        <div className="mb-5 sm:mb-6">
-          <p className="text-[16px] sm:text-[18px] font-semibold">
-            {dateTime.toLocaleDateString("en-US", { weekday: "long" })}
-          </p>
-          <p className="text-[13px] sm:text-[14px] font-medium text-white/90">
-            {dateTime.toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}{" "}
-            |{" "}
-            {dateTime.toLocaleTimeString("en-US", {
-              hour: "numeric",
-              minute: "numeric",
-              hour12: true,
-            })}
-          </p>
-        </div>
-
-        {/* User Profile */}
-        <div className="flex items-center gap-3 mb-6 sm:mb-8">
-          <img
-            src={profile?.accountInfo?.profile || "/assets/dummy-avatar.png"}
-            alt="User"
-            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-green-500 object-cover"
-          />
-          <span className="text-[15px] sm:text-[18px] font-bold truncate">
-            {parentData?.firstName && parentData?.lastName
-              ? `${parentData.firstName} ${parentData.lastName}`
-              : parentData?.email || "N/A"}
-          </span>
-        </div>
-
-        {/* Menu Links */}
-        <nav className="flex-1 space-y-1">
-          {menu.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.path}
-              end
-              onClick={onClose}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-[12px] text-[15px] sm:text-[17px] font-semibold transition
-                              ${isActive ? "bg-[#0DD180]" : "hover:bg-white/10"}`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <img
-                    src={isActive ? item.activeImg : item.icon}
-                    className="w-4.5 sm:w-5"
-                    alt=""
-                  />
-                  {item.name}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-
-        {/* Action Buttons */}
-        <div className="space-y-3 sm:space-y-4 mb-6 sm:mb-8 mt-3">
-          <button className="w-full bg-white text-[#002855] font-bold py-2.5 sm:py-3 rounded-full flex items-center justify-center gap-2 text-[14px] sm:text-[16px]">
-            <Bell size={18} />
-            Notifications
-          </button>
-          <button
-            onClick={() =>
-              window.open(
-                "https://synco-website.netlify.app/",
-                "_blank",
-                "noopener,noreferrer",
-              )
-            }
-            className="w-full bg-[#00A6E3] hover:bg-[#0095CC] text-white font-bold py-2.5 sm:py-3 rounded-full text-[14px] sm:text-[16px]"
+        {/* Footer */}
+        <div className="pt-4 border-t border-white/10 mt-6">
+          <a
+            href="https://synco-website.netlify.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block w-full text-center border border-white/50 hover:bg-white/10 text-white rounded-full py-2.5 text-xs font-semibold transition mb-3"
           >
-            Go back to the website
+            Back to the website
+          </a>
+
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 text-white/75 hover:text-white text-xs font-semibold px-2 py-1.5 transition cursor-pointer"
+          >
+            <LogOut size={15} />
+            <span>Log out</span>
           </button>
         </div>
-
-        {/* Logout */}
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-2 font-semibold text-white/90 hover:text-white mt-auto"
-        >
-          <img
-            src="/assets/logout-04.png"
-            alt=""
-            className="w-5 brightness-200"
-          />
-          Logout
-        </button>
       </div>
     </div>
   );
