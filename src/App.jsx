@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-import './App.css'
+import './App.css';
 import AccountInformation from "./pages/dashboard/AccountInformation";
 import Layout from "./layouts/Layout";
 import LoginPage from "./pages/auth/Login";
@@ -21,10 +21,12 @@ import Skills from "./components/profile/Skills";
 import SkillDetail from "./components/profile/SkillDetail";
 import SetPassword from "./components/auth/SetPassword";
 import Detail from "./components/profile/see-details/Detail";
-import BookFreeTrial from "./components/booking/BookFreeTrial";
-import AddToWaitingList from "./components/booking/AddToWaitingList";
+import FreeTrialPage from "./pages/booking/FreeTrial";
+import WaitingListPage from "./pages/booking/WaitingList";
 import OneToOneBookingForm from "./components/booking/OneToOneBooking";
-import BookMembership from "./components/booking/BookMembership";
+import MembershipPage from "./pages/booking/Membership";
+import FindAClassPage from "./pages/booking/FindAClass";
+import { ToastProvider } from "./components/common/Toaster";
 import { PhoneInputProvider } from "./context/PhoneInputContext";
 import { CommonProvider } from "./context/CommonContext";
 import HolidayWaitingList from "./components/booking/HolidayWaitingList";
@@ -44,43 +46,50 @@ function App() {
         <SkillProvider>
           <FeedbackProvider>
             <PhoneInputProvider>
-              <BrowserRouter>
-                <CommonProvider>
-                  <Routes>
+              <ToastProvider>
+                <BrowserRouter>
+                  <CommonProvider>
+                    <Routes>
 
-                    {/* ── Auth pages — NO sidebar/header ── */}
-                    <Route path="/auth/login"           element={<LoginPage />} />
-                    <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
-                    <Route path="/auth/reset-password"  element={<ResetPasswordPage />} />
-                    <Route path="/auth/set-password"    element={<SetPassword />} />
+                      {/* ── Auth pages — NO sidebar/header ── */}
+                      <Route path="/auth/login"           element={<LoginPage />} />
+                      <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+                      <Route path="/auth/reset-password"  element={<ResetPasswordPage />} />
+                      <Route path="/auth/set-password"    element={<SetPassword />} />
 
-                    {/* ── 404 — NO sidebar/header ── */}
-                    <Route path="*" element={<NotFound />} />
+                      {/* ── Booking Flows — WITH Parent Portal Header and Sidebar ── */}
+                      <Route element={<LayoutRoute><FreeTrialPage /></LayoutRoute>}   path="/book-free-trial" />
+                      <Route element={<LayoutRoute><FreeTrialPage /></LayoutRoute>}   path="/book-trial" />
+                      <Route element={<LayoutRoute><WaitingListPage /></LayoutRoute>} path="/waiting-list" />
+                      <Route element={<LayoutRoute><MembershipPage /></LayoutRoute>}  path="/book-membership" />
+                      <Route element={<LayoutRoute><MembershipPage /></LayoutRoute>}  path="/book-a-membership" />
 
-                    {/* ── Dashboard routes — WITH sidebar/header via Layout ── */}
-                    <Route element={<LayoutRoute><Surveys /></LayoutRoute>} path="/surveys" />
-                    <Route element={<LayoutRoute><SurveyDetail /></LayoutRoute>} path="/surveys/:id" />
-                    <Route element={<LayoutRoute><AccountInformation /></LayoutRoute>} path="/" />
-                    <Route element={<LayoutRoute><Booking /></LayoutRoute>} path="/booking" />
-                    <Route element={<LayoutRoute><OneToOneBookingForm /></LayoutRoute>} path="/one-to-one-booking" />
-                    <Route element={<LayoutRoute><BookFreeTrial /></LayoutRoute>} path="/book-free-trial" />
-                    <Route element={<LayoutRoute><AddToWaitingList /></LayoutRoute>} path="/waiting-list" />
-                    <Route element={<LayoutRoute><HolidayWaitingList /></LayoutRoute>} path="/holiday-waiting-list" />
-                    <Route element={<LayoutRoute><BookMembership /></LayoutRoute>} path="/book-membership" />
-                    <Route element={<LayoutRoute><MyBookings /></LayoutRoute>} path="/bookings" />
-                    <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/refer" />
-                    <Route element={<LayoutRoute><Detail /></LayoutRoute>} path="/account-information/see-details" />
-                    <Route element={<LayoutRoute><MyFamily /></LayoutRoute>} path="/my-family" />
-                    <Route element={<LayoutRoute><PlansAndPayments /></LayoutRoute>} path="/payments" />
-                    <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/rewards" />
-                    <Route element={<LayoutRoute><HolidayCamps /></LayoutRoute>} path="/holiday-camps" />
-                    <Route element={<LayoutRoute><SkillDetail /></LayoutRoute>} path="/skills/:id" />
-                    <Route element={<LayoutRoute><Skills /></LayoutRoute>} path="/skills" />
-                    <Route element={<LayoutRoute><Settings /></LayoutRoute>} path="/settings" />
+                      {/* ── 404 — NO sidebar/header ── */}
+                      <Route path="*" element={<NotFound />} />
 
-                  </Routes>
-                </CommonProvider>
-              </BrowserRouter>
+                      {/* ── Dashboard routes — WITH sidebar/header via Layout ── */}
+                      <Route element={<LayoutRoute><Surveys /></LayoutRoute>} path="/surveys" />
+                      <Route element={<LayoutRoute><SurveyDetail /></LayoutRoute>} path="/surveys/:id" />
+                      <Route element={<LayoutRoute><AccountInformation /></LayoutRoute>} path="/" />
+                      <Route element={<LayoutRoute><FindAClassPage /></LayoutRoute>} path="/booking" />
+                      <Route element={<LayoutRoute><FindAClassPage /></LayoutRoute>} path="/find-a-class" />
+                      <Route element={<LayoutRoute><OneToOneBookingForm /></LayoutRoute>} path="/one-to-one-booking" />
+                      <Route element={<LayoutRoute><HolidayWaitingList /></LayoutRoute>} path="/holiday-waiting-list" />
+                      <Route element={<LayoutRoute><MyBookings /></LayoutRoute>} path="/bookings" />
+                      <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/refer" />
+                      <Route element={<LayoutRoute><Detail /></LayoutRoute>} path="/account-information/see-details" />
+                      <Route element={<LayoutRoute><MyFamily /></LayoutRoute>} path="/my-family" />
+                      <Route element={<LayoutRoute><PlansAndPayments /></LayoutRoute>} path="/payments" />
+                      <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/rewards" />
+                      <Route element={<LayoutRoute><HolidayCamps /></LayoutRoute>} path="/holiday-camps" />
+                      <Route element={<LayoutRoute><SkillDetail /></LayoutRoute>} path="/skills/:id" />
+                      <Route element={<LayoutRoute><Skills /></LayoutRoute>} path="/skills" />
+                      <Route element={<LayoutRoute><Settings /></LayoutRoute>} path="/settings" />
+
+                    </Routes>
+                  </CommonProvider>
+                </BrowserRouter>
+              </ToastProvider>
             </PhoneInputProvider>
           </FeedbackProvider>
         </SkillProvider>

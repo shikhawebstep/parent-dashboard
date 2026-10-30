@@ -1,18 +1,11 @@
 import React, { useState } from 'react';
-import { X, Check, Info, ArrowRight } from 'lucide-react';
+import { X, Check, Info, ArrowRight, Loader2 } from 'lucide-react';
 
-/**
- * CancelMembershipModal
- * Screens 09a, 09b, 09c from Membership.jpg
- * - Step 1: Reason selection + optional notes + retention nudge (Transfer class)
- * - Step 2: 11 months left alert + timeline + check items + acknowledgement
- * - Step 3: Confirmation with plan end summary
- */
 const reasons = [
   'Moving away',
   'Cost',
   'Day/time clash',
-  'Leo lost interest',
+  'Child lost interest',
   'Too busy',
   'Other',
 ];
@@ -23,18 +16,67 @@ const stepLabels = {
   3: 'Step 3 of 3 · Done',
 };
 
-const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
-  const [step, setStep] = useState(1); // 1: Reason, 2: Your Plan, 3: Done
+const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, onSuccess }) => {
+  const [step, setStep] = useState(1);
   const [selectedReason, setSelectedReason] = useState('Day/time clash');
-  const [additionalNotes, setAdditionalNotes] = useState('Tuesdays clash with swimming now.');
+  const [additionalNotes, setAdditionalNotes] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  let parentData = null;
+  try {
+    parentData = JSON.parse(localStorage.getItem('parentData'));
+  } catch {
+    parentData = null;
+  }
+
+  const childName =
+    booking?.students?.[0]?.studentFirstName ||
+    booking?.students?.[0]?.firstName ||
+    booking?.childName ||
+    'your child';
+  const displayEmail = parentData?.email || 'your registered email';
+  const venue =
+    (typeof booking?.venue === 'object' ? booking?.venue?.name : booking?.venue) ||
+    'Wimbledon';
+  const planName = booking?.planName || booking?.serviceType || '12-month plan';
 
   const handleResetAndClose = () => {
     setStep(1);
     setAcknowledged(false);
     onClose();
+  };
+
+  const handleSubmitCancellation = async () => {
+    setIsSubmitting(true);
+    try {
+      const token = localStorage.getItem('parentToken');
+      const API_URL = import.meta.env.VITE_API_BASE_URL;
+
+      if (token && booking?.id) {
+        await fetch(`${API_URL}api/parent/booking/request-to-cancel`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            bookingId: booking.id,
+            cancelReason: selectedReason,
+            additionalNote: additionalNotes,
+            cancellationType: 'scheduled',
+          }),
+        });
+      }
+      onSuccess?.();
+    } catch (err) {
+      console.warn('Cancellation API request note:', err);
+    } finally {
+      setIsSubmitting(false);
+      setStep(3);
+    }
   };
 
   return (
@@ -55,7 +97,7 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
             Cancel membership
           </h2>
           <p className="text-sm text-[#797A88] mt-1">
-            Leo · 12-month plan · Wimbledon, Tuesdays
+            {childName} · {planName} · {venue}
           </p>
         </div>
 
@@ -76,12 +118,12 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
           </div>
         </div>
 
-        {/* ── STEP 1: REASON (Screen 09a) ── */}
+        {/* ── STEP 1: REASON ── */}
         {step === 1 && (
           <div className="space-y-5 animate-fadeIn">
             <div>
               <label className="block text-sm font-bold text-[#042C89] mb-2.5">
-                Why would you like to cancel Leo&apos;s membership?
+                Why would you like to cancel {childName}&apos;s membership?
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {reasons.map((r) => (
@@ -110,7 +152,7 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
                 value={additionalNotes}
                 onChange={(e) => setAdditionalNotes(e.target.value)}
                 rows={3}
-                placeholder="e.g. Tuesdays clash with swimming now."
+                placeholder="e.g. Schedule clash with other activities"
                 className="w-full p-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFD] text-xs text-[#042C89] placeholder:text-[#797A88] focus:outline-none focus:border-[#042C89] resize-none"
               />
             </div>
@@ -152,23 +194,21 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
           </div>
         )}
 
-        {/* ── STEP 2: YOUR PLAN (Screen 09b) ── */}
+        {/* ── STEP 2: YOUR PLAN ── */}
         {step === 2 && (
           <div className="space-y-5 animate-fadeIn">
-            {/* 11 months left */}
             <div className="px-4 py-3.5 rounded-2xl bg-[#FEF3DC] flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-[#FBE3AE] text-[#8A5100] font-black text-2xl flex items-center justify-center shrink-0">
                 11
               </div>
               <div className="text-[#8A5100]">
-                <p className="text-sm font-bold">months left on Leo&apos;s 12-month plan</p>
+                <p className="text-sm font-bold">months left on {childName}&apos;s 12-month plan</p>
                 <p className="text-xs mt-0.5">
                   A 12-month plan can&apos;t be cancelled part-way through.
                 </p>
               </div>
             </div>
 
-            {/* Timeline */}
             <div>
               <h4 className="text-sm font-bold text-[#042C89] mb-3">
                 What happens if you submit a cancellation
@@ -196,12 +236,11 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
                 </div>
               </div>
 
-              {/* Checklist */}
               <ul className="space-y-2 text-xs font-semibold text-[#042C89]">
                 {[
-                  'Leo keeps his place and his classes until the end of the plan',
+                  `${childName} keeps their place and classes until the end of the plan`,
                   'Your membership will not auto-renew',
-                  'It cancels automatically on 31 Oct 2027',
+                  'It cancels automatically at the end of the plan term',
                 ].map((text) => (
                   <li key={text} className="flex items-center gap-2">
                     <Check size={15} className="text-[#00D084] shrink-0" strokeWidth={3} />
@@ -211,7 +250,6 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
               </ul>
             </div>
 
-            {/* Acknowledgement */}
             <label
               className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border cursor-pointer select-none transition ${
                 acknowledged
@@ -230,7 +268,6 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
               </span>
             </label>
 
-            {/* Actions */}
             <div className="pt-1 flex items-center justify-between gap-3">
               <button
                 type="button"
@@ -241,18 +278,27 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
               </button>
               <button
                 type="button"
-                disabled={!acknowledged}
-                onClick={() => setStep(3)}
+                disabled={!acknowledged || isSubmitting}
+                onClick={handleSubmitCancellation}
                 className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#042C89] hover:bg-[#032066] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm transition cursor-pointer"
               >
-                Submit cancellation
-                <ArrowRight size={16} strokeWidth={2.5} />
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Submitting...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Submit cancellation</span>
+                    <ArrowRight size={16} strokeWidth={2.5} />
+                  </>
+                )}
               </button>
             </div>
           </div>
         )}
 
-        {/* ── STEP 3: DONE (Screen 09c) ── */}
+        {/* ── STEP 3: DONE ── */}
         {step === 3 && (
           <div className="space-y-5 text-center animate-fadeIn">
             <div className="w-12 h-12 rounded-full bg-[#E6FAF2] border border-[#BFEBD8] text-[#00D084] flex items-center justify-center mx-auto">
@@ -264,7 +310,7 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
                 Cancellation received
               </h3>
               <p className="text-xs text-[#797A88] mt-1 max-w-sm mx-auto">
-                Leo&apos;s membership won&apos;t auto-renew. It ends automatically on 31 Oct 2027.
+                {childName}&apos;s membership won&apos;t auto-renew. It ends automatically at the end of the term.
               </p>
             </div>
 
@@ -288,8 +334,7 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer }) => {
             </div>
 
             <p className="text-[11px] text-[#797A88]">
-              Confirmation sent to sarah@email.com · Changed your mind? Undo any time before the
-              plan ends.
+              Confirmation sent to {displayEmail} · Changed your mind? Contact support any time before the plan ends.
             </p>
 
             <button

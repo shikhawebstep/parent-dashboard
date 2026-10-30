@@ -1,10 +1,7 @@
 import React from 'react';
-import { Lock } from 'lucide-react';
-import { showSuccess } from "../../../utils/swalHelper";
+import { Lock, Sparkles, Clock } from 'lucide-react';
+import { showSuccess, ThemeSwal } from "../../../utils/swalHelper";
 
-// ─────────────────────────────────────────────────────────────
-// Image icon helper (PNG icons from /Samba-connect-images)
-// ─────────────────────────────────────────────────────────────
 const IMG = '/Samba-connect-images';
 
 const Icon = ({ name, size = 16, className = '' }) => (
@@ -18,7 +15,6 @@ const Icon = ({ name, size = 16, className = '' }) => (
     />
 );
 
-// No water-bottle PNG in the folder, so this is a small inline SVG (cyan outline)
 const BottleGlyph = ({ size = 28 }) => (
     <svg
         width={size}
@@ -50,7 +46,6 @@ const LoyaltyClubTab = () => {
         { title: 'Leave a Google or Trustpilot review', points: '100 pts' },
     ];
 
-    // `visual` decides what sits in the tile: bottle glyph, PNG icon, navy tile icon, or product photo
     const rewards = [
         { id: 1, title: 'Samba water bottle', points: 200, visual: { type: 'bottle' } },
         { id: 2, title: 'Samba winter hat', points: 300, visual: { type: 'icon', name: 'icon-sun-outline-navy' } },
@@ -59,14 +54,37 @@ const LoyaltyClubTab = () => {
         { id: 5, title: '50% off of a holiday camp', points: 1000, visual: { type: 'navy-icon', name: 'icon-sunburst-rays-yellow' } },
     ];
 
-    const handleRedeem = (reward) => {
-        showSuccess('Reward Redeemed!', `You have claimed ${reward.title} for ${reward.points} points. Our team will prepare it for your next session!`);
+    const handleComingSoon = () => {
+        ThemeSwal.fire({
+            title: "Coming Soon (Phase 2)",
+            text: "The Samba Points & Rewards redemption system is launching in Phase 2. Your points are currently being accumulated from your bookings and referrals!",
+            icon: "info",
+            confirmButtonText: "Got it",
+        });
     };
 
     const progress = Math.min(100, (currentPoints / targetPoints) * 100);
 
     return (
         <div className="space-y-6 animate-fadeIn">
+            {/* PHASE 2 COMING SOON NOTICE */}
+            <div className="bg-[#FFF9E6] border border-[#FFDE14] rounded-2xl px-5 py-4 flex items-center justify-between gap-4 text-[#7A5200]">
+                <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 rounded-full bg-[#FFDE14] text-[#042C89] flex items-center justify-center shrink-0">
+                        <Clock size={16} strokeWidth={2.5} />
+                    </span>
+                    <div>
+                        <p className="font-bold text-sm text-[#042C89]">Phase 2 · Rewards System Coming Soon</p>
+                        <p className="text-xs text-[#7A5200] mt-0.5">
+                            We are tracking your family points automatically. Direct redemption will be activated in Phase 2.
+                        </p>
+                    </div>
+                </div>
+                <span className="hidden sm:inline-flex bg-[#FFDE14] text-[#042C89] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    Phase 2
+                </span>
+            </div>
+
             {/* HERO BANNER: 350 Points */}
             <div className="relative overflow-hidden rounded-3xl bg-[#0DD180] px-6 sm:px-9 py-7 text-[#042C89] shadow-xs">
                 {/* Cyan curved shape on the right */}
@@ -81,7 +99,7 @@ const LoyaltyClubTab = () => {
                 <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
                     {/* Left: Yellow Points Circle + Progress */}
                     <div className="flex items-center gap-6 w-full md:w-auto">
-                        <div className="w-[172px] h-[172px] rounded-full bg-[#FFDE14] p-4 shrink-0">
+                        <div className="w-[172px] h-[172px] rounded-full bg-[#FFDE14] p-4 shrink-0 shadow-xs">
                             <div className="w-full h-full rounded-full bg-[#FFE45C] flex flex-col items-center justify-center font-gasoek text-[#042C89]">
                                 <span className="text-[44px] leading-none">{currentPoints}</span>
                                 <span className="text-[13px] font-poppins font-bold mt-1">points</span>
@@ -155,14 +173,16 @@ const LoyaltyClubTab = () => {
 
             {/* SPEND YOUR POINTS CATALOGUE */}
             <div className="bg-white rounded-3xl px-6 sm:px-8 py-6 sm:py-7 border border-[#D5DBF0] shadow-xs">
-                <h3 className="text-[18px] font-bold text-[#042C89] mb-5">
-                    Spend your points
-                </h3>
+                <div className="flex items-center justify-between mb-5">
+                    <h3 className="text-[18px] font-bold text-[#042C89]">
+                        Spend your points
+                    </h3>
+                    <span className="text-xs font-semibold text-[#797A88]">
+                        Redemption unlocks in Phase 2
+                    </span>
+                </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                     {rewards.map((reward) => {
-                        const available = currentPoints >= reward.points;
-                        const needed = reward.points - currentPoints;
-
                         return (
                             <div key={reward.id} className="flex flex-col items-center text-center">
                                 {/* Image tile */}
@@ -195,24 +215,14 @@ const LoyaltyClubTab = () => {
                                     {reward.points} points
                                 </span>
 
-                                {available ? (
-                                    <button
-                                        onClick={() => handleRedeem(reward)}
-                                        type="button"
-                                        className="w-full max-w-[150px] min-h-[44px] py-2.5 px-3 rounded-full bg-[#00D084] hover:bg-[#00b572] text-[#042C89] text-[14px] font-bold transition-colors cursor-pointer shadow-xs"
-                                    >
-                                        Redeem
-                                    </button>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        disabled
-                                        className="w-full max-w-[150px] min-h-[44px] py-2 px-3 rounded-full border border-[#D5DBF0] bg-white text-[#797A88] text-[12px] font-bold flex items-center justify-center gap-1.5 cursor-not-allowed"
-                                    >
-                                        <Lock size={11} className='stroke-[3]'/>
-                                        <span>{needed} more points</span>
-                                    </button>
-                                )}
+                                <button
+                                    onClick={handleComingSoon}
+                                    type="button"
+                                    className="w-full max-w-[150px] min-h-[44px] py-2 px-3 rounded-full border border-[#D5DBF0] bg-gray-50 hover:bg-gray-100 text-[#797A88] text-[12px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                                >
+                                    <Clock size={12} className="stroke-[2.5]" />
+                                    <span>Coming Soon</span>
+                                </button>
                             </div>
                         );
                     })}

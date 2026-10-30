@@ -294,7 +294,7 @@ const Login = () => {
             <img
               src="/Samba-connect-images/icon-arrow-right-white.png"
               alt=""
-              className="w-5 h-5 object-contain"
+              className="w-[15px] object-contain"
             />
           )}
         </button>
@@ -302,9 +302,9 @@ const Login = () => {
 
       {/* or divider */}
       <div className="flex items-center gap-4 my-5">
-        <span className="flex-1 h-px bg-[#E3E7F3]" />
+        <span className="flex-1 h-px bg-[#E4E9F4]" />
         <span className="text-[15px] text-[#797A88] font-bold">or</span>
-        <span className="flex-1 h-px bg-[#E3E7F3]" />
+        <span className="flex-1 h-px bg-[#E4E9F4]" />
       </div>
 
       {/* Text me a login code */}
@@ -323,17 +323,17 @@ const Login = () => {
         <img
           src="/Samba-connect-images/icon-phone-navy.png"
           alt=""
-          className="w-5 h-5 object-contain"
+          className="w-[15px] object-contain"
         />
         <span>Text me a login code</span>
       </button>
 
       {/* New to Samba */}
-      <div className="mt-8 text-center text-[16px] text-[#797A88]">
+      <div className="mt-10 text-center text-[16px] text-[#797A88]">
         <div>New to Samba?</div>
         <Link
           to="/book-free-trial"
-          className="text-[#00A6E3] font-bold hover:underline block mt-2 text-[16px]"
+          className="text-[#00A6E3] font-bold hover:underline block mt-1 text-[16px]"
         >
           Book a FREE trial
         </Link>

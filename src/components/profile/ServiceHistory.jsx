@@ -6,11 +6,13 @@ import BookingCard from "./BookingCard";
 import Calendar from "./Calender";
 import EmptyState from "./EmptyState";
 import { useProfile } from "../../context/ProfileContext";
+import BookSomethingNewModal from "../booking/BookSomethingNewModal";
 
 export default function ServiceHistory({ activeServiceType }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [isBookModalOpen, setIsBookModalOpen] = useState(false);
   const ref = useRef(null);
   const { profile, loading } = useProfile();
 
@@ -150,6 +152,10 @@ export default function ServiceHistory({ activeServiceType }) {
         )}
       </div>
 
+      <BookSomethingNewModal
+        isOpen={isBookModalOpen}
+        onClose={() => setIsBookModalOpen(false)}
+      />
     </>
   );
 }

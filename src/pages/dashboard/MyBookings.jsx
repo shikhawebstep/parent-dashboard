@@ -8,6 +8,7 @@ import ChangePlanModal from '../../components/modals/ChangePlanModal';
 import TransferClassModal from '../../components/modals/TransferClassModal';
 import FreezeMembershipModal from '../../components/modals/FreezeMembershipModal';
 import CantMakeItModal from '../../components/modals/CantMakeItModal';
+import BookSomethingNewModal from '../../components/booking/BookSomethingNewModal';
 import { showError, showWarning, showConfirm, showSuccess } from '../../../utils/swalHelper';
 
 const ClockIcon = () => (
@@ -37,6 +38,7 @@ const MyBookings = () => {
     const [transferModal, setTransferModal] = useState({ open: false, booking: null });
     const [freezeModal, setFreezeModal] = useState({ open: false, booking: null });
     const [cantMakeItModal, setCantMakeItModal] = useState({ open: false, booking: null });
+    const [isBookModalOpen, setIsBookModalOpen] = useState(false);
 
     const [bookings, setBookings] = useState({
         upcoming: [],
@@ -360,7 +362,11 @@ const MyBookings = () => {
                     <div className="font-gasoek gasoek text-[35px] sm:text-[42px] text-[#00D084] leading-tight">
                         <span className="relative inline-block">
                             <span className="relative z-10 gasoek">bookings.</span>
-                            <span className="absolute left-0 right-0 bottom-1 h-1 bg-[#FFDE14] rounded-full -rotate-1" />
+                            <img
+                                src="/Samba-connect-images/swoosh-underline-yellow.png"
+                                className="absolute left-0 right-0 -bottom-1.5 sm:-bottom-2 w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
+                                alt=""
+                            />
                         </span>
                     </div>
                 </div>
@@ -575,6 +581,11 @@ const MyBookings = () => {
                 onClose={() => setFreezeModal({ open: false, booking: null })}
                 booking={freezeModal.booking}
                 onSuccess={fetchBooking}
+            />
+
+            <BookSomethingNewModal
+                isOpen={isBookModalOpen}
+                onClose={() => setIsBookModalOpen(false)}
             />
         </div>
     );

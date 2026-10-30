@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ArrowLeft, ChevronRight, Mail, Star, Sun, Gift, User, ArrowLeftRight, Snowflake, XCircle, Flag } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { showSuccess } from '../../../utils/swalHelper';
 import CancelMembershipModal from '../../components/membership/CancelMembershipModal';
 import FreezeMembershipModal from '../../components/membership/FreezeMembershipModal';
 import TransferClassModal from '../../components/membership/TransferClassModal';
+import { useProfile } from '../../context/ProfileContext';
 
 const OUTLINE_BTN =
   'h-[42px] px-5 rounded-full border-[1.5px] border-[#042C89] bg-white text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap';
@@ -66,7 +67,11 @@ const PageHeading = ({ line1, line2 }) => (
     <div className="font-gasoek gasoek text-[35px] sm:text-[42px] text-[#00D084] leading-tight">
       <span className="relative inline-block">
         <span className="relative z-10 gasoek">{line2}</span>
-        <span className="absolute left-0 right-0 bottom-1 h-1 bg-[#FFDE14] rounded-full -rotate-1" />
+        <img
+          src="/Samba-connect-images/swoosh-underline-yellow.png"
+          className="absolute left-0 right-0 -bottom-1.5 sm:-bottom-2 w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
+          alt=""
+        />
       </span>
     </div>
   </div>
@@ -90,17 +95,47 @@ const PAYMENTS = [
 const PlansAndPayments = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { profile, fetchProfileData } = useProfile();
   const [activeTab, setActiveTab] = useState('Plans & bookings');
   const [selectedPlanDetail, setSelectedPlanDetail] = useState(searchParams.get('plan') || null);
   const [activeModal, setActiveModal] = useState(null); // 'transfer' | 'freeze' | 'cancel' | null
+
+  useEffect(() => {
+    fetchProfileData?.();
+  }, [fetchProfileData]);
+
+  const primaryChildName =
+    profile?.students?.[0]?.studentFirstName ||
+    profile?.adminMeta?.students?.[0]?.studentFirstName ||
+    'Leo';
+
+  const allBookings = useMemo(() => {
+    if (Array.isArray(profile?.bookings)) return profile.bookings;
+    if (profile?.groupedBookings && typeof profile.groupedBookings === "object") {
+      return Object.values(profile.groupedBookings).filter(Array.isArray).flat();
+    }
+    return profile?.combinedBookings || [];
+  }, [profile]);
+
+  const activeMembershipBooking = useMemo(() => {
+    return (
+      allBookings.find(
+        (b) =>
+          /membership/i.test(b?.serviceType || b?.planType || '') &&
+          b?.status !== 'cancelled'
+      ) ||
+      allBookings[0] ||
+      null
+    );
+  }, [allBookings]);
 
   useEffect(() => {
     const plan = searchParams.get('plan');
     if (plan) setSelectedPlanDetail(plan);
   }, [searchParams]);
 
-  // If viewing details for Leo's membership
-  if (selectedPlanDetail === 'leo') {
+  // If viewing details for membership
+  if (selectedPlanDetail === 'leo' || selectedPlanDetail === 'membership') {
     return (
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
         {/* Back link */}
@@ -113,7 +148,7 @@ const PlansAndPayments = () => {
         </button>
 
         {/* Heading */}
-        <PageHeading line1="Leo's" line2="membership." />
+        <PageHeading line1={`${primaryChildName}'s`} line2="membership." />
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
           {/* LEFT: ATTENDANCE & PAYMENTS */}
@@ -367,14 +402,17 @@ const PlansAndPayments = () => {
           isOpen={activeModal === 'cancel'}
           onClose={() => setActiveModal(null)}
           onSwitchToTransfer={() => setActiveModal('transfer')}
+          booking={activeMembershipBooking || { students: [{ studentFirstName: primaryChildName }] }}
         />
         <FreezeMembershipModal
           isOpen={activeModal === 'freeze'}
           onClose={() => setActiveModal(null)}
+          booking={activeMembershipBooking || { students: [{ studentFirstName: primaryChildName }] }}
         />
         <TransferClassModal
           isOpen={activeModal === 'transfer'}
           onClose={() => setActiveModal(null)}
+          booking={activeMembershipBooking || { students: [{ studentFirstName: primaryChildName }] }}
         />
       </div>
     );

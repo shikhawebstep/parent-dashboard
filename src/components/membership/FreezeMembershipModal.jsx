@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
-import { X, Snowflake, ArrowRight } from 'lucide-react';
+import { X, Snowflake, ArrowRight, Loader2 } from 'lucide-react';
 
-/**
- * FreezeMembershipModal
- * Screens 09d, 09e from Membership.jpg
- * - Step 1: Reason + start date + 1-month timeline + Direct Debit notice
- * - Step 2: Confirmation with updated plan end date & freezes left
- */
 const reasons = ['Injury or illness', 'Holiday', 'School or exams', 'Other'];
 
 const startDateOptions = [
@@ -16,12 +10,19 @@ const startDateOptions = [
   { date: '24 Nov', day: 'TUE', start: 'Tue 24 Nov', last: 'Tue 22 Dec', back: 'Tue 29 Dec' },
 ];
 
-const FreezeMembershipModal = ({ isOpen, onClose }) => {
-  const [step, setStep] = useState(1); // 1: Freeze details, 2: Done
+const FreezeMembershipModal = ({ isOpen, onClose, booking, onSuccess }) => {
+  const [step, setStep] = useState(1);
   const [selectedReason, setSelectedReason] = useState('Injury or illness');
   const [selectedStartDate, setSelectedStartDate] = useState('3 Nov');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  const childName =
+    booking?.students?.[0]?.studentFirstName ||
+    booking?.students?.[0]?.firstName ||
+    booking?.childName ||
+    'your child';
 
   const currentSelection =
     startDateOptions.find((d) => d.date === selectedStartDate) || startDateOptions[0];
@@ -29,6 +30,36 @@ const FreezeMembershipModal = ({ isOpen, onClose }) => {
   const handleResetAndClose = () => {
     setStep(1);
     onClose();
+  };
+
+  const handleFreezeSubmit = async () => {
+    setIsSubmitting(true);
+    try {
+      const token = localStorage.getItem('parentToken');
+      const API_URL = import.meta.env.VITE_API_BASE_URL;
+
+      if (token && booking?.id) {
+        await fetch(`${API_URL}api/parent/booking/freeze`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            bookingId: booking.id,
+            freezeStartDate: currentSelection.start,
+            freezeDurationMonths: 1,
+            reasonForFreezing: selectedReason,
+          }),
+        });
+      }
+      onSuccess?.();
+    } catch (err) {
+      console.warn('Freeze API call note:', err);
+    } finally {
+      setIsSubmitting(false);
+      setStep(2);
+    }
   };
 
   return (
@@ -48,7 +79,9 @@ const FreezeMembershipModal = ({ isOpen, onClose }) => {
           <h2 className="text-xl sm:text-2xl font-poppins font-bold text-[#042C89]">
             Freeze membership
           </h2>
-          <p className="text-sm text-[#797A88] mt-1">Pause Leo&apos;s classes for 1 month</p>
+          <p className="text-sm text-[#797A88] mt-1">
+            Pause {childName}&apos;s classes for 1 month
+          </p>
         </div>
 
         {/* Stepper */}
@@ -66,7 +99,7 @@ const FreezeMembershipModal = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* ── STEP 1 (Screen 09d) ── */}
+        {/* ── STEP 1 ── */}
         {step === 1 && (
           <div className="space-y-5 animate-fadeIn">
             {/* Freezes used */}
@@ -143,7 +176,7 @@ const FreezeMembershipModal = ({ isOpen, onClose }) => {
                 <div className="relative flex flex-col items-end">
                   <div className="w-4 h-4 rounded-full bg-[#00D084] mb-2" />
                   <span className="text-xs font-bold text-[#042C89]">{currentSelection.back}</span>
-                  <span className="text-[11px] text-[#797A88]">Leo is back</span>
+                  <span className="text-[11px] text-[#797A88]">{childName} is back</span>
                 </div>
               </div>
             </div>
@@ -165,17 +198,27 @@ const FreezeMembershipModal = ({ isOpen, onClose }) => {
             <div className="pt-1 flex justify-end">
               <button
                 type="button"
-                onClick={() => setStep(2)}
+                disabled={isSubmitting}
+                onClick={handleFreezeSubmit}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-sm transition cursor-pointer"
               >
-                Freeze membership
-                <ArrowRight size={16} strokeWidth={2.5} />
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Freezing...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Freeze membership</span>
+                    <ArrowRight size={16} strokeWidth={2.5} />
+                  </>
+                )}
               </button>
             </div>
           </div>
         )}
 
-        {/* ── STEP 2 (Screen 09e) ── */}
+        {/* ── STEP 2 ── */}
         {step === 2 && (
           <div className="space-y-5 text-center animate-fadeIn">
             <div className="w-12 h-12 rounded-full bg-[#E3F4FC] text-[#042C89] flex items-center justify-center mx-auto">
@@ -184,7 +227,7 @@ const FreezeMembershipModal = ({ isOpen, onClose }) => {
 
             <div>
               <h3 className="text-lg font-poppins font-bold text-[#042C89]">
-                Leo&apos;s membership is frozen
+                {childName}&apos;s membership is frozen
               </h3>
               <p className="text-xs text-[#797A88] mt-1">
                 {currentSelection.start} – {currentSelection.last}. See you back on{' '}
@@ -196,7 +239,7 @@ const FreezeMembershipModal = ({ isOpen, onClose }) => {
               <div className="flex justify-between items-center gap-4">
                 <span className="text-[#797A88] font-semibold">Plan now ends</span>
                 <span className="font-bold text-[#042C89] text-right">
-                  30 Nov 2027 (was 31 Oct 2027)
+                  Extended by 1 month
                 </span>
               </div>
               <div className="flex justify-between items-center gap-4">

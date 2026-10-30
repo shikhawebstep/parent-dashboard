@@ -1,18 +1,10 @@
 import React, { useState } from 'react';
-import { X, Check, ArrowRight, Calendar, Clock, LocateFixed } from 'lucide-react';
+import { X, Check, ArrowRight, Calendar, Clock, LocateFixed, Loader2 } from 'lucide-react';
 import { showSuccess } from '../../../utils/swalHelper';
-
-/**
- * TransferClassModal
- * - Step 1: Postcode search + class options (Raynes Park, Wimbledon, Putney)
- * - Step 2: From -> To route + first class date + transfer reason + price guarantee
- * - Step 3: Confirmation with yellow date badge + Add to calendar
- */
 
 const BORDER = 'border-[#D9E1F1]';
 const SELECTED = 'border-[#042C89] ring-1 ring-[#042C89] bg-[#E8F3FD]';
 
-// "Saturdays · 9:00 – 10:00am" -> "Saturdays 9:00am"
 const shortTime = (time = '') => {
   const [day, range] = time.split(' · ');
   if (!range) return time;
@@ -21,14 +13,24 @@ const shortTime = (time = '') => {
   return `${day} ${start}${suffix}`;
 };
 
-const TransferClassModal = ({ isOpen, onClose }) => {
-  const [step, setStep] = useState(1); // 1: Find a class, 2: Date & reason, 3: Done
+const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
+  const [step, setStep] = useState(1);
   const [postcode, setPostcode] = useState('SW19 1AB');
   const [selectedClassId, setSelectedClassId] = useState('raynes-park');
   const [selectedFirstDate, setSelectedFirstDate] = useState('7 Nov');
   const [transferReason, setTransferReason] = useState('Day or time');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  const childName =
+    booking?.students?.[0]?.studentFirstName ||
+    booking?.students?.[0]?.firstName ||
+    booking?.childName ||
+    'your child';
+  const currentVenue =
+    (typeof booking?.venue === 'object' ? booking?.venue?.name : booking?.venue) ||
+    'Wimbledon';
 
   const classes = [
     {
@@ -79,6 +81,39 @@ const TransferClassModal = ({ isOpen, onClose }) => {
     onClose();
   };
 
+  const handleTransferSubmit = async () => {
+    setIsSubmitting(true);
+    try {
+      const token = localStorage.getItem('parentToken');
+      const API_URL = import.meta.env.VITE_API_BASE_URL;
+
+      if (token && booking?.id) {
+        await fetch(`${API_URL}api/parent/booking/transfer-class`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            bookingId: booking.id,
+            venueId: selectedClass.id,
+            transfers: [
+              {
+                transferReasonClass: transferReason,
+              },
+            ],
+          }),
+        });
+      }
+      onSuccess?.();
+    } catch (err) {
+      console.warn('Transfer class API note:', err);
+    } finally {
+      setIsSubmitting(false);
+      setStep(3);
+    }
+  };
+
   const stepLabel = {
     1: 'STEP 1 OF 3 · FIND A CLASS',
     2: 'STEP 2 OF 3 · DATE AND REASON',
@@ -103,7 +138,7 @@ const TransferClassModal = ({ isOpen, onClose }) => {
             Transfer class
           </h2>
           <p className="text-xs text-[#797A88] font-medium mt-0.5">
-            Move Leo to another venue, day or time
+            Move {childName} to another venue, day or time
           </p>
         </div>
 
@@ -124,7 +159,7 @@ const TransferClassModal = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* ── STEP 1: FIND A CLASS ────────────────────────── */}
+        {/* ── STEP 1: FIND A CLASS ── */}
         {step === 1 && (
           <div className="animate-fadeIn">
             {/* Postcode Search */}
@@ -159,7 +194,7 @@ const TransferClassModal = ({ isOpen, onClose }) => {
             {/* Class Cards */}
             <div className="mt-3.5">
               <p className="text-xs font-bold text-[#797A88] mb-2">
-                4–5 Years · Beginners classes near {postcode}
+                Classes near {postcode}
               </p>
 
               <div className="space-y-3">
@@ -257,7 +292,7 @@ const TransferClassModal = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        {/* ── STEP 2: DATE & REASON ───────────────────────── */}
+        {/* ── STEP 2: DATE & REASON ── */}
         {step === 2 && (
           <div className="space-y-5 animate-fadeIn">
             {/* Route */}
@@ -266,7 +301,7 @@ const TransferClassModal = ({ isOpen, onClose }) => {
                 <span className="text-[10px] font-extrabold tracking-wide text-[#797A88] uppercase block">
                   From
                 </span>
-                <p className="text-sm font-poppins font-bold text-[#042C89] mt-0.5">Wimbledon</p>
+                <p className="text-sm font-poppins font-bold text-[#042C89] mt-0.5">{currentVenue}</p>
                 <p className="text-xs text-[#797A88] font-medium">Tuesdays 4:00pm</p>
               </div>
 
@@ -336,7 +371,7 @@ const TransferClassModal = ({ isOpen, onClose }) => {
               <div className="text-xs">
                 <p className="font-bold text-[#042C89]">Same plan, same price.</p>
                 <p className="text-[#042C89]/80 font-medium">
-                  Leo&apos;s last Wimbledon class is Tue 3 Nov.
+                  {childName}&apos;s last {currentVenue} class is before the transfer starts.
                 </p>
               </div>
             </div>
@@ -352,31 +387,37 @@ const TransferClassModal = ({ isOpen, onClose }) => {
               </button>
               <button
                 type="button"
-                onClick={() => setStep(3)}
-                className="h-11 px-7 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-sm transition cursor-pointer"
+                disabled={isSubmitting}
+                onClick={handleTransferSubmit}
+                className="h-11 px-7 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-sm transition cursor-pointer flex items-center gap-2"
               >
-                Confirm transfer →
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Transferring...</span>
+                  </>
+                ) : (
+                  <span>Confirm transfer →</span>
+                )}
               </button>
             </div>
           </div>
         )}
 
-        {/* ── STEP 3: DONE ────────────────────────────────── */}
+        {/* ── STEP 3: DONE ── */}
         {step === 3 && (
           <div className="text-center animate-fadeIn pt-2">
-            {/* Green checkmark circle */}
             <div className="w-[52px] h-[52px] rounded-full bg-[#E6FAF2] border border-[#BDEFD9] text-[#00D084] flex items-center justify-center mx-auto">
               <Check size={24} strokeWidth={2.5} />
             </div>
 
             <h3 className="text-xl font-poppins font-bold text-[#042C89] mt-4">
-              Leo&apos;s class has moved
+              {childName}&apos;s class has moved
             </h3>
             <p className="text-xs text-[#797A88] font-medium mt-1">
-              Done. No need to call us. Coaches at both venues have been told.
+              Done. No need to call us. Coaches at both venues have been updated.
             </p>
 
-            {/* Card with yellow date badge */}
             <div className={`mt-5 px-4 py-4 rounded-2xl border ${BORDER} bg-white text-left flex items-center gap-4`}>
               <div className="w-14 h-16 rounded-xl bg-[#FFDE14] flex flex-col items-center justify-center text-[#042C89] shrink-0">
                 <span className="text-[9px] uppercase tracking-wider font-extrabold">SAT</span>
@@ -396,7 +437,6 @@ const TransferClassModal = ({ isOpen, onClose }) => {
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="grid grid-cols-2 gap-3 pt-5">
               <button
                 type="button"

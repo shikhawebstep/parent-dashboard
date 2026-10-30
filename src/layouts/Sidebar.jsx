@@ -102,27 +102,27 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="hidden lg:flex 2xl:w-[17%] xl:w-[18%] lg:w-[22%] min-h-screen bg-[#042C89] text-white flex-col justify-between py-6 px-4 select-none shrink-0 border-r border-[#042C89]">
+    <aside className="hidden lg:flex 2xl:w-[280px] xl:w-[280px] lg:w-[22%] min-h-screen bg-[#042C89] text-white flex-col justify-between py-6 px-4 select-none shrink-0 border-r border-[#042C89]">
       <div>
         {/* LOGO */}
         <div className="px-2 pt-1 pb-6">
           <img
             src="/Samba-connect-images/samba-connect-logo.png"
             alt="Samba Connect"
-            className="w-36 object-contain"
+            className="w-[188px] object-contain"
           />
         </div>
 
         {/* USER PROFILE CHIP */}
-        <div className="bg-[#0B256B] rounded-2xl p-2.5 px-3 flex items-center gap-3 mb-6 border border-white/10">
+        <div className="bg-[#FFFFFF]/10  rounded-2xl p-2.5 px-3 flex items-center gap-3 mb-6 min-h-[76px]">
           <div className="w-10 h-10 rounded-full bg-[#00A6E3] text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-sm">
             {initial}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs sm:text-[13px] font-bold text-white truncate leading-tight">
+            <p className="text-xs sm:text-[16px] font-bold text-white truncate leading-tight">
               {displayName}
             </p>
-            <p className="text-[11px] text-white/60 truncate leading-tight mt-0.5">
+            <p className="text-[12px] text-[#C9D3F0] truncate leading-tight mt-0.5">
               {displayEmail}
             </p>
           </div>
@@ -137,7 +137,7 @@ const Sidebar = () => {
               end={item.path === "/"}
               data-tour={item.tourId}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs xl:text-sm font-bold transition-all duration-150 cursor-pointer ${
+                `flex items-center gap-3 px-3.5 py-2.5 min-h-[52px] rounded-2xl text-xs xl:text-[15px] font-bold transition-all duration-150 cursor-pointer ${
                   isActive
                     ? "bg-[#00D084] text-[#042C89] shadow-xs"
                     : "text-white hover:bg-white/10"
@@ -149,7 +149,7 @@ const Sidebar = () => {
                   <img
                     src={isActive ? item.activeIcon : item.icon}
                     alt=""
-                    className={`w-4 h-4 object-contain shrink-0 ${
+                    className={`w-4 h-4 object-contain ${
                       !isActive && item.needsInvert ? "brightness-0 invert" : ""
                     }`}
                   />

@@ -11,7 +11,11 @@ const FamilyHeader = ({ activeTab }) => (
       <div className="font-gasoek gasoek text-[35px] sm:text-[42px] text-[#00D084] leading-tight">
         <span className="relative inline-block">
           <span className="relative z-10 gasoek">family.</span>
-          <span className="absolute left-0 right-0 bottom-1 h-1 bg-[#FFDE14] rounded-full -rotate-1" />
+          <img
+            src="/Samba-connect-images/swoosh-underline-yellow.png"
+            className="absolute left-0 right-0 -bottom-1.5 sm:-bottom-2 w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
+            alt=""
+          />
         </span>
       </div>
     </div>
