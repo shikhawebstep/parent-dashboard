@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Check } from 'lucide-react';
 import { Link, useNavigate } from "react-router-dom";
 import { showError, ThemeSwal } from "../../../utils/swalHelper";
 import {
@@ -188,22 +188,22 @@ const Login = () => {
         <img
           src="/Samba-connect-images/samba-connect-logo-navy.png"
           alt="Samba Connect"
-          className="w-44 mb-6 mx-auto object-contain"
+          className="w-[207px] mb-14 mx-auto object-contain"
         />
-        <h2 className="text-3xl sm:text-4xl font-poppins font-bold text-[#042C89] leading-tight">
-          Welcome
-        </h2>
-        <div className="highlight-line text-3xl sm:text-4xl font-recline text-[#00D084] tracking-tight relative inline-block select-none mt-1">
+        <h2 className="text-3xl sm:text-[40px] font-recline font-bold text-[#042C89] leading-[1]">
+          Welcome<br/>
+        <span className="highlight-line font-normal text-[45px] sm:text-[50px] font-gasoek text-[#00D084]  relative inline-block select-none">
           back!
-        </div>
-        <p className="text-[#797A88] text-sm mt-2 font-normal">
+        </span>
+        </h2>
+        <p className="text-[#797A88] text-[16px] mt-4 font-medium">
           Log in to manage your bookings.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="w-full">
         <div className="mb-4">
-          <label className="text-xs font-bold text-[#042C89] mb-1.5 block">
+          <label className="text-[14px] font-bold text-[#042C89] mb-1.5 block">
             Email
           </label>
           <input
@@ -213,8 +213,8 @@ const Login = () => {
             value={formData.email}
             onChange={handleChange}
             className={`w-full px-4 py-3 border ${
-              errors.email ? "border-red-500" : "border-[#E2E8F0]"
-            } rounded-xl text-sm placeholder:text-[#797A88] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#042C89]/20 focus:border-[#042C89] transition`}
+              errors.email ? "border-red-500" : "border-[#C9D3F0]"
+            } rounded-xl text-[16px] placeholder:text-[#797A88] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#042C89]/20 focus:border-[#042C89] transition`}
           />
           {errors.email && (
             <p className="text-red-500 text-xs mt-1">{errors.email}</p>
@@ -222,7 +222,7 @@ const Login = () => {
         </div>
 
         <div className="mb-3">
-          <label className="text-xs font-bold text-[#042C89] mb-1.5 block">
+          <label className="text-[14px] font-bold text-[#042C89] mb-1.5 block">
             Password
           </label>
           <div className="relative">
@@ -233,8 +233,8 @@ const Login = () => {
               value={formData.password}
               onChange={handleChange}
               className={`w-full px-4 py-3 border ${
-                errors.password ? "border-red-500" : "border-[#E2E8F0]"
-              } rounded-xl text-sm placeholder:text-[#797A88] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#042C89]/20 focus:border-[#042C89] transition pr-11`}
+                errors.password ? "border-red-500" : "border-[#C9D3F0]"
+              } rounded-xl text-[16px] placeholder:text-[#797A88] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#042C89]/20 focus:border-[#042C89] transition pr-11`}
             />
             <button
               type="button"
@@ -249,29 +249,42 @@ const Login = () => {
           )}
         </div>
 
-        <div className="flex items-center justify-between text-xs sm:text-sm mt-2 mb-6">
-          <label className="flex items-center gap-2 cursor-pointer select-none text-[#1E293B] font-medium">
+        {/* Keep me logged in + Forgot password */}
+        <div className="flex items-center justify-between gap-3 mt-4 mb-6">
+          <label className="flex items-center gap-3 cursor-pointer select-none text-[#34353B] font-bold text-[14px] sm:text-[16px]">
             <input
               type="checkbox"
               name="remember"
               checked={formData.remember}
               onChange={handleChange}
-              className="w-4 h-4 rounded border-gray-300 text-[#042C89] focus:ring-[#042C89] accent-[#042C89] cursor-pointer"
+              className="sr-only peer"
             />
+            <span
+              className={`w-6 h-6 rounded-lg shrink-0 flex items-center justify-center border-2 transition peer-focus-visible:ring-2 peer-focus-visible:ring-[#042C89]/30 ${
+                formData.remember
+                  ? "bg-[#042C89] border-[#042C89]"
+                  : "bg-white border-[#C9D3F0]"
+              }`}
+            >
+              {formData.remember && (
+                <Check size={14} strokeWidth={3.5} className="text-white" />
+              )}
+            </span>
             Keep me logged in
           </label>
           <Link
             to="/auth/forgot-password"
-            className="text-[#00A6E3] hover:underline font-semibold"
+            className="text-[#00A6E3] hover:underline font-bold text-[14px] sm:text-[16px] whitespace-nowrap"
           >
             Forgot password?
           </Link>
         </div>
 
+        {/* Log in button */}
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3.5 px-6 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+          className="w-full py-3.5 px-6 min-h-[64px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[18px] sm:text-[20px] flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
         >
           {loading && (
             <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
@@ -281,16 +294,20 @@ const Login = () => {
             <img
               src="/Samba-connect-images/icon-arrow-right-white.png"
               alt=""
-              className="w-4 h-4 ml-0.5 object-contain"
+              className="w-5 h-5 object-contain"
             />
           )}
         </button>
       </form>
 
-      <div className="text-center my-3 text-xs text-[#797A88] font-medium">
-        or
+      {/* or divider */}
+      <div className="flex items-center gap-4 my-5">
+        <span className="flex-1 h-px bg-[#E3E7F3]" />
+        <span className="text-[15px] text-[#797A88] font-bold">or</span>
+        <span className="flex-1 h-px bg-[#E3E7F3]" />
       </div>
 
+      {/* Text me a login code */}
       <button
         type="button"
         onClick={() => {
@@ -301,21 +318,22 @@ const Login = () => {
             confirmButtonText: "Okay",
           });
         }}
-        className="w-full py-3 px-6 rounded-full border border-[#042C89] text-[#042C89] bg-white hover:bg-gray-50 font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition cursor-pointer"
+        className="w-full py-3 min-h-[60px] px-6 rounded-full border-2 border-[#042C89] text-[#042C89] bg-white hover:bg-gray-50 font-bold text-[16px] sm:text-[18px] flex items-center justify-center gap-2.5 transition cursor-pointer"
       >
         <img
           src="/Samba-connect-images/icon-phone-navy.png"
           alt=""
-          className="w-4 h-4 object-contain"
+          className="w-5 h-5 object-contain"
         />
         <span>Text me a login code</span>
       </button>
 
-      <div className="mt-8 text-center text-xs sm:text-sm text-[#797A88]">
+      {/* New to Samba */}
+      <div className="mt-8 text-center text-[16px] text-[#797A88]">
         <div>New to Samba?</div>
         <Link
           to="/book-free-trial"
-          className="text-[#00A6E3] font-bold hover:underline block mt-1"
+          className="text-[#00A6E3] font-bold hover:underline block mt-2 text-[16px]"
         >
           Book a FREE trial
         </Link>

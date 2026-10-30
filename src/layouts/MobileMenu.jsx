@@ -60,8 +60,8 @@ const menu = [
   {
     name: "Settings",
     path: "/settings",
-    icon: "/Samba-connect-images/icon-settings-gear-navy.png",
-    activeIcon: "/Samba-connect-images/icon-settings-gear-navy.png",
+    icon: "/Samba-connect-images/icon-sun-outline-navy.png",
+    activeIcon: "/Samba-connect-images/icon-sun-outline-navy.png",
     needsInvert: true,
   },
 ];
@@ -149,10 +149,10 @@ const MobileMenu = ({ isOpen, onClose }) => {
                 end={item.path === "/"}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition cursor-pointer ${
                     isActive
-                      ? "bg-[#00D084] text-[#042C89] font-bold"
-                      : "text-white/80 hover:text-white hover:bg-white/10"
+                      ? "bg-[#00D084] text-[#042C89]"
+                      : "text-white hover:bg-white/10"
                   }`
                 }
               >
@@ -168,7 +168,11 @@ const MobileMenu = ({ isOpen, onClose }) => {
                     <span className="truncate flex-1">{item.name}</span>
                     {item.badge && (
                       <span
-                        className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                        className={`text-[11px] font-black shrink-0 ${
+                          item.badge === "1"
+                            ? "w-5 h-5 rounded-full flex items-center justify-center"
+                            : "px-2.5 py-0.5 rounded-full"
+                        } ${
                           isActive
                             ? "bg-[#042C89] text-[#FFDE14]"
                             : "bg-[#FFDE14] text-[#042C89]"
