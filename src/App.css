@@ -335,3 +335,52 @@ div:where(.swal2-icon).swal2-info {
 .poppins div,.poppins div h1,.poppins div h2,.poppins div h3,.poppins div p,.poppins div span,.poppins div h5,.poppins div h6,.poppins div b,.poppins div strong {
     font-family: "Poppins", sans-serif;
 }
+
+
+/* ==========================================================================
+   HIDE SCROLLBARS GLOBALLY FOR ALL MODALS & DIALOGS
+   ========================================================================== */
+
+/* Universal utility classes for scrollbar hiding */
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar,
+.scrollbar-hide::-webkit-scrollbar,
+.custom-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.no-scrollbar,
+.scrollbar-none,
+.scrollbar-hide,
+.custom-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* Hide scrollbars inside any fixed overlay modal container and all its children */
+.fixed.inset-0,
+.fixed.inset-0 *,
+[role="dialog"],
+[role="dialog"] *,
+.swal2-container,
+.swal2-container *,
+.swal2-popup,
+.swal2-popup * {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+.fixed.inset-0::-webkit-scrollbar,
+.fixed.inset-0 *::-webkit-scrollbar,
+[role="dialog"]::-webkit-scrollbar,
+[role="dialog"] *::-webkit-scrollbar,
+.swal2-container::-webkit-scrollbar,
+.swal2-container *::-webkit-scrollbar,
+.swal2-popup::-webkit-scrollbar,
+.swal2-popup *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}

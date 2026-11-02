@@ -1,5 +1,6 @@
-import React from 'react';
-import { Check, Info, ArrowRight, ArrowLeft } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Info, ArrowRight, ArrowLeft } from 'lucide-react';
+import { SavedChildrenSelector, useSavedStudents } from '../../../../components/booking/SavedChildrenSelector';
 
 const IMG_BASE = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class';
 const YELLOW_SPLASH = `${IMG_BASE}/yellow.png`;
@@ -8,19 +9,66 @@ export function Step1ChildrenCount({
   childrenCount,
   setChildrenCount,
   onContinue,
-  onBack
+  onBack,
+  updateChildData
 }) {
-  const options = [
-    { count: 1, label: 'child' },
-    { count: 2, label: 'children' },
-    { count: 3, label: 'children' },
-    { count: 4, label: 'children', displayNum: '4+' }
-  ];
+  const students = useSavedStudents();
+  const hasSavedStudents = Array.isArray(students) && students.length > 0;
+
+  const [isManualCount, setIsManualCount] = useState(false);
+  const [selectedChildIds, setSelectedChildIds] = useState(() => {
+    if (hasSavedStudents) {
+      return [students[0].id];
+    }
+    return [];
+  });
+
+  // Apply selected child details to parent state
+  const syncSelectedChildrenToData = (ids) => {
+    if (!updateChildData) return;
+    const selectedObjs = students.filter((s) => ids.includes(s.id));
+    selectedObjs.forEach((child, index) => {
+      updateChildData(index, {
+        firstName: child.firstName,
+        lastName: child.lastName,
+        dobYear: child.dobYear,
+        dobMonth: child.dobMonth,
+        dobDay: child.dobDay,
+        age: child.age,
+        gender: child.gender,
+        hasMedical: child.hasMedical,
+        medicalDetails: child.medicalDetails
+      });
+    });
+  };
+
+  // Sync on initial mount
+  useEffect(() => {
+    if (hasSavedStudents && selectedChildIds.length > 0) {
+      syncSelectedChildrenToData(selectedChildIds);
+    }
+  }, []);
+
+  const handleToggleChild = (child) => {
+    let nextIds;
+    if (selectedChildIds.includes(child.id)) {
+      if (selectedChildIds.length === 1) {
+        // keep at least 1 selected
+        return;
+      }
+      nextIds = selectedChildIds.filter((id) => id !== child.id);
+    } else {
+      nextIds = [...selectedChildIds, child.id];
+    }
+    setSelectedChildIds(nextIds);
+    setChildrenCount(nextIds.length);
+    syncSelectedChildrenToData(nextIds);
+  };
 
   return (
     <div className="space-y-6 sm:space-y-7 md:pt-0 pt-4 animate-badge-fade-in">
       {/* Step Heading */}
-      <div className='pb-3'>
+      <div className="pb-3">
         <h1 className="text-[28px] sm:text-[30px] lg:text-[38px] font-bold text-[#042C89] leading-[1] recline">
           Who's coming <br />
           <span className="relative text-[42px] sm:text-[46px] gasoek font-normal inline-block text-[#0DD180] mt-1">
@@ -34,48 +82,23 @@ export function Step1ChildrenCount({
         </h1>
 
         <p className="text-[#797A88] font-bold text-[14px] sm:text-[16px] mt-4 sm:mt-5">
-          How many children would you like to book?
+          {!isManualCount && hasSavedStudents
+            ? 'Pick from your children. Details are already saved.'
+            : 'How many children would you like to book?'}
         </p>
       </div>
 
-      {/* 4 Cards Selection Grid: 2x2 on mobile, 4 columns on tablet/desktop */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4">
-        {options.map((opt) => {
-          const isSelected = childrenCount === opt.count;
-
-          return (
-            <button
-              key={opt.count}
-              type="button"
-              onClick={() => setChildrenCount(opt.count)}
-              className={`rounded-[22px] p-5 sm:p-6 sm:py-7 text-center transition-all cursor-pointer relative ${
-                isSelected
-                  ? 'border-2 border-[#002B9A] bg-[#E6F4FB] shadow-xs'
-                  : 'border border-[#C9D3F0] bg-white hover:border-slate-300'
-              }`}
-            >
-              {/* Checkmark Badge on Selected */}
-              {isSelected && (
-                <div className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[#002B9A] text-white flex items-center justify-center shadow-xs">
-                  <Check className="w-3 h-3 stroke-[3.5]" />
-                </div>
-              )}
-
-              <div
-                className={`text-[36px] sm:text-[44px] font-bold ${
-                  isSelected ? 'text-[#002B9A]' : 'text-[#282829]'
-                }`}
-              >
-                {opt.displayNum || opt.count}
-              </div>
-
-              <div className="text-[11px] sm:text-[12px] font-normal text-[#797A88]">
-                {opt.label}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {/* Children Selection: Saved Children Cards (matching Holiday Camps) or Manual Count */}
+      <SavedChildrenSelector
+        selectedChildIds={selectedChildIds}
+        onToggleChild={handleToggleChild}
+        isManualCount={isManualCount}
+        setIsManualCount={setIsManualCount}
+        childrenCount={childrenCount}
+        setChildrenCount={(cnt) => {
+          setChildrenCount(cnt);
+        }}
+      />
 
       {/* Pre-selected Notification Banner */}
       <div className="bg-[#EEF1F8] rounded-[20px] p-4 py-3 flex items-center gap-3.5 ">
@@ -84,14 +107,14 @@ export function Step1ChildrenCount({
         </div>
         <div className="text-[11px] md:text-[13px] text-[#34353B]">
           <strong className="font-bold text-[#34353B]">
-            We've pre-selected {childrenCount} from the ages you picked.
+            We've pre-selected {childrenCount} from your profile.
           </strong>{' '}
-          <span className="font-normal text-[#34353B] block">Each child gets their own age group.</span>
+          <span className="font-normal text-[#34353B] block">Each child gets their own age group & kit.</span>
         </div>
       </div>
 
       {/* Desktop / Tablet Navigation Buttons Row */}
-      <div className="hidden sm:flex items-center justify-between pt-6  border-t border-[#E4E9F4]">
+      <div className="hidden sm:flex items-center justify-between pt-6 border-t border-[#E4E9F4]">
         <button
           type="button"
           onClick={onBack}

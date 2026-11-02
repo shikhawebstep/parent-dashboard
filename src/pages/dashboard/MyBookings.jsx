@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Calendar, AlertCircle } from 'lucide-react';
+import { useProfile } from '../../context/ProfileContext';
 import Loader from '../../components/Loader';
 import EmptyState from '../../components/profile/EmptyState';
 import CancelTrial from '../../components/modals/CancelTrial';
@@ -8,7 +10,6 @@ import ChangePlanModal from '../../components/modals/ChangePlanModal';
 import TransferClassModal from '../../components/modals/TransferClassModal';
 import FreezeMembershipModal from '../../components/modals/FreezeMembershipModal';
 import CantMakeItModal from '../../components/modals/CantMakeItModal';
-import BookSomethingNewModal from '../../components/booking/BookSomethingNewModal';
 import { showError, showWarning, showConfirm, showSuccess } from '../../../utils/swalHelper';
 
 const ClockIcon = () => (
@@ -28,17 +29,23 @@ const ClockIcon = () => (
     </svg>
 );
 
+const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
 const MyBookings = () => {
     const navigate = useNavigate();
+    const { profile } = useProfile();
+
     const [activeTab, setActiveTab] = useState('Upcoming');
-    const [selectedChild, setSelectedChild] = useState('Everyone');
+    const [selectedChildId, setSelectedChildId] = useState('Everyone');
+    const [apiStudents, setApiStudents] = useState([]);
+
     const [cancelModal, setCancelModal] = useState({ open: false, booking: null });
     const [renewModal, setRenewModal] = useState({ open: false, booking: null });
     const [changePlanModal, setChangePlanModal] = useState({ open: false, booking: null });
     const [transferModal, setTransferModal] = useState({ open: false, booking: null });
     const [freezeModal, setFreezeModal] = useState({ open: false, booking: null });
     const [cantMakeItModal, setCantMakeItModal] = useState({ open: false, booking: null });
-    const [isBookModalOpen, setIsBookModalOpen] = useState(false);
 
     const [bookings, setBookings] = useState({
         upcoming: [],
@@ -46,67 +53,265 @@ const MyBookings = () => {
         cancelled: []
     });
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+    const [visibleCount, setVisibleCount] = useState(10);
 
-    const handleBirthdayPartyCancel = () => {
-        showWarning(
-            "Contact Support to Cancel",
-            "Birthday Party bookings can't be cancelled here, and refunds aren't processed automatically. Please contact our support/admin team for assistance."
-        );
-    };
-
-    const fetchBooking = async () => {
+    // Fetch Bookings from API
+    const fetchBooking = useCallback(async (studentId = null) => {
         setLoading(true);
+        setError(null);
+
+        const token =
+            localStorage.getItem("parentToken") ||
+            localStorage.getItem("parent_token") ||
+            localStorage.getItem("token");
+
+        if (!token) {
+            setLoading(false);
+            setError("Authentication token not found. Please log in again.");
+            return;
+        }
+
+        const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/";
+        const primaryBase = rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`;
+
+        const query =
+            studentId && studentId !== "Everyone"
+                ? `?studentId=${encodeURIComponent(studentId)}`
+                : "";
+        const endpoint = `${primaryBase}api/parent/my-bookings${query}`;
+
         try {
-            const token = localStorage.getItem("parentToken");
-            const parentData = JSON.parse(localStorage.getItem("parentData"));
-            const parentId = parentData?.id;
-            const API_URL = import.meta.env.VITE_API_BASE_URL;
-
-            if (!token) {
-                throw new Error("Authentication token not found. Please login again.");
-            }
-
-            const response = await fetch(
-                `${API_URL}api/parent/account-profile/my-bookings/${parentId}`,
-                {
+            let response;
+            try {
+                response = await fetch(endpoint, {
                     method: "GET",
                     headers: {
-                        "Authorization": `Bearer ${token}`,
-                        "Content-Type": "application/json"
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                    },
+                });
+            } catch (fetchErr) {
+                // Fallback to localhost:5000 if primary base is unreachable
+                if (!primaryBase.includes("localhost:5000")) {
+                    try {
+                        response = await fetch(`http://localhost:5000/api/parent/my-bookings${query}`, {
+                            method: "GET",
+                            headers: {
+                                Authorization: `Bearer ${token}`,
+                                "Content-Type": "application/json",
+                            },
+                        });
+                    } catch {
+                        throw fetchErr;
                     }
+                } else {
+                    throw fetchErr;
                 }
-            );
+            }
 
-            let data = {};
+            let resJson = {};
             try {
-                data = await response.json();
-            } catch (err) {
-                data = {};
+                resJson = await response.json();
+            } catch {
+                resJson = {};
             }
 
-            if (!response.ok || data?.status === false) {
-                throw new Error(data?.message || "Failed to fetch bookings");
+            if (!response.ok || resJson?.status === false) {
+                // Legacy endpoint fallback if 404
+                const parentData = JSON.parse(localStorage.getItem("parentData") || "{}");
+                const parentId = parentData?.id;
+                if (response.status === 404 && parentId) {
+                    const legacyRes = await fetch(
+                        `${primaryBase}api/parent/account-profile/my-bookings/${parentId}`,
+                        {
+                            method: "GET",
+                            headers: {
+                                Authorization: `Bearer ${token}`,
+                                "Content-Type": "application/json",
+                            },
+                        }
+                    );
+                    if (legacyRes.ok) {
+                        resJson = await legacyRes.json();
+                    } else {
+                        throw new Error(resJson?.message || "Failed to fetch bookings.");
+                    }
+                } else {
+                    throw new Error(resJson?.message || "Failed to fetch bookings.");
+                }
             }
 
-            const finalData = data?.data;
+            const data = resJson?.data;
+
+            if (Array.isArray(data?.students)) {
+                setApiStudents(data.students);
+            }
+
+            let upcoming = [];
+            let past = [];
+            let cancelled = [];
+
+            if (Array.isArray(data)) {
+                upcoming = data.filter((b) => {
+                    const s = (b.status || "").toLowerCase();
+                    return s === "active" || s === "upcoming" || s === "booked" || s === "confirmed";
+                });
+                past = data.filter((b) => {
+                    const s = (b.status || "").toLowerCase();
+                    return s === "completed" || s === "past" || s === "expired";
+                });
+                cancelled = data.filter((b) => {
+                    const s = (b.status || "").toLowerCase();
+                    return s === "cancelled" || s === "canceled" || s === "refunded";
+                });
+            } else if (data && typeof data === "object") {
+                upcoming = data.upcomingBookings || data.upcoming || [];
+                past = data.pastBookings || data.past || [];
+                cancelled = data.cancelledBookings || data.cancelled || [];
+
+                if (Array.isArray(data.bookings)) {
+                    upcoming = data.bookings.filter((b) => {
+                        const s = (b.status || "").toLowerCase();
+                        return s === "active" || s === "upcoming" || s === "booked" || s === "confirmed";
+                    });
+                    past = data.bookings.filter((b) => {
+                        const s = (b.status || "").toLowerCase();
+                        return s === "completed" || s === "past" || s === "expired";
+                    });
+                    cancelled = data.bookings.filter((b) => {
+                        const s = (b.status || "").toLowerCase();
+                        return s === "cancelled" || s === "canceled" || s === "refunded";
+                    });
+                }
+            }
 
             setBookings({
-                upcoming: finalData?.upcomingBookings || [],
-                past: finalData?.pastBookings || [],
-                cancelled: finalData?.cancelledBookings || []
+                upcoming,
+                past,
+                cancelled,
             });
-
-        } catch (error) {
-            // Keep empty arrays if API fails or demo data
-            setBookings(prev => prev);
+        } catch (err) {
+            console.error("Error fetching bookings:", err);
+            setError(err?.message || "Unable to load bookings. Please check your connection.");
+            setBookings({ upcoming: [], past: [], cancelled: [] });
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchBooking();
-    }, []);
+        fetchBooking(null);
+    }, [fetchBooking]);
+
+    // Build dynamic children list for the filter pills with strict deduplication by name & ID
+    const availableChildren = useMemo(() => {
+        const list = [{ id: "Everyone", name: "Everyone", studentId: null }];
+        const seenNames = new Set();
+        const seenIds = new Set();
+
+        const addStudent = (sid, rawName) => {
+            if (!rawName) return;
+            const name = String(rawName).trim();
+            const lowerName = name.toLowerCase();
+            const strId = sid !== null && sid !== undefined ? String(sid) : null;
+
+            // Strict deduplication by child name: avoid showing the same child multiple times
+            if (seenNames.has(lowerName)) {
+                // If existing entry has no studentId and this one does, attach it
+                if (strId && !seenIds.has(strId)) {
+                    seenIds.add(strId);
+                    const existing = list.find((item) => item.name.toLowerCase() === lowerName);
+                    if (existing && !existing.studentId) {
+                        existing.studentId = sid;
+                        existing.id = strId;
+                    }
+                }
+                return;
+            }
+
+            if (strId && seenIds.has(strId)) {
+                return;
+            }
+
+            seenNames.add(lowerName);
+            if (strId) seenIds.add(strId);
+
+            list.push({
+                id: strId || name,
+                name,
+                studentId: sid || null,
+            });
+        };
+
+        // 1. Authoritative source: Profile registered students
+        const profStudents = profile?.students || profile?.adminMeta?.students || [];
+        if (Array.isArray(profStudents) && profStudents.length > 0) {
+            profStudents.forEach((s) => {
+                const sid = s.id || s.studentId;
+                const name = s.studentFirstName || s.firstName || s.name;
+                addStudent(sid, name);
+            });
+        }
+
+        // 2. Authoritative source: Stored parentData students
+        try {
+            const stored = JSON.parse(localStorage.getItem("parentData") || "{}");
+            if (Array.isArray(stored?.students) && stored.students.length > 0) {
+                stored.students.forEach((s) => {
+                    const sid = s.id || s.studentId;
+                    const name = s.studentFirstName || s.firstName || s.name;
+                    addStudent(sid, name);
+                });
+            }
+        } catch {
+            // ignore
+        }
+
+        // 3. API students if returned by endpoint
+        if (Array.isArray(apiStudents) && apiStudents.length > 0) {
+            apiStudents.forEach((s) => {
+                const sid = s.id || s.studentId;
+                const name = s.studentFirstName || s.firstName || s.name;
+                addStudent(sid, name);
+            });
+        }
+
+        // 4. Bookings data (only adds child if their name wasn't seen yet)
+        const allB = [
+            ...(bookings.upcoming || []),
+            ...(bookings.past || []),
+            ...(bookings.cancelled || []),
+        ];
+        allB.forEach((b) => {
+            const studentObj =
+                b.students?.find((s) => s?.classSchedule || s?.holidayClassSchedules) ||
+                b.students?.[0] ||
+                b.student;
+
+            const name =
+                b.childName ||
+                b.studentName ||
+                studentObj?.studentFirstName ||
+                studentObj?.firstName;
+
+            const sid =
+                b.studentId ||
+                studentObj?.id ||
+                b.childId;
+
+            addStudent(sid, name);
+        });
+
+        return list;
+    }, [apiStudents, profile, bookings]);
+
+    const handleChildChange = (child) => {
+        setSelectedChildId(child.id);
+        setVisibleCount(10);
+        const sid = child.studentId || (child.id !== "Everyone" ? child.id : null);
+        fetchBooking(child.id === "Everyone" ? null : sid);
+    };
 
     const handleCancelCamp = async (booking) => {
         const result = await showConfirm(
@@ -118,28 +323,36 @@ const MyBookings = () => {
         if (result.isConfirmed) {
             setLoading(true);
             try {
-                const token = localStorage.getItem("parentToken");
-                const API_URL = import.meta.env.VITE_API_BASE_URL;
+                const token =
+                    localStorage.getItem("parentToken") ||
+                    localStorage.getItem("parent_token") ||
+                    localStorage.getItem("token");
+                const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/";
+                const API_URL = rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`;
 
                 const response = await fetch(`${API_URL}api/parent/holiday/cancel/${booking.id}`, {
                     method: "PATCH",
                     headers: {
-                        "Authorization": `Bearer ${token}`,
-                        "Content-Type": "application/json"
-                    }
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                    },
                 });
 
                 let data = {};
-                try { data = await response.json(); } catch (e) { }
+                try {
+                    data = await response.json();
+                } catch {
+                    // ignore
+                }
 
                 if (!response.ok) {
                     throw new Error(data?.message || "Failed to cancel holiday camp");
                 }
 
                 showSuccess(data?.message || "Camp Cancelled successfully");
-                fetchBooking();
-            } catch (error) {
-                showError(error?.message || "Something went wrong");
+                fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId);
+            } catch (err) {
+                showError(err?.message || "Something went wrong");
             } finally {
                 setLoading(false);
             }
@@ -149,205 +362,223 @@ const MyBookings = () => {
     const handleCancelTrial = async ({ reason, notes, booking, studentIds }) => {
         setLoading(true);
         try {
-            const token = localStorage.getItem("parentToken");
-            const API_URL = import.meta.env.VITE_API_BASE_URL;
+            const token =
+                localStorage.getItem("parentToken") ||
+                localStorage.getItem("parent_token") ||
+                localStorage.getItem("token");
+            const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/";
+            const API_URL = rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`;
 
             const response = await fetch(`${API_URL}api/parent/booking-update/cancel-trial`, {
                 method: "POST",
                 headers: {
-                    "Authorization": `Bearer ${token}`,
-                    "Content-Type": "application/json"
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
                     bookingId: booking.id,
                     cancelReason: reason,
                     additionalNote: notes,
-                    studentIds: studentIds || []
-                })
+                    studentIds: studentIds || [],
+                }),
             });
 
             let data = {};
-            try { data = await response.json(); } catch (e) { }
+            try {
+                data = await response.json();
+            } catch {
+                // ignore
+            }
 
             if (!response.ok) throw new Error(data?.message || "Failed to cancel trial");
 
             showSuccess(data?.message || "Trial cancelled successfully");
             setCancelModal({ open: false, booking: null });
-            fetchBooking();
-        } catch (error) {
-            showError(error?.message || "Something went wrong");
+            fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId);
+        } catch (err) {
+            showError(err?.message || "Something went wrong");
         } finally {
             setLoading(false);
         }
     };
 
-    let rawList = [];
-    if (activeTab === "Upcoming") {
-        rawList = bookings.upcoming;
-    } else if (activeTab === "Past") {
-        rawList = bookings.past;
-    } else if (activeTab === "Cancelled") {
-        rawList = bookings.cancelled;
-    }
+    const formatBooking = (booking, index) => {
+        const sType = (booking?.serviceType || booking?.type || "").toLowerCase();
+        const isCamp = /camp/i.test(sType) || !!booking?.holidayCamp;
 
-    // Default mock data if backend has no records yet so the design preview looks complete!
-    const sampleBookings = [
-        {
-            id: 'mock-1',
-            day: 'TUE',
-            date: '28',
-            month: 'OCT',
-            fullMonth: 'October',
-            year: 2026,
-            classType: 'Weekly class · Beginners',
-            venue: 'Wimbledon',
-            address: 'Pelham Road, London SW19 1NX',
-            time: '4:00 – 5:00pm · 4–5 Years',
-            childName: 'Leo',
-            coachName: 'Ethan',
-            isNextUp: true,
-            status: 'active',
-            isAway: false,
-        },
-        {
-            id: 'mock-2',
-            day: 'TUE',
-            date: '28',
-            month: 'OCT',
-            fullMonth: 'October',
-            year: 2026,
-            classType: 'Weekly class · Intermediate',
-            venue: 'Greenwich',
-            address: 'Tunnel Avenue, London SE10 0QE',
-            time: '9:00 – 10:00am · 6–7 Years',
-            childName: 'Mia',
-            coachName: 'Ethan',
-            isNextUp: false,
-            status: 'active',
-            isAway: false,
-        },
-        {
-            id: 'mock-3',
-            day: 'TUE',
-            date: '4',
-            month: 'NOV',
-            fullMonth: 'November',
-            year: 2026,
-            classType: 'Weekly class · Beginners',
-            venue: 'Wimbledon',
-            address: 'Pelham Road, London SW19 1NX',
-            time: '4:00 – 5:00pm · 4–5 Years',
-            childName: 'Leo',
-            coachName: 'Ethan',
-            isNextUp: false,
-            status: 'active',
-            isAway: false,
-        },
-        {
-            id: 'mock-4',
-            day: 'SAT',
-            date: '7',
-            month: 'NOV',
-            fullMonth: 'November',
-            year: 2026,
-            classType: 'Weekly class · Intermediate',
-            venue: 'Greenwich',
-            address: 'Tunnel Avenue, London SE10 0QE',
-            time: '9:00 – 10:00am · 6–7 Years',
-            childName: 'Mia',
-            coachName: 'Kym',
-            isNextUp: false,
-            status: 'active',
-            isAway: true,
-        },
-        {
-            id: 'mock-5',
-            day: 'TUE',
-            date: '11',
-            month: 'NOV',
-            fullMonth: 'November',
-            year: 2026,
-            classType: 'Weekly class · Beginners',
-            venue: 'Wimbledon',
-            address: 'Pelham Road, London SW19 1NX',
-            time: '4:00 – 5:00pm · 4–5 Years',
-            childName: 'Leo',
-            coachName: 'Ethan',
-            isNextUp: false,
-            status: 'active',
-            isAway: false,
-        },
-        {
-            id: 'mock-6',
-            day: 'MON',
-            date: '6',
-            month: 'APR',
-            fullMonth: 'April',
-            year: 2027,
-            classType: 'Easter Skills Accelerator · 4 days',
-            venue: 'Wimbledon',
-            address: 'Mon 6 – Thu 9 Apr',
-            time: '10:00am – 2:00pm · Mini Samba',
-            childName: 'Leo',
-            coachName: 'Ethan',
-            isNextUp: false,
-            isCamp: true,
-            status: 'booked',
-            isAway: false,
-        }
-    ];
+        // Extract Date
+        let day = "";
+        let date = "";
+        let month = "";
+        let fullMonth = "";
+        let year = new Date().getFullYear();
 
-    const formatBooking = (booking) => {
-        const sType = booking?.serviceType?.toLowerCase();
-        let dateObj = booking?.createdAt ? new Date(booking.createdAt) : null;
-        let venue = booking?.venue?.name || "Wimbledon";
-        let time = "4:00 – 5:00pm";
-        let address = booking?.venue?.address || "Pelham Road, London SW19 1NX";
-        let classType = booking?.serviceType || "Weekly class · Beginners";
-        let coachName = "Ethan";
+        if (booking?.sessionDate && typeof booking.sessionDate === "object") {
+            day = booking.sessionDate.dayOfWeek || "";
+            date = String(booking.sessionDate.dayOfMonth || "");
+            month = booking.sessionDate.month || "";
+            if (booking.sessionDate.fullDate) {
+                const d = new Date(booking.sessionDate.fullDate);
+                if (!isNaN(d.getTime())) {
+                    fullMonth = d.toLocaleDateString("en-US", { month: "long" });
+                    year = d.getFullYear();
+                }
+            }
+        } else {
+            const rawDate =
+                booking?.nextSessionDate ||
+                booking?.sessionDate ||
+                booking?.startDate ||
+                booking?.holidayCamp?.holidayCampDates?.[0]?.startDate ||
+                booking?.classSchedule?.startDate ||
+                booking?.date ||
+                booking?.createdAt;
 
-        if (booking?.coach?.firstName) {
-            coachName = `${booking.coach.firstName} ${booking.coach.lastName || ''}`.trim();
+            if (rawDate) {
+                const d = new Date(rawDate);
+                if (!isNaN(d.getTime())) {
+                    day = DAYS[d.getDay()] || "";
+                    date = String(d.getDate()).padStart(2, "0");
+                    month = MONTHS[d.getMonth()] || "";
+                    fullMonth = d.toLocaleDateString("en-US", { month: "long" });
+                    year = d.getFullYear();
+                }
+            }
         }
 
-        const student = booking?.students?.find(s => s?.classSchedule || s?.holidayClassSchedules) || booking?.students?.[0];
-        const childName = student?.firstName || "Leo";
+        // Venue & Address
+        const venueName =
+            booking?.venue?.name ||
+            booking?.venueName ||
+            booking?.classSchedule?.venue?.name ||
+            booking?.holidayVenue?.name ||
+            (typeof booking?.venue === "string" ? booking.venue : "");
 
-        if (sType === "holiday camp") {
-            venue = booking?.holidayVenue?.name || "Wimbledon";
-            address = booking?.holidayVenue?.address || "Pelham Road, London SW19 1NX";
-            const campDate = booking?.holidayCamp?.holidayCampDates?.[0];
-            if (campDate?.startDate) dateObj = new Date(campDate.startDate);
-            classType = "Easter Skills Accelerator · 4 days";
+        const address =
+            booking?.venue?.address ||
+            booking?.venueAddress ||
+            booking?.classSchedule?.venue?.address ||
+            booking?.holidayVenue?.address ||
+            booking?.address ||
+            "";
+
+        const fullAddress = [venueName, address].filter(Boolean).join(" · ") || address || venueName;
+
+        // Time & Details
+        const time =
+            booking?.detailsLine ||
+            booking?.time ||
+            booking?.scheduleTime ||
+            booking?.classSchedule?.time ||
+            "";
+
+        // Class / Service Title
+        const classType =
+            booking?.title ||
+            booking?.className ||
+            booking?.classType ||
+            booking?.holidayCamp?.name ||
+            booking?.planTitle ||
+            booking?.serviceType ||
+            "Class Booking";
+
+        // Child
+        const studentObj =
+            booking?.students?.find((s) => s?.classSchedule || s?.holidayClassSchedules) ||
+            booking?.students?.[0] ||
+            booking?.student;
+
+        const childName =
+            booking?.childName ||
+            booking?.studentName ||
+            studentObj?.studentFirstName ||
+            studentObj?.firstName ||
+            "";
+
+        const studentId =
+            booking?.childId ||
+            booking?.studentId ||
+            studentObj?.id ||
+            null;
+
+        // Coach
+        let coachName = "";
+        if (booking?.coachName) {
+            coachName = booking.coachName;
+        } else if (booking?.coach?.firstName) {
+            coachName = `${booking.coach.firstName} ${booking.coach.lastName || ""}`.trim();
+        } else if (typeof booking?.coach === "string") {
+            coachName = booking.coach;
         }
 
-        const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-        const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+        // Status
+        const status = (booking?.status || "active").toLowerCase();
+        const isAway =
+            booking?.isAway ||
+            status === "away" ||
+            booking?.attendanceStatus === "absent";
+
+        const isNextUp =
+            booking?.isNextUp ||
+            booking?.badge === "Next session" ||
+            booking?.badge === "Tomorrow" ||
+            booking?.badge === "Today" ||
+            (index === 0 && activeTab === "Upcoming");
 
         return {
-            id: booking?.id,
-            day: dateObj ? days[dateObj.getDay()] : "TUE",
-            date: dateObj ? dateObj.getDate() : "28",
-            month: dateObj ? months[dateObj.getMonth()] : "OCT",
-            fullMonth: dateObj ? dateObj.toLocaleDateString("en-US", { month: "long" }) : "October",
-            year: dateObj ? dateObj.getFullYear() : 2026,
+            id: booking?.id || booking?.bookingId || `booking-${index}`,
+            day,
+            date,
+            month,
+            fullMonth: fullMonth || month,
+            year,
             classType,
-            venue,
-            address,
+            venue: venueName,
+            address: fullAddress,
             time,
             childName,
+            studentId,
             coachName,
-            status: booking?.status || "active",
+            isNextUp,
+            isCamp,
+            isAway,
+            status,
             serviceType: sType,
+            canCancel: booking?.canCancel !== false,
             bookingRaw: booking,
         };
     };
 
-    const displayList = rawList.length > 0 ? rawList.map(formatBooking) : sampleBookings;
-    const filteredList = displayList.filter(item => {
-        if (selectedChild === 'Everyone') return true;
-        return item.childName?.toLowerCase() === selectedChild.toLowerCase();
-    });
+    const rawList = useMemo(() => {
+        if (activeTab === "Upcoming") return bookings.upcoming;
+        if (activeTab === "Past") return bookings.past;
+        if (activeTab === "Cancelled") return bookings.cancelled;
+        return [];
+    }, [activeTab, bookings]);
+
+    const displayList = useMemo(() => {
+        return rawList.map((item, index) => formatBooking(item, index));
+    }, [rawList, activeTab]);
+
+    const filteredList = useMemo(() => {
+        if (selectedChildId === "Everyone") return displayList;
+        const selectedChildObj = availableChildren.find((c) => c.id === selectedChildId);
+        const selectedChildName = selectedChildObj?.name?.trim().toLowerCase();
+
+        return displayList.filter((item) => {
+            if (!item.studentId && !item.childName) return true;
+            const itemChildName = (item.childName || "").trim().toLowerCase();
+            return (
+                (selectedChildObj?.studentId && String(item.studentId) === String(selectedChildObj.studentId)) ||
+                (selectedChildObj?.id && String(item.studentId) === String(selectedChildObj.id)) ||
+                (selectedChildName && itemChildName === selectedChildName)
+            );
+        });
+    }, [displayList, selectedChildId, availableChildren]);
+
+    const visibleItems = useMemo(() => {
+        return filteredList.slice(0, visibleCount);
+    }, [filteredList, visibleCount]);
 
     const seenMonths = new Set();
 
@@ -364,7 +595,7 @@ const MyBookings = () => {
                             <span className="relative z-10 gasoek">bookings.</span>
                             <img
                                 src="/Samba-connect-images/swoosh-underline-yellow.png"
-                                className="absolute left-0 right-0 -bottom-1.5 sm:-bottom-2 w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
+                                className="absolute left-0 right-0 -bottom-[5px]  z-[99] w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
                                 alt=""
                             />
                         </span>
@@ -383,12 +614,15 @@ const MyBookings = () => {
             {/* FILTER PILLS ROW */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7">
                 {/* Status Tabs */}
-                <div className="inline-flex self-start items-center gap-1 bg-white border border-[#042C89]/10 rounded-full p-1.5">
+                <div className="inline-flex self-start items-center gap-0 bg-white border border-[#042C89]/10 rounded-full p-1.5">
                     {['Upcoming', 'Past', 'Cancelled'].map((tab) => (
                         <button
                             key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`min-h-[44px] px-5 rounded-full text-[15px] font-bold transition cursor-pointer ${
+                            onClick={() => {
+                                setActiveTab(tab);
+                                setVisibleCount(10);
+                            }}
+                            className={`min-h-[44px] min-w-[134px]  rounded-full text-[15px] font-bold transition cursor-pointer ${
                                 activeTab === tab
                                     ? 'bg-[#042C89] text-white'
                                     : 'text-[#042C89] hover:bg-gray-50'
@@ -400,33 +634,54 @@ const MyBookings = () => {
                 </div>
 
                 {/* Child Filter */}
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                    {['Everyone', 'Leo', 'Mia'].map((child) => (
+                <div className="flex items-center gap-2 self-start sm:self-auto overflow-x-auto max-w-full pb-1">
+                    {availableChildren.map((child) => (
                         <button
-                            key={child}
-                            onClick={() => setSelectedChild(child)}
-                            className={`h-[48px] px-4 rounded-full text-[14px] font-bold transition cursor-pointer ${
-                                selectedChild === child
+                            key={child.id}
+                            onClick={() => handleChildChange(child)}
+                            className={`h-[48px] px-4 rounded-full text-[14px] font-bold transition cursor-pointer whitespace-nowrap ${
+                                selectedChildId === child.id
                                     ? 'bg-[#042C89] text-white border border-[#042C89]'
                                     : 'bg-white border border-[#042C89]/10 text-[#042C89] hover:bg-gray-50'
                             }`}
                         >
-                            {child}
+                            {child.name}
                         </button>
                     ))}
                 </div>
             </div>
 
+            {/* ERROR STATE */}
+            {error && !loading && (
+                <div className="bg-red-50 border border-red-200 rounded-[24px] p-8 text-center max-w-xl mx-auto my-8 shadow-sm">
+                    <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600">
+                        <AlertCircle size={24} />
+                    </div>
+                    <h3 className="text-xl font-bold text-red-900 mb-2 font-poppins">
+                        Unable to load bookings
+                    </h3>
+                    <p className="text-sm text-red-700 mb-6">{error}</p>
+                    <button
+                        onClick={() => fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId)}
+                        className="h-11 px-6 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-sm transition cursor-pointer"
+                    >
+                        Try Again
+                    </button>
+                </div>
+            )}
+
             {/* BOOKINGS LIST */}
             {loading ? (
                 <Loader />
-            ) : filteredList.length > 0 ? (
+            ) : !error && visibleItems.length > 0 ? (
                 <div className="space-y-5">
-                    {filteredList.map((item, index) => {
+                    {visibleItems.map((item, index) => {
                         const monthKey = `${item.fullMonth}-${item.year}`;
                         let showMonthHeader = false;
-                        if (!item.isCamp && !seenMonths.has(monthKey) && index > 1) {
-                            showMonthHeader = true;
+                        if (!item.isCamp && item.fullMonth && !seenMonths.has(monthKey)) {
+                            if (index > 0) {
+                                showMonthHeader = true;
+                            }
                             seenMonths.add(monthKey);
                         }
 
@@ -434,16 +689,24 @@ const MyBookings = () => {
                             <div key={item.id || index} className="space-y-5">
                                 {/* Month Section Header */}
                                 {showMonthHeader && (
-                                    <div className="flex items-center gap-2.5 h-12 px-5 rounded-xl bg-[#E6F1FC] text-xs font-extrabold text-[#042C89]  uppercase">
-                                        <img src="/Samba-connect-images/icon-calendar-navy.png" alt="" className="w-4 h-4 object-contain" />
+                                    <div className="flex items-center gap-2.5 h-12 px-5 rounded-xl bg-[#E6F1FC] text-xs font-extrabold text-[#042C89] uppercase">
+                                        <img
+                                            src="/Samba-connect-images/icon-calendar-navy.png"
+                                            alt=""
+                                            className="w-4 h-4 object-contain"
+                                        />
                                         <span>{item.fullMonth}</span>
                                     </div>
                                 )}
 
                                 {item.isCamp && (
-                                    <div className="flex items-center gap-2.5 h-12 px-5 rounded-xl bg-[#E6F1FC] text-xs font-extrabold text-[#042C89]  uppercase">
-                                        <img src="/Samba-connect-images/icon-camp-sun-navy.png" alt="" className="w-4 h-4 object-contain" />
-                                        <span>{item.fullMonth} · Holiday camp</span>
+                                    <div className="flex items-center gap-2.5 h-12 px-5 rounded-xl bg-[#E6F1FC] text-xs font-extrabold text-[#042C89] uppercase">
+                                        <img
+                                            src="/Samba-connect-images/icon-camp-sun-navy.png"
+                                            alt=""
+                                            className="w-4 h-4 object-contain"
+                                        />
+                                        <span>{item.fullMonth || "Holiday Camp"} · Holiday camp</span>
                                     </div>
                                 )}
 
@@ -458,42 +721,60 @@ const MyBookings = () => {
                                     <div className="flex flex-col lg:flex-row lg:items-center gap-5">
                                         {/* Date & Title */}
                                         <div className="flex items-center gap-5 flex-1 min-w-0">
-                                            <div className="w-[76px] h-[84px] bg-[#FFDE14] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0">
-                                                <span className="text-[12px] uppercase font-extrabold ">{item.day}</span>
-                                                <span className="text-[28px] font-gasoek font-normal leading-none my-0.5">{item.date}</span>
-                                                <span className="text-[12px] uppercase font-extrabold ">{item.month}</span>
-                                            </div>
+                                            {(item.day || item.date || item.month) ? (
+                                                <div className="w-[76px] h-[84px] bg-[#FFDE14] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0">
+                                                    <span className="text-[12px] uppercase font-extrabold ">{item.day}</span>
+                                                    <span className="text-[28px] font-gasoek font-normal leading-none my-0.5">{item.date}</span>
+                                                    <span className="text-[12px] uppercase font-extrabold ">{item.month}</span>
+                                                </div>
+                                            ) : (
+                                                <div className="w-[76px] h-[84px] bg-[#EAF2FB] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0">
+                                                    <Calendar size={24} className="text-[#00A6E3]" />
+                                                </div>
+                                            )}
 
                                             <div className="min-w-0">
                                                 <h3 className="text-[17px] font-poppins font-bold text-[#042C89]">
                                                     {item.classType}
                                                 </h3>
-                                                <p className="text-[13px] text-[#797A88] font-normal mt-1">
-                                                 {item.address}
-                                                </p>
-                                                <p className="text-[13px] font-bold text-[#34353B] mt-2 flex items-center gap-2">
-                                                    <ClockIcon />
-                                                    <span>{item.time}</span>
-                                                </p>
+                                                {item.address && (
+                                                    <p className="text-[13px] text-[#797A88] font-normal mt-1 truncate">
+                                                        {item.address}
+                                                    </p>
+                                                )}
+                                                {item.time && (
+                                                    <p className="text-[13px] font-bold text-[#34353B] mt-2 flex items-center gap-2">
+                                                        <ClockIcon />
+                                                        <span>{item.time}</span>
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
 
                                         {/* Child & Coach */}
                                         <div className="flex items-center gap-10 lg:gap-0">
-                                            <div className="lg:w-24">
-                                                <p className="text-[12px] font-bold text-[#797A88]">Child</p>
-                                                <p className="font-bold text-[15px] text-[#042C89] mt-1">{item.childName}</p>
-                                            </div>
-
-                                            <div className="lg:w-36">
-                                                <p className="text-[12px] font-bold text-[#797A88]">Coach</p>
-                                                <div className="flex items-center gap-2 mt-1">
-                                                    <span className="w-6 h-6 rounded-full bg-[#00A6E3] text-white text-[11px] font-extrabold flex items-center justify-center">
-                                                        {item.coachName?.charAt(0) || "E"}
-                                                    </span>
-                                                    <span className="font-bold text-[15px] text-[#042C89]">{item.coachName}</span>
+                                            {item.childName && (
+                                                <div className="lg:w-24">
+                                                    <p className="text-[12px] font-bold text-[#797A88]">Child</p>
+                                                    <p className="font-bold text-[15px] text-[#042C89] mt-1 truncate">
+                                                        {item.childName}
+                                                    </p>
                                                 </div>
-                                            </div>
+                                            )}
+
+                                            {item.coachName && (
+                                                <div className="lg:w-36">
+                                                    <p className="text-[12px] font-bold text-[#797A88]">Coach</p>
+                                                    <div className="flex items-center gap-2 mt-1">
+                                                        <span className="w-6 h-6 rounded-full bg-[#00A6E3] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                                                            {item.coachName?.charAt(0) || "C"}
+                                                        </span>
+                                                        <span className="font-bold text-[15px] text-[#042C89] truncate">
+                                                            {item.coachName}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
 
                                         {/* Status / Actions */}
@@ -510,22 +791,35 @@ const MyBookings = () => {
                                                 </span>
                                             ) : (
                                                 <>
-                                                    <a
-                                                        href={`https://maps.google.com/?q=${encodeURIComponent(item.address)}`}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="h-11 px-5 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-2 transition whitespace-nowrap"
-                                                    >
-                                                        <img src="/Samba-connect-images/icon-directions-sign-navy.png" alt="" className="w-4 h-4 object-contain" />
-                                                        <span>Directions</span>
-                                                    </a>
+                                                    {item.address && (
+                                                        <a
+                                                            href={`https://maps.google.com/?q=${encodeURIComponent(item.address)}`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="h-11 px-5 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-2 transition whitespace-nowrap"
+                                                        >
+                                                            <img
+                                                                src="/Samba-connect-images/icon-directions-sign-navy.png"
+                                                                alt=""
+                                                                className="w-4 h-4 object-contain"
+                                                            />
+                                                            <span>Directions</span>
+                                                        </a>
+                                                    )}
 
-                                                    <button
-                                                        onClick={() => setCantMakeItModal({ open: true, booking: item })}
-                                                        className="h-11 px-6 rounded-full border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                    >
-                                                        Can&apos;t make it
-                                                    </button>
+                                                    {item.canCancel && (
+                                                        <button
+                                                            onClick={() =>
+                                                                setCantMakeItModal({
+                                                                    open: true,
+                                                                    booking: item.bookingRaw || item,
+                                                                })
+                                                            }
+                                                            className="h-11 px-6 rounded-full border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
+                                                        >
+                                                            Can&apos;t make it
+                                                        </button>
+                                                    )}
                                                 </>
                                             )}
                                         </div>
@@ -535,28 +829,49 @@ const MyBookings = () => {
                         );
                     })}
 
-                    <div className="text-center pt-4 pb-10">
-                        <button className="text-sm font-bold text-[#00A6E3] hover:underline cursor-pointer">
-                            Show more
-                        </button>
-                    </div>
+                    {filteredList.length > visibleCount && (
+                        <div className="text-center pt-4 pb-10">
+                            <button
+                                onClick={() => setVisibleCount((prev) => prev + 10)}
+                                className="text-sm font-bold text-[#00A6E3] hover:underline cursor-pointer"
+                            >
+                                Show more
+                            </button>
+                        </div>
+                    )}
                 </div>
-            ) : (
-                <EmptyState />
-            )}
+            ) : !loading && !error ? (
+                <EmptyState
+                    message={
+                        activeTab === 'Upcoming'
+                            ? 'No upcoming bookings'
+                            : activeTab === 'Past'
+                            ? 'No past bookings'
+                            : 'No cancelled bookings'
+                    }
+                    subMessage={
+                        activeTab === 'Upcoming'
+                            ? "You don't have any upcoming sessions scheduled. Click the button above to book a class or camp!"
+                            : activeTab === 'Past'
+                            ? 'Past completed sessions will appear here.'
+                            : "You don't have any cancelled bookings."
+                    }
+                />
+            ) : null}
 
             {/* Modals */}
             <CantMakeItModal
                 isOpen={cantMakeItModal.open}
                 onClose={() => setCantMakeItModal({ open: false, booking: null })}
                 booking={cantMakeItModal.booking}
+                onSuccess={() => fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId)}
             />
 
             <ChangePlanModal
                 isOpen={changePlanModal.open}
                 onClose={() => setChangePlanModal({ open: false, booking: null })}
                 booking={changePlanModal.booking}
-                onSuccess={fetchBooking}
+                onSuccess={() => fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId)}
             />
             <CancelTrial
                 isOpen={cancelModal.open}
@@ -568,24 +883,19 @@ const MyBookings = () => {
                 isOpen={renewModal.open}
                 onClose={() => setRenewModal({ open: false, booking: null })}
                 booking={renewModal.booking}
-                onSuccess={fetchBooking}
+                onSuccess={() => fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId)}
             />
             <TransferClassModal
                 isOpen={transferModal.open}
                 onClose={() => setTransferModal({ open: false, booking: null })}
                 booking={transferModal.booking}
-                onSuccess={fetchBooking}
+                onSuccess={() => fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId)}
             />
             <FreezeMembershipModal
                 isOpen={freezeModal.open}
                 onClose={() => setFreezeModal({ open: false, booking: null })}
                 booking={freezeModal.booking}
-                onSuccess={fetchBooking}
-            />
-
-            <BookSomethingNewModal
-                isOpen={isBookModalOpen}
-                onClose={() => setIsBookModalOpen(false)}
+                onSuccess={() => fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId)}
             />
         </div>
     );

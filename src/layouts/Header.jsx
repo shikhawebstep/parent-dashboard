@@ -72,8 +72,10 @@ const Header = ({ onMenuClick }) => {
   const { profile, fetchProfileData } = useProfile();
 
   // Load profile data dynamically if not already available
+  const hasRequestedProfile = useRef(false);
   useEffect(() => {
-    if (!profile && typeof fetchProfileData === "function") {
+    if (!profile && !hasRequestedProfile.current && typeof fetchProfileData === "function") {
+      hasRequestedProfile.current = true;
       fetchProfileData();
     }
   }, [profile, fetchProfileData]);

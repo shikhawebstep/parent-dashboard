@@ -15,6 +15,7 @@ export function MembershipSidebar({
   isTrialOffer = false,
   isTransfer = false,
   showPaymentSummary = false,
+  currentStep = '',
   totalToday = null
 }) {
   const venueTitle = venue?.venueName || venue?.name || 'Wimbledon';
@@ -135,7 +136,7 @@ export function MembershipSidebar({
               const hasName = Boolean(c?.firstName);
               const nameText = hasName ? `${c.firstName} ${c.lastName || ''}`.trim() : `Child ${idx + 1}`;
               const ageText = c?.age ? ` · Age ${c.age}` : '';
-              const cKit = kitsData?.[idx]?.kitSize || (idx === 0 ? kitSize : null) || 'S';
+              const cKit = kitsData?.[idx]?.kitSize || (idx === 0 ? kitSize : null);
 
               return (
                 <div key={idx} className="flex items-center justify-between bg-slate-50 p-2 rounded-xl text-xs">
@@ -145,8 +146,12 @@ export function MembershipSidebar({
                       {nameText}{ageText}
                     </span>
                   </div>
-                  <span className="text-[#00A3E0] font-bold shrink-0">
-                    Kit: {cKit}
+                  <span
+                    className={`shrink-0 ${
+                      cKit ? 'text-[#00A3E0] font-bold' : 'text-[#797A88] font-medium'
+                    }`}
+                  >
+                    {cKit ? `Kit: ${cKit}` : 'Later step'}
                   </span>
                 </div>
               );
@@ -154,37 +159,50 @@ export function MembershipSidebar({
           </div>
 
           {/* Payment Summary breakdown */}
-          <div className="pt-1 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[#0B2A8A] font-black text-[15px] sm:text-[16px]">
-                Today
-              </span>
-              <span className="text-[#0B2A8A] font-black text-[16px] sm:text-[18px]">
-                £{computedTotalToday}
-              </span>
+          {showPaymentSummary ? (
+            <div className="pt-1 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[#0B2A8A] font-black text-[15px] sm:text-[16px]">
+                  Today
+                </span>
+                <span className="text-[#0B2A8A] font-black text-[16px] sm:text-[18px]">
+                  £{computedTotalToday}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[12px] sm:text-[13px]">
+                <span className="text-[#64748B] font-medium">
+                  Monthly from {nextMonthName}
+                </span>
+                <span className="text-[#0B2A8A] font-bold">
+                  £{totalMonthlyPrice}/mo
+                </span>
+              </div>
+
+              {isTransfer && (
+                <p className="text-[11px] font-bold text-[#0D7A4A] bg-[#ECFDF5] px-2.5 py-1 rounded-lg">
+                  Transfer booking · £0 Starter pack
+                </p>
+              )}
+
+              {!isTransfer && isTrialOffer && (
+                <p className="text-[11px] font-bold text-[#0D7A4A] bg-[#ECFDF5] px-2.5 py-1 rounded-lg">
+                  Includes £40 Trial discount per child
+                </p>
+              )}
             </div>
-
-            <div className="flex items-center justify-between text-[12px] sm:text-[13px]">
-              <span className="text-[#64748B] font-medium">
-                Monthly from {nextMonthName}
-              </span>
-              <span className="text-[#0B2A8A] font-bold">
-                £{totalMonthlyPrice}/mo
-              </span>
+          ) : selectedPlan ? (
+            <div className="pt-1 space-y-2.5">
+              <div className="flex items-center justify-between text-[12px] sm:text-[13px]">
+                <span className="text-[#64748B] font-medium">
+                  Monthly from {nextMonthName}
+                </span>
+                <span className="text-[#0B2A8A] font-bold">
+                  £{totalMonthlyPrice}/mo
+                </span>
+              </div>
             </div>
-
-            {isTransfer && (
-              <p className="text-[11px] font-bold text-[#0D7A4A] bg-[#ECFDF5] px-2.5 py-1 rounded-lg">
-                Transfer booking · £0 Starter pack
-              </p>
-            )}
-
-            {!isTransfer && isTrialOffer && (
-              <p className="text-[11px] font-bold text-[#0D7A4A] bg-[#ECFDF5] px-2.5 py-1 rounded-lg">
-                Includes £40 Trial discount per child
-              </p>
-            )}
-          </div>
+          ) : null}
         </div>
       </div>
 

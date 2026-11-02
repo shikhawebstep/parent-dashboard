@@ -146,7 +146,7 @@ const RenewPackage = ({ isOpen, onClose, booking, onSuccess }) => {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
-            <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl max-h-[92vh] overflow-y-auto">
+            <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl max-h-[92vh] overflow-y-auto no-scrollbar">
                 <div className="relative flex items-center justify-center border-b border-[#042C89]/10 px-4 sm:px-6 py-3.5 sm:py-5">
                     <button
                         type="button"

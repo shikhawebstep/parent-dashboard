@@ -1,0 +1,80 @@
+import React from 'react';
+import { DETAIL_CARD, TILE_STYLES } from '../helpers';
+
+const AttendanceCard = ({ attendanceData, classSchedule, venue }) => {
+  if (!attendanceData) return null;
+
+  return (
+    <div className={DETAIL_CARD}>
+      <h2 className="text-[18px] font-poppins font-bold text-[#042C89] leading-snug">Attendance</h2>
+      <p className="text-[13px] text-[#797A88] font-normal mt-0.5 mb-5">
+        {attendanceData.term ||
+          [classSchedule?.className, venue?.name]
+            .filter(Boolean)
+            .join(' · ')}
+      </p>
+
+      {/* Attendance date tiles from API */}
+      {Array.isArray(attendanceData.sessions) && attendanceData.sessions.length > 0 && (
+        <div className="grid grid-cols-5 sm:grid-cols-10 gap-2.5 mb-6">
+          {attendanceData.sessions.map((session, idx) => {
+            const rawStatus = (session.status || '').toLowerCase();
+            const tileClass =
+              rawStatus === 'attended'
+                ? TILE_STYLES.attended
+                : rawStatus === 'away'
+                ? TILE_STYLES.away
+                : rawStatus.includes('next') || session.isCurrent
+                ? TILE_STYLES.next
+                : TILE_STYLES.upcoming;
+
+            return (
+              <div
+                key={session.id || idx}
+                className={`h-[80px] rounded-2xl flex flex-col gap-2 items-center justify-center ${tileClass}`}
+              >
+                <span className="text-[16px] font-bold leading-none">{session.day}</span>
+                <span
+                  className={`text-[11px] font-bold mt-1.5 leading-none ${
+                    tileClass === TILE_STYLES.upcoming ? 'text-[#797A88]' : ''
+                  }`}
+                >
+                  {session.month}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Legend from API counts */}
+      <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[13px] font-bold text-[#34353B]">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#00D084]" />
+          <span>
+            Attended{' '}
+            {attendanceData.attendedCount ??
+              attendanceData.sessions?.filter((s) => s.status === 'attended').length ??
+              0}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#F5A524]" />
+          <span>
+            Away{' '}
+            {attendanceData.awayCount ??
+              attendanceData.sessions?.filter((s) => s.status === 'away').length ??
+              0}{' '}
+            (no credit)
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#042C89]" />
+          <span>Next session</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AttendanceCard;

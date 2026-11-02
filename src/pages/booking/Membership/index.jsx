@@ -7,7 +7,7 @@ import {
   fetchDynamicVenues,
   fetchClassById,
   fetchVenueByIdOrName,
-  bookFreeTrial
+  bookMembership
 } from '../../../services/venueService';
 
 import { MembershipHeader } from './MembershipHeader';
@@ -108,11 +108,9 @@ export function MembershipPage() {
     };
   });
 
-  // Starter pack & delivery state
-  const [kitSize, setKitSize] = useState('S');
-  const [kitsData, setKitsData] = useState([
-    { childIndex: 0, kitSize: 'S', bookLevel: 'Beginners' }
-  ]);
+  // Starter pack & delivery state (null until user selects in Starter Pack step)
+  const [kitSize, setKitSize] = useState(null);
+  const [kitsData, setKitsData] = useState([]);
   const [deliveryAddress, setDeliveryAddress] = useState({
     postcode: 'SW19 1AB',
     street: '12 Merton Road',
@@ -286,16 +284,15 @@ export function MembershipPage() {
   // N+3: check-and-pay (Screenshot 7 / 3 of new set)
   // N+4: success
   const stepSequence = useMemo(() => {
-    const list = ['children-count', 'pick-plan', 'start-date'];
-    for (let i = 0; i < childrenCount; i++) {
-      list.push(`child-${i}`);
-    }
-    list.push('parent-details');
-    list.push('starter-pack');
-    list.push('check-and-pay');
-    list.push('success');
-    return list;
-  }, [childrenCount]);
+    return [
+      'children-count',
+      'pick-plan',
+      'start-date',
+      'starter-pack',
+      'check-and-pay',
+      'success'
+    ];
+  }, []);
 
   const [currentStep, setCurrentStep] = useState('children-count');
   const currentStepIdx = stepSequence.indexOf(currentStep);
@@ -335,22 +332,17 @@ export function MembershipPage() {
     if (currentStep === 'success') return 100;
     switch (currentStep) {
       case 'children-count':
-        return 15;
+        return 20;
       case 'pick-plan':
-        return 30;
+        return 40;
       case 'start-date':
-        return 45;
-      case 'parent-details':
-        return 70;
+        return 60;
       case 'starter-pack':
-        return 82;
+        return 80;
       case 'check-and-pay':
-        return 92;
+        return 95;
       default:
-        if (typeof currentStep === 'string' && currentStep.startsWith('child-')) {
-          return 60;
-        }
-        return 15;
+        return 20;
     }
   }, [currentStep]);
 
@@ -358,21 +350,16 @@ export function MembershipPage() {
   const estimateTimeInfo = useMemo(() => {
     switch (currentStep) {
       case 'children-count':
-        return { text: 'About 3 min', type: 'clock' };
+        return { text: 'About 1 min', type: 'clock' };
       case 'pick-plan':
-        return { text: 'About 3 min', type: 'clock' };
+        return { text: 'About 1 min', type: 'clock' };
       case 'start-date':
-        return { text: 'About 2 min', type: 'clock' };
-      case 'parent-details':
         return { text: 'About 1 min', type: 'clock' };
       case 'starter-pack':
         return { text: 'About 1 min', type: 'clock' };
       case 'check-and-pay':
         return { text: 'Nearly there', type: 'check' };
       default:
-        if (typeof currentStep === 'string' && currentStep.startsWith('child-')) {
-          return { text: 'About 2 min', type: 'clock' };
-        }
         return null;
     }
   }, [currentStep]);
@@ -462,13 +449,23 @@ export function MembershipPage() {
         }
       ];
 
+      const emergency = {
+        sameAsAbove: true,
+        emergencyFirstName: parentData.firstName || 'Parent',
+        emergencyLastName: parentData.lastName || 'Guardian',
+        emergencyPhoneNumber: phone || '07700900123',
+        emergencyRelation: relation
+      };
+
       const payload = {
         venueId,
-        trialDate,
+        startDate: trialDate,
         totalStudents,
         students,
         password: parentData.password || '123456',
         parents,
+        emergency,
+        paymentPlanId: Number(selectedPlan?.id) || 1,
         kitSize,
         kitsData: kitsData.slice(0, childrenCount),
         deliveryAddress,
@@ -483,7 +480,7 @@ export function MembershipPage() {
       };
 
       console.log('Submitting Book Membership payload:', payload);
-      const result = await bookFreeTrial(payload);
+      const result = await bookMembership(payload);
       console.log('Membership booked successfully:', result);
       setBookingResult(result);
       goToNextStep();
@@ -525,7 +522,6 @@ export function MembershipPage() {
                 onClick={() => navigate('/bookings')}
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#042C89] hover:text-[#00A6E3] transition cursor-pointer"
               >
-                <span>← Back to bookings</span>
               </button>
               <button
                 type="button"
@@ -586,7 +582,11 @@ export function MembershipPage() {
                     setChildrenCount={setChildrenCount}
                     onContinue={goToNextStep}
                     onBack={goToPrevStep}
-                    onOpenLogin={() => setIsLoginModalOpen(true)}
+                    updateChildData={updateChildData}
+                    childrenData={childrenData}
+                    parentData={parentData}
+                    updateParentData={updateParentData}
+                    selectedClass={selectedClass}
                     isTrialOffer={isTrialOffer}
                     trialCountdown={trialCountdown}
                     trialChildName={trialChildName}
@@ -619,35 +619,7 @@ export function MembershipPage() {
                   />
                 )}
 
-                {/* Step 4: Child details */}
-                {typeof currentStep === 'string' &&
-                  currentStep.startsWith('child-') && (
-                    <Step4ChildDetails
-                      childIndex={parseInt(currentStep.split('-')[1], 10)}
-                      totalChildren={childrenCount}
-                      childData={childrenData[parseInt(currentStep.split('-')[1], 10)]}
-                      defaultLastName={parentData.lastName}
-                      updateChildData={updateChildData}
-                      selectedClass={selectedClass}
-                      onContinue={goToNextStep}
-                      onBack={goToPrevStep}
-                    />
-                  )}
-
-                {/* Step 5: Parent details */}
-                {currentStep === 'parent-details' && (
-                  <Step5ParentDetails
-                    childrenData={childrenData.slice(0, childrenCount)}
-                    parentData={parentData}
-                    updateParentData={updateParentData}
-                    onSubmit={handleParentDetailsContinue}
-                    onBack={goToPrevStep}
-                    isSubmitting={false}
-                    submitError={submitError}
-                  />
-                )}
-
-                {/* Step 6: Starter pack & Delivery */}
+                {/* Step 4: Starter pack & Delivery */}
                 {currentStep === 'starter-pack' && (
                   <Step6StarterPack
                     childrenData={childrenData.slice(0, childrenCount)}
@@ -694,7 +666,8 @@ export function MembershipPage() {
                   paymentBreakdown={paymentBreakdown}
                   isTrialOffer={isTrialOffer}
                   isTransfer={isTransfer}
-                  showPaymentSummary={currentStep === 'check-and-pay'}
+                  currentStep={currentStep}
+                  showPaymentSummary={currentStep === 'starter-pack' || currentStep === 'check-and-pay'}
                 />
               </div>
             </div>

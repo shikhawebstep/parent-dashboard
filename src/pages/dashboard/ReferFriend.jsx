@@ -23,7 +23,7 @@ const ReferFriend = () => {
     return (
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-fadeIn">
             {/* Heading */}
-            <div className="pb-8">
+            <div className="pt-8 pb-5">
                 <h1 className="text-[30px] sm:text-[34px] font-recline font-bold text-[#042C89] leading-[1]">
                     {heading.line1}
                     <br />

@@ -90,13 +90,13 @@ const ReferFriendTab = () => {
     };
 
     const inputCls =
-        'w-full px-4 py-2.5 rounded-xl border border-[#D5DBF0] text-sm font-medium focus:border-[#042C89] focus:outline-none';
+        'w-full px-4 py-2.5 min-h-[54px] rounded-[18px] border-[1.2px] border-[#C9D3F0] text-sm font-medium focus:border-[#042C89] focus:outline-none';
 
     return (
-        <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <div className="space-y-6 ">
+            <div className="flex justify-between gap-6 items-stretch">
                 {/* LEFT CARD: Give a month, GET A MONTH! */}
-                <div className="relative overflow-hidden rounded-3xl bg-[#042C89] text-white p-7 sm:p-9 flex flex-col shadow-xs">
+                <div className="relative lg:w-[40%] overflow-hidden rounded-3xl bg-[#042C89] text-white p-7 sm:p-9 flex flex-col shadow-xs">
                     {/* Bottom-right green diagonal corner */}
                     <div
                         className="absolute bottom-0 right-0 w-[55%] h-[45%] bg-[#00D084] pointer-events-none"
@@ -125,7 +125,7 @@ const ReferFriendTab = () => {
                     <div className="relative z-10 mt-auto">
                         {/* Referral Link Box */}
                         <div className="mb-6">
-                            <label className="block text-xs font-semibold text-blue-200 mb-2">
+                            <label className="block text-[14px] font-semibold text-blue-200 mb-2">
                                 Your link
                             </label>
                             <div className="flex items-center bg-[#07369E] rounded-2xl p-1.5 border border-blue-400/30">
@@ -189,19 +189,19 @@ const ReferFriendTab = () => {
                 </div>
 
                 {/* RIGHT CARD: Or send us their details */}
-                <div className="bg-white rounded-3xl p-7 sm:p-9 border border-[#042C89]/10 shadow-xs flex flex-col justify-between">
+                <div className="bg-white lg:w-[60%] rounded-3xl p-7 sm:p-9 border border-[#042C89]/10 shadow-xs flex flex-col justify-between">
                     <div>
-                        <h2 className="text-xl font-bold text-[#042C89] mb-1">
+                        <h2 className="text-[18px] font-bold text-[#042C89] ">
                             Or send us their details
                         </h2>
-                        <p className="text-xs text-[#797A88] font-medium mb-6">
+                        <p className="text-[13px] text-[#797A88] font-normal mb-6">
                             We&apos;ll get in touch with your friend and let you know if they join.
                         </p>
 
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-[#042C89] mb-1.5">
+                                    <label className="block text-[14px] font-bold text-[#042C89] mb-1.5">
                                         Friend&apos;s first name
                                     </label>
                                     <input
@@ -214,7 +214,7 @@ const ReferFriendTab = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-[#042C89] mb-1.5">
+                                    <label className="block text-[14px] font-bold text-[#042C89] mb-1.5">
                                         Last name
                                     </label>
                                     <input
@@ -229,7 +229,7 @@ const ReferFriendTab = () => {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-[#042C89] mb-1.5">
+                                    <label className="block text-[14px] font-bold text-[#042C89] mb-1.5">
                                         Email (if known)
                                     </label>
                                     <input
@@ -241,7 +241,7 @@ const ReferFriendTab = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-[#042C89] mb-1.5">
+                                    <label className="block text-[14px] font-bold text-[#042C89] mb-1.5">
                                         Mobile
                                     </label>
                                     <input
@@ -255,7 +255,7 @@ const ReferFriendTab = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-[#042C89] mb-1.5">
+                                <label className="block text-[14px] font-bold text-[#042C89] mb-1.5">
                                     Their child&apos;s age
                                 </label>
                                 <input
@@ -271,7 +271,7 @@ const ReferFriendTab = () => {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="inline-flex items-center justify-center gap-2 px-9 py-3 rounded-full bg-[#042C89] hover:bg-[#032066] disabled:opacity-60 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-sm"
+                                    className="inline-flex items-center min-w-[200px] justify-center gap-2 px-9 py-3 rounded-full bg-[#042C89] hover:bg-[#032066] disabled:opacity-60 text-white text-[16px] min-h-[56px] sm:text-sm font-bold transition-all cursor-pointer shadow-sm"
                                 >
                                     <span>{loading ? 'Sending...' : 'Send'}</span>
                                     <Icon name="icon-arrow-right-white" size={15} />

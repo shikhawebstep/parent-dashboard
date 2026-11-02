@@ -90,7 +90,7 @@ const FreezeMembershipModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
     return (
         <div className="fixed inset-0 bg-[#00000066] flex justify-center items-center z-50 p-3 sm:p-4">
-            <div className="bg-white rounded-2xl w-full max-w-lg p-4 sm:p-6 relative shadow-xl max-h-[92vh] overflow-y-auto">
+            <div className="bg-white rounded-2xl w-full max-w-lg p-4 sm:p-6 relative shadow-xl max-h-[92vh] overflow-y-auto no-scrollbar">
                 <button
                     className="absolute top-3.5 sm:top-4 right-3.5 sm:right-4 p-1.5 text-gray-500 hover:text-gray-700 transition-colors"
                     onClick={onClose}

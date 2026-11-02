@@ -4,7 +4,15 @@ import ImageIcon from '../../common/ImageIcon';
 import HeaderChip from './HeaderChip';
 import { statusStyles } from '../constants/campData';
 
-const CampCard = ({ camp, onBook, onWaitlist }) => (
+const CampCard = ({
+    camp,
+    onBook,
+    onWaitlist,
+    onOpenPrices,
+    onOpenTermDates,
+    onOpenDirections,
+    onOpenParking
+}) => (
     <div className="bg-white rounded-3xl border border-[#D5DBF0] overflow-hidden shadow-xs">
         {/* Navy header */}
         <div className="bg-[#042C89] text-white px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -24,12 +32,18 @@ const CampCard = ({ camp, onBook, onWaitlist }) => (
                 </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-                <HeaderChip icon="icon-currency-pound-navy">Prices</HeaderChip>
-                <HeaderChip icon="icon-camp-sun-navy">Camp info</HeaderChip>
-                <HeaderChip icon="icon-directions-sign-navy" href={`https://maps.google.com/?q=${camp.mapQuery}`}>
+                <HeaderChip icon="icon-currency-pound-navy" onClick={() => onOpenPrices?.(camp)}>
+                    Prices
+                </HeaderChip>
+                <HeaderChip icon="icon-camp-sun-navy" onClick={() => onOpenTermDates?.(camp)}>
+                    Camp info
+                </HeaderChip>
+                <HeaderChip icon="icon-directions-sign-navy" onClick={() => onOpenDirections?.(camp)}>
                     Directions
                 </HeaderChip>
-                <HeaderChip lucide={ParkingSquare}>Parking</HeaderChip>
+                <HeaderChip lucide={ParkingSquare} onClick={() => onOpenParking?.(camp)}>
+                    Parking
+                </HeaderChip>
             </div>
         </div>
 

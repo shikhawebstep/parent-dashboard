@@ -1,433 +1,517 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, ChevronRight, Mail, Star, Sun, Gift, User, ArrowLeftRight, Snowflake, XCircle, Flag } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Star, Sun, Gift, User, ArrowLeftRight, Snowflake, XCircle, Flag, Clock, ChevronRight, RotateCcw } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { showSuccess } from '../../../utils/swalHelper';
 import CancelMembershipModal from '../../components/membership/CancelMembershipModal';
 import FreezeMembershipModal from '../../components/membership/FreezeMembershipModal';
 import TransferClassModal from '../../components/membership/TransferClassModal';
 import { useProfile } from '../../context/ProfileContext';
+import Loader from '../../components/Loader';
 
-const OUTLINE_BTN =
-  'h-[42px] px-5 rounded-full border-[1.5px] border-[#042C89] bg-white text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap';
-
-const StatusPill = ({ status }) => (
-  <span
-    className={`bg-white h-7 px-3.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 ${
-      status === 'Active' ? 'text-[#00A870]' : 'text-[#042C89]'
-    }`}
-  >
-    {status === 'Active' && <span className="w-1.5 h-1.5 rounded-full bg-[#00D084]" />}
-    {status}
-  </span>
-);
-
-const PlanCard = ({ icon, title, status, fields, buttons }) => (
-  <div className="bg-white rounded-[28px] overflow-hidden border border-[#042C89]/10">
-    {/* Navy header bar */}
-    <div className="bg-[#042C89] text-white px-7 py-5 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3 text-[17px] font-poppins font-bold min-w-0">
-        <span className="text-[#FFDE14] shrink-0">{icon}</span>
-        <span className="truncate">{title}</span>
-      </div>
-      <StatusPill status={status} />
-    </div>
-
-    {/* Body */}
-    <div className="px-7 pt-6 pb-3">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-4 mb-3">
-        {fields.map((f) => (
-          <div key={f.label} className="min-w-0">
-            <span className="text-[12px] text-[#797A88] font-semibold block mb-1.5">{f.label}</span>
-            <span className="text-[15px] font-bold text-[#042C89] block">{f.value}</span>
-            {f.progress !== undefined && (
-              <div className="w-[138px] max-w-full h-1.5 mt-1.5 bg-[#E6ECF7] rounded-full overflow-hidden">
-                <div className="h-full bg-[#00D084] rounded-full" style={{ width: `${f.progress}%` }} />
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        {buttons.map((b) => (
-          <button key={b.label} onClick={b.onClick} className={OUTLINE_BTN}>
-            {b.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  </div>
-);
-
-const PageHeading = ({ line1, line2 }) => (
-  <div className="mb-8">
-    <h1 className="text-4xl sm:text-[34px] font-recline font-bold text-[#042C89] leading-tight">
-      {line1}
-    </h1>
-    <div className="font-gasoek gasoek text-[35px] sm:text-[42px] text-[#00D084] leading-tight">
-      <span className="relative inline-block">
-        <span className="relative z-10 gasoek">{line2}</span>
-        <img
-          src="/Samba-connect-images/swoosh-underline-yellow.png"
-          className="absolute left-0 right-0 -bottom-1.5 sm:-bottom-2 w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
-          alt=""
-        />
-      </span>
-    </div>
-  </div>
-);
-
-const DETAIL_CARD = 'bg-white rounded-[28px] p-6 border border-[#042C89]/10';
-
-const TILE_STYLES = {
-  attended: 'bg-[#00D084] text-white',
-  away: 'bg-[#F5A524] text-white',
-  next: 'bg-[#042C89] text-white',
-  upcoming: 'bg-[#F5F8FD] text-[#042C89] border border-[#042C89]/10',
-};
-
-const PAYMENTS = [
-  { date: '1 Nov 2026', desc: 'Monthly membership', amount: '£51.99', status: 'Scheduled' },
-  { date: '17 Oct 2026', desc: 'Oct sessions + starter pack', amount: '£82.83', status: 'Paid' },
-  { date: '17 Oct 2026', desc: 'Royal Mail delivery', amount: '£4.99', status: 'Paid' },
-];
+// Modular Plans & Payments components
+import PageHeading from '../../components/plans-payments/PageHeading';
+import PlanCard from '../../components/plans-payments/PlanCard';
+import BookingDetailView from '../../components/plans-payments/detail/BookingDetailView';
+import AllPaymentsTab from '../../components/plans-payments/tabs/AllPaymentsTab';
+import PaymentMethodTab from '../../components/plans-payments/tabs/PaymentMethodTab';
+import { formatDate } from '../../components/plans-payments/helpers';
 
 const PlansAndPayments = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { profile, fetchProfileData } = useProfile();
+
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const [activeTab, setActiveTab] = useState('Plans & bookings');
-  const [selectedPlanDetail, setSelectedPlanDetail] = useState(searchParams.get('plan') || null);
+  const [selectedPlanDetail, setSelectedPlanDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [activeModal, setActiveModal] = useState(null); // 'transfer' | 'freeze' | 'cancel' | null
+  const [modalBooking, setModalBooking] = useState(null);
 
   useEffect(() => {
     fetchProfileData?.();
   }, [fetchProfileData]);
 
-  const primaryChildName =
-    profile?.students?.[0]?.studentFirstName ||
-    profile?.adminMeta?.students?.[0]?.studentFirstName ||
-    'Leo';
+  /**
+   * Fetch plans and payments strictly from GET /api/parent/plans-payments
+   */
+  const fetchPlansAndPayments = useCallback(async () => {
+    setLoading(true);
+    setError(null);
 
-  const allBookings = useMemo(() => {
-    if (Array.isArray(profile?.bookings)) return profile.bookings;
-    if (profile?.groupedBookings && typeof profile.groupedBookings === "object") {
-      return Object.values(profile.groupedBookings).filter(Array.isArray).flat();
+    const token = localStorage.getItem('parentToken');
+    const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
+    const primaryBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+    const myHeaders = new Headers();
+    if (token) {
+      myHeaders.append('Authorization', `Bearer ${token}`);
     }
-    return profile?.combinedBookings || [];
-  }, [profile]);
 
-  const activeMembershipBooking = useMemo(() => {
-    return (
-      allBookings.find(
-        (b) =>
-          /membership/i.test(b?.serviceType || b?.planType || '') &&
-          b?.status !== 'cancelled'
-      ) ||
-      allBookings[0] ||
-      null
-    );
-  }, [allBookings]);
+    const requestOptions = {
+      method: 'GET',
+      headers: myHeaders,
+      redirect: 'follow',
+    };
+
+    try {
+      let res = await fetch(`${primaryBase}api/parent/plans-payments`, requestOptions);
+
+      if (!res.ok && !primaryBase.includes('localhost:5000')) {
+        try {
+          const localRes = await fetch('http://localhost:5000/api/parent/plans-payments', requestOptions);
+          if (localRes.ok) res = localRes;
+        } catch (_) {}
+      }
+
+      if (res.ok) {
+        const json = await res.json();
+        const list = json?.bookings || json?.data?.bookings || json?.data || [];
+        setBookings(Array.isArray(list) ? list : []);
+      } else {
+        const errJson = await res.json().catch(() => null);
+        setError(errJson?.message || errJson?.error || `Request failed (${res.status})`);
+      }
+    } catch (err) {
+      if (!primaryBase.includes('localhost:5000')) {
+        try {
+          const localRes = await fetch('http://localhost:5000/api/parent/plans-payments', requestOptions);
+          if (localRes.ok) {
+            const json = await localRes.json();
+            const list = json?.bookings || json?.data?.bookings || json?.data || [];
+            setBookings(Array.isArray(list) ? list : []);
+            setLoading(false);
+            return;
+          }
+        } catch (_) {}
+      }
+      setError(err?.message || 'Failed to fetch plans and payments.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const plan = searchParams.get('plan');
-    if (plan) setSelectedPlanDetail(plan);
-  }, [searchParams]);
+    fetchPlansAndPayments();
+  }, [fetchPlansAndPayments]);
 
-  // If viewing details for membership
-  if (selectedPlanDetail === 'leo' || selectedPlanDetail === 'membership') {
+  /**
+   * Fetch specific booking details strictly using:
+   * GET /api/parent/plans-payments/details/:bookingType/:id
+   */
+  const fetchBookingDetails = useCallback(async (booking) => {
+    if (!booking) return;
+    setDetailLoading(true);
+
+    const bType = (booking.bookingType || (booking.serviceType?.includes('trial') ? 'trial' : 'membership')).toLowerCase();
+    const bId = booking.id;
+
+    const token = localStorage.getItem('parentToken');
+    const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
+    const primaryBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+    const myHeaders = new Headers();
+    if (token) {
+      myHeaders.append('Authorization', `Bearer ${token}`);
+    }
+
+    const requestOptions = {
+      method: 'GET',
+      headers: myHeaders,
+      redirect: 'follow',
+    };
+
+    try {
+      let res = await fetch(`${primaryBase}api/parent/plans-payments/details/${bType}/${bId}`, requestOptions);
+
+      if (!res.ok && !primaryBase.includes('localhost:5000')) {
+        try {
+          const localRes = await fetch(`http://localhost:5000/api/parent/plans-payments/details/${bType}/${bId}`, requestOptions);
+          if (localRes.ok) res = localRes;
+        } catch (_) {}
+      }
+
+      if (res.ok) {
+        const json = await res.json();
+        const detailData = json?.booking || json?.data?.booking || json?.data || json;
+        setSelectedPlanDetail(detailData);
+      } else {
+        setSelectedPlanDetail(booking);
+      }
+    } catch (err) {
+      if (!primaryBase.includes('localhost:5000')) {
+        try {
+          const localRes = await fetch(`http://localhost:5000/api/parent/plans-payments/details/${bType}/${bId}`, requestOptions);
+          if (localRes.ok) {
+            const json = await localRes.json();
+            const detailData = json?.booking || json?.data?.booking || json?.data || json;
+            setSelectedPlanDetail(detailData);
+            setDetailLoading(false);
+            return;
+          }
+        } catch (_) {}
+      }
+      setSelectedPlanDetail(booking);
+    } finally {
+      setDetailLoading(false);
+    }
+  }, []);
+
+  /**
+   * Callback on action success to refresh plans list and selected detail
+   */
+  const handleActionSuccess = useCallback(() => {
+    fetchPlansAndPayments();
+    if (selectedPlanDetail) {
+      fetchBookingDetails(selectedPlanDetail);
+    }
+  }, [fetchPlansAndPayments, fetchBookingDetails, selectedPlanDetail]);
+
+  // Sync with legacy query param if present by navigating to dedicated see-details route
+  useEffect(() => {
+    const planParam = searchParams.get('plan');
+    if (planParam) {
+      navigate(`/payments/see-details/membership/${planParam}`, { replace: true });
+    }
+  }, [searchParams, navigate]);
+
+  /**
+   * Configuration helper for dynamic action buttons (Waiting List, Freeze, Transfer, Cancel, Reactivate, etc.)
+   */
+  const getActionConfig = useCallback(
+    (actionName, targetBooking) => {
+      const act = (actionName || '').trim().toLowerCase();
+
+      if (act.includes('reactivate')) {
+        return {
+          title: 'Reactivate Membership',
+          desc: 'Reactivate and book your weekly membership',
+          icon: <RotateCcw size={15} className="text-[#00D084]" />,
+          onClick: () => navigate('/book-membership'),
+        };
+      }
+
+      if (act.includes('start membership')) {
+        return {
+          title: 'Start Membership',
+          desc: 'Convert your trial to a full membership',
+          icon: <Star size={15} className="text-[#00D084]" />,
+          onClick: () => navigate('/book-membership'),
+        };
+      }
+
+      if (act.includes('waiting list')) {
+        return {
+          title: 'Add to Waiting List',
+          desc: 'Request a spot in another class or venue',
+          icon: <Clock size={15} className="text-[#00A6E3]" />,
+          onClick: () => navigate('/waiting-list'),
+        };
+      }
+
+      if (act.includes('freeze')) {
+        return {
+          title: 'Freeze membership',
+          desc: '1 month at a time · 2 left this year',
+          icon: <Snowflake size={15} className="text-[#00A6E3]" />,
+          onClick: () => {
+            setModalBooking(targetBooking);
+            setActiveModal('freeze');
+          },
+        };
+      }
+
+      if (act.includes('transfer')) {
+        return {
+          title: 'Transfer class',
+          desc: 'Move to another venue, day or time',
+          icon: <ArrowLeftRight size={15} className="text-[#00A6E3]" />,
+          onClick: () => {
+            setModalBooking(targetBooking);
+            setActiveModal('transfer');
+          },
+        };
+      }
+
+      if (act.includes('cancel')) {
+        return {
+          title: 'Cancel membership',
+          desc: 'Cancel membership immediately or at end of plan',
+          icon: <XCircle size={15} className="text-[#E5383B]" />,
+          titleColor: 'text-[#E5383B]',
+          onClick: () => {
+            setModalBooking(targetBooking);
+            setActiveModal('cancel');
+          },
+        };
+      }
+
+      if (act.includes('start membership')) {
+        return {
+          title: 'Start Membership',
+          desc: 'Convert your trial to a full membership',
+          icon: <Star size={15} className="text-[#00D084]" />,
+          onClick: () => navigate('/book-membership'),
+        };
+      }
+
+      if (act.includes('issue')) {
+        return {
+          title: 'Report an issue',
+          desc: 'Tell us about a problem',
+          icon: <Flag size={15} className="text-[#00A6E3]" />,
+          onClick: () => navigate('/surveys?tab=Issues'),
+        };
+      }
+
+      return {
+        title: actionName,
+        desc: '',
+        icon: <ChevronRight size={15} className="text-[#00A6E3]" />,
+        onClick: () => {},
+      };
+    },
+    [navigate]
+  );
+
+  // Map each backend booking strictly to PlanCard format
+  const mappedPlanCards = useMemo(() => {
+    return bookings.map((booking) => {
+      const isMembership = /membership/i.test(booking.serviceType || booking.bookingType || '');
+      const isTrial = /trial/i.test(booking.serviceType || booking.bookingType || '');
+
+      let icon = <Star size={18} className="stroke-[3]" />;
+      if (/camp/i.test(booking.serviceType || '')) {
+        icon = <Sun size={18} className="stroke-[3]" />;
+      } else if (/party/i.test(booking.serviceType || '')) {
+        icon = <Gift size={18} className="stroke-[3]" />;
+      } else if (/one-to-one|1:1/i.test(booking.serviceType || '')) {
+        icon = <User size={18} className="stroke-[3]" />;
+      } else if (isTrial) {
+        icon = <Sun size={18} className="stroke-[3]" />;
+      }
+
+      const childName = booking.student?.firstName || booking.student?.name || '';
+      const serviceTitle = [
+        booking.serviceType || booking.plan?.title || 'Class booking',
+        childName,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      const statusLabel = booking.status
+        ? booking.status.charAt(0).toUpperCase() + booking.status.slice(1)
+        : '';
+
+      const fields = [];
+
+      if (isMembership) {
+        if (booking.plan?.durationMonths || booking.plan?.duration || booking.plan?.title) {
+          fields.push({
+            label: 'Plan',
+            value: booking.plan?.duration
+              ? `${booking.plan.duration} months`
+              : booking.plan?.title,
+          });
+        }
+        if (booking.venue?.name || booking.venue?.area || booking.classSchedule?.day) {
+          fields.push({
+            label: 'Venue',
+            value: [
+              booking.venue?.area || booking.venue?.name?.split(' ')[0],
+              booking.classSchedule?.day ? booking.classSchedule.day.slice(0, 3).toUpperCase() : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          });
+        }
+        if (booking.plan?.monthlyPrice !== undefined || booking.plan?.price !== undefined) {
+          const priceVal = booking.plan?.monthlyPrice ?? booking.plan?.price;
+          fields.push({
+            label: 'Monthly',
+            value: `£${Number(priceVal).toFixed(2)}`,
+          });
+        }
+        if (booking.startDate || booking.createdAt) {
+          fields.push({
+            label: 'Started',
+            value: formatDate(booking.startDate || booking.createdAt),
+          });
+        }
+        if (booking.plan?.progress) {
+          fields.push({
+            label: 'Progress',
+            value: booking.plan.progress,
+            progress: booking.plan.progressPercentage,
+          });
+        }
+        if (booking.plan?.paymentMethod) {
+          fields.push({
+            label: 'Paid by',
+            value: booking.plan.paymentMethod,
+          });
+        }
+      } else if (isTrial) {
+        if (booking.classSchedule?.className) {
+          fields.push({
+            label: 'Class',
+            value: booking.classSchedule.className,
+          });
+        }
+        if (childName) {
+          fields.push({
+            label: 'Child',
+            value: childName,
+          });
+        }
+        if (booking.venue?.name || booking.venue?.area) {
+          fields.push({
+            label: 'Venue',
+            value: booking.venue?.area || booking.venue?.name?.split(' ')[0] || '',
+          });
+        }
+        if (booking.trialDate || booking.createdAt) {
+          fields.push({
+            label: 'Trial date',
+            value: formatDate(booking.trialDate || booking.createdAt),
+          });
+        }
+        if (booking.classSchedule?.time || booking.classSchedule?.startTime) {
+          fields.push({
+            label: 'Time',
+            value:
+              booking.classSchedule.time ||
+              `${booking.classSchedule.startTime || ''} - ${booking.classSchedule.endTime || ''}`.trim(),
+          });
+        }
+        if (booking.student?.abilityLevel || booking.classSchedule?.level) {
+          fields.push({
+            label: 'Level',
+            value: booking.student?.abilityLevel || booking.classSchedule?.level,
+          });
+        }
+      } else {
+        if (childName) fields.push({ label: 'Child', value: childName });
+        if (booking.venue?.name) fields.push({ label: 'Venue', value: booking.venue.name });
+        if (booking.createdAt) fields.push({ label: 'Date', value: formatDate(booking.createdAt) });
+        if (statusLabel) fields.push({ label: 'Status', value: statusLabel });
+      }
+
+      const rawActions = Array.isArray(booking.actions) ? booking.actions : [];
+      const buttons = [];
+
+      // If 'Reactivate Membership' is one of the actions, show it first
+      if (rawActions.some((a) => /reactivate/i.test(a))) {
+        buttons.push({
+          label: 'Reactivate Membership',
+          onClick: () => navigate('/book-membership'),
+        });
+      }
+
+      // If 'Start Membership' is one of the actions, put it first
+      if (rawActions.some((a) => /start\s*membership/i.test(a))) {
+        buttons.push({
+          label: 'Start Membership',
+          onClick: () => navigate('/book-membership'),
+        });
+      }
+
+      // Navigate to dedicated see-details route
+      const bType = (
+        booking.bookingType ||
+        (booking.serviceType?.includes('trial') ? 'trial' : 'membership')
+      ).toLowerCase();
+      buttons.push({
+        label: 'See details',
+        onClick: () => navigate(`/payments/see-details/${bType}/${booking.id}`, { state: { booking } }),
+      });
+
+      // Populate other action buttons dynamically according to booking.actions
+      rawActions.forEach((act) => {
+        if (/start\s*membership|reactivate/i.test(act)) return;
+        const config = getActionConfig(act, booking);
+        if (config) {
+          buttons.push({
+            label: act,
+            onClick: config.onClick,
+          });
+        }
+      });
+
+      return {
+        id: booking.id,
+        icon,
+        title: serviceTitle,
+        status: statusLabel,
+        fields,
+        buttons,
+        raw: booking,
+      };
+    });
+  }, [bookings, navigate, fetchBookingDetails, getActionConfig]);
+
+  // All payments flattened for the "Payments" tab directly from API
+  const allPayments = useMemo(() => {
+    const list = [];
+    bookings.forEach((b) => {
+      if (Array.isArray(b.payments)) {
+        b.payments.forEach((p) => {
+          list.push({
+            ...p,
+            bookingTitle: b.plan?.title || b.serviceType || '',
+            studentName: b.student?.name || b.student?.firstName || '',
+          });
+        });
+      }
+    });
+    return list.sort(
+      (a, b) =>
+        new Date(b.chargeDate || b.dueDate || b.createdAt || 0) -
+        new Date(a.chargeDate || a.dueDate || a.createdAt || 0)
+    );
+  }, [bookings]);
+
+  // Find direct debit booking for Payment Method tab
+  const directDebitBooking = useMemo(() => {
+    return bookings.find(
+      (b) => b.plan?.directDebitRef || b.payments?.some((p) => p.goCardlessMandateId)
+    );
+  }, [bookings]);
+
+  // Detail View: When a plan is selected
+  if (detailLoading) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-        {/* Back link */}
-        <button
-          onClick={() => setSelectedPlanDetail(null)}
-          className="flex items-center gap-2 text-xs font-bold text-[#042C89] hover:underline mb-4 cursor-pointer"
-        >
-          <ArrowLeft size={16} />
-          <span>Back to Plans &amp; payments</span>
-        </button>
-
-        {/* Heading */}
-        <PageHeading line1={`${primaryChildName}'s`} line2="membership." />
-
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
-          {/* LEFT: ATTENDANCE & PAYMENTS */}
-          <div className="space-y-6 min-w-0">
-            {/* Attendance Card */}
-            <div className={DETAIL_CARD}>
-              <h2 className="text-[18px] font-poppins font-bold text-[#042C89] leading-snug">Attendance</h2>
-              <p className="text-[13px] text-[#797A88] font-normal mt-0.5 mb-5">
-                Term 1 · Autumn 2026
-              </p>
-
-              {/* Attendance date tiles */}
-              <div className="grid grid-cols-5 sm:grid-cols-10 gap-2.5 mb-6">
-                {[
-                  { date: '20', month: 'Oct', status: 'attended' },
-                  { date: '27', month: 'Oct', status: 'attended' },
-                  { date: '3', month: 'Nov', status: 'away' },
-                  { date: '10', month: 'Nov', status: 'attended' },
-                  { date: '17', month: 'Nov', status: 'next' },
-                  { date: '24', month: 'Nov', status: 'upcoming' },
-                  { date: '1', month: 'Dec', status: 'upcoming' },
-                  { date: '8', month: 'Dec', status: 'upcoming' },
-                  { date: '15', month: 'Dec', status: 'upcoming' },
-                  { date: '22', month: 'Dec', status: 'upcoming' },
-                ].map((item, idx) => (
-                  <div
-                    key={idx}
-                    className={`h-[80px] rounded-2xl flex flex-col gap-2 items-center justify-center ${TILE_STYLES[item.status]}`}
-                  >
-                    <span className="text-[16px] font-bold leading-none">{item.date}</span>
-                    <span
-                      className={`text-[11px] font-bold mt-1.5 leading-none ${
-                        item.status === 'upcoming' ? 'text-[#797A88]' : ''
-                      }`}
-                    >
-                      {item.month}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Legend */}
-              <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[13px] font-bold text-[#34353B]">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#00D084]"></span>
-                  <span>Attended 3</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#F5A524]"></span>
-                  <span>Away 1 (no credit)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#042C89]"></span>
-                  <span>Next session</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Payments Table Card */}
-            <div className={`${DETAIL_CARD} lg:pb-[92px]`}>
-              <h2 className="text-[18px] font-poppins font-bold text-[#042C89] leading-snug">Payments</h2>
-              <p className="text-[13px] text-[#797A88] font-medium mt-0.5 mb-5">
-                Direct Debit on the 1st of each month
-              </p>
-
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[480px] table-fixed text-left">
-                  <colgroup>
-                    <col className="w-[21%]" />
-                    <col className="w-[41%]" />
-                    <col className="w-[16%]" />
-                    <col />
-                  </colgroup>
-                  <thead>
-                    <tr className="h-[38px] text-[12px] font-bold text-[#797A88]">
-                      <th className="pl-5 bg-[#F5F7FC] rounded-l-xl font-bold">Date</th>
-                      <th className="bg-[#F5F7FC] font-bold">Description</th>
-                      <th className="bg-[#F5F7FC] font-bold">Amount</th>
-                      <th className="bg-[#F5F7FC] rounded-r-xl font-bold">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {PAYMENTS.map((row, idx) => (
-                      <tr
-                        key={idx}
-                        className={`h-[60px] ${
-                          idx !== PAYMENTS.length - 1 ? 'border-b border-[#042C89]/10' : ''
-                        }`}
-                      >
-                        <td className="pl-5 text-[14px] font-bold text-[#042C89]">{row.date}</td>
-                        <td className="text-[14px] text-[#34353B] pr-2">{row.desc}</td>
-                        <td className="text-[14px] font-bold text-[#042C89]">{row.amount}</td>
-                        <td>
-                          {row.status === 'Paid' ? (
-                            <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-[#DDF8EC] text-[#067A4B] text-[12px] font-bold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#00D084]"></span>
-                              Paid
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-[#EEF1F6] text-[#4B5563] text-[12px] font-bold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#797A88]"></span>
-                              Scheduled
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: PLAN STATUS & MANAGE MEMBERSHIP */}
-       <div className="space-y-6 min-w-0">
-            {/* Plan Status Card */}
-            <div className="bg-[#042C89] rounded-[24px] p-4 text-white">
-              {/* Green status box */}
-              <div className="relative overflow-hidden rounded-[20px] bg-[#10D184] h-20 px-6 flex flex-col justify-center text-[#042C89]">
-                {/* darker green swoosh (bottom-right) */}
-                <div className="absolute top-[26px] -right-[115px] w-[244px] h-[244px] rounded-full bg-[#0AAE6B] pointer-events-none" />
-                <div className="relative z-10">
-                  <p className="text-[16px] font-bold leading-tight">Plan status</p>
-                  <p className="text-[14px] font-bold">Active</p>
-                </div>
-              </div>
-
-              <div className="px-5">
-                {/* Account holder */}
-                <div className="flex items-center gap-3 mt-6">
-                  <div className="w-14 h-14 rounded-full bg-[#0A9BDC] text-white text-xl font-bold flex items-center justify-center shrink-0">
-                    S
-                  </div>
-                  <div>
-                    <p className="text-[16px] font-bold text-white leading-tight">Account holder</p>
-                    <p className="text-[13px] text-[#C9D3F0] mt-0.5">Sarah Smith · Mum</p>
-                  </div>
-                </div>
-
-                {/* Details */}
-                <div className="mt-5">
-                  {[
-                    ['Venue', 'Wimbledon · Tuesdays'],
-                    ['Plan', '12 months · Leo'],
-                    ['Monthly price', '£51.99'],
-                    ['Next payment', '1 Nov 2026'],
-                    ['Direct Debit ref', 'SAMBA-LEO-0312'],
-                  ].map(([label, value]) => (
-                    <div key={label} className="py-2.5 border-b border-white/15">
-                      <span className="text-[13px] font-semibold text-[#C9D3F0] block mb-0.5">{label}</span>
-                      <span className="text-[16px] font-bold text-white block">{value}</span>
-                    </div>
-                  ))}
-
-                  <div className="py-2.5">
-                    <span className="text-[13px] font-semibold text-[#C9D3F0] mb-[0.5px] block">Progress</span>
-                    <div className="flex items-center justify-between text-[16px] font-bold text-white">
-                      <span>1 of 12 months</span>
-                      <span className="text-[13px] text-[#C9D3F0] font-bold">8%</span>
-                    </div>
-                    <div className="w-full h-[8px] bg-white/20 rounded-full overflow-hidden mt-1.5">
-                      <div className="h-full bg-[#00D084] rounded-full w-[8%]"></div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Email button (slightly wider than the fields above) */}
-                <button
-                  onClick={() => showSuccess("Support", "Opening support email...")}
-                  className="mt-7 -mx-1.5 w-[calc(100%+12px)] h-[52px] rounded-full bg-white border-2 border-[#00D084] text-[#0A7A4B] hover:bg-gray-50 font-bold text-[14px] flex items-center justify-center gap-2 transition cursor-pointer"
-                >
-                  <Mail size={12} className='stroke-[3]'/>
-                  <span>Questions? Email us</span>
-                </button>
-
-                <a
-                  href="https://samba.com/leaving"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block text-center mt-2 pb-1"
-                >
-                  <span className="block text-[14px] font-bold pt-1 text-white">Leaving Samba?</span>
-                  <span className="block text-[12px] text-white/75 pt-2 hover:text-white">
-                    See your plan terms first
-                  </span>
-                </a>
-              </div>
-            </div>
-
-            {/* Manage Membership Card */}
-            <div className="bg-white rounded-[20px] p-4 border border-[#042C89]/10">
-              <h3 className="text-[17px] font-poppins font-bold text-[#042C89] px-1.5 mb-3">
-                Manage membership
-              </h3>
-
-              <div className="space-y-3">
-                {[
-                  {
-                    title: 'Transfer class',
-                    desc: 'Move to another venue, day or time',
-                    icon: <ArrowLeftRight size={15} className="text-[#00A6E3]" />,
-                  },
-                  {
-                    title: 'Freeze membership',
-                    desc: '1 month at a time · 2 left this year',
-                    icon: <Snowflake size={15} className="text-[#00A6E3]" />,
-                  },
-                  {
-                    title: 'Cancel membership',
-                    desc: 'Turn off auto-renew at the end of the plan',
-                    icon: <XCircle size={15} className="text-[#E5383B]" />,
-                    titleColor: 'text-[#E5383B]',
-                  },
-                  {
-                    title: 'Report an issue',
-                    desc: 'Tell us about a problem',
-                    icon: <Flag size={15} className="text-[#00A6E3]" />,
-                  },
-                ].map((item, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      if (item.title === 'Transfer class') setActiveModal('transfer');
-                      else if (item.title === 'Freeze membership') setActiveModal('freeze');
-                      else if (item.title === 'Cancel membership') setActiveModal('cancel');
-                      else if (item.title === 'Report an issue') navigate('/surveys?tab=Issues');
-                    }}
-                    className="w-full px-3 py-3 rounded-2xl bg-[#F5F7FC] hover:bg-[#EDF1FA] flex items-center justify-between text-left transition cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 stroke-[3] h-8 rounded-full bg-white flex items-center justify-center shrink-0">
-                        {item.icon}
-                      </div>
-                      <div className="min-w-0">
-                        <p className={`text-[15px] font-bold ${item.titleColor || 'text-[#042C89]'}`}>
-                          {item.title}
-                        </p>
-                        <p className="text-[12px] text-[#797A88] truncate">{item.desc}</p>
-                      </div>
-                    </div>
-                    <ChevronRight size={15}  className="text-[#797A88] stroke-[3] shrink-0 group-hover:translate-x-0.5 transition" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Membership Modals */}
-        <CancelMembershipModal
-          isOpen={activeModal === 'cancel'}
-          onClose={() => setActiveModal(null)}
-          onSwitchToTransfer={() => setActiveModal('transfer')}
-          booking={activeMembershipBooking || { students: [{ studentFirstName: primaryChildName }] }}
-        />
-        <FreezeMembershipModal
-          isOpen={activeModal === 'freeze'}
-          onClose={() => setActiveModal(null)}
-          booking={activeMembershipBooking || { students: [{ studentFirstName: primaryChildName }] }}
-        />
-        <TransferClassModal
-          isOpen={activeModal === 'transfer'}
-          onClose={() => setActiveModal(null)}
-          booking={activeMembershipBooking || { students: [{ studentFirstName: primaryChildName }] }}
-        />
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto py-28 flex justify-center items-center">
+        <Loader />
       </div>
     );
   }
 
-  // View 1: Main Plans & Payments List
-  const openDetails = () => setSelectedPlanDetail('leo');
-  const openReceipt = () => showSuccess("Receipt", "Opening receipt download...");
+  if (selectedPlanDetail) {
+    return (
+      <BookingDetailView
+        booking={selectedPlanDetail}
+        profile={profile}
+        onBack={() => setSelectedPlanDetail(null)}
+        getActionConfig={getActionConfig}
+        activeModal={activeModal}
+        setActiveModal={setActiveModal}
+        modalBooking={modalBooking}
+        setModalBooking={setModalBooking}
+        onActionSuccess={handleActionSuccess}
+      />
+    );
+  }
 
+  // Main List View
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto animate-fadeIn">
       {/* HEADER */}
       <PageHeading line1="Your plans" line2="and payments." />
 
-      {/* TABS & POINTS ROW */}
+      {/* TABS ROW */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         {/* Tabs */}
         <div className="inline-flex self-start items-center gap-3 bg-white border border-[#042C89]/10 p-2 rounded-full max-w-full overflow-x-auto">
@@ -436,9 +520,7 @@ const PlansAndPayments = () => {
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`min-h-[44px] px-5 rounded-full text-[15px] font-bold whitespace-nowrap transition cursor-pointer ${
-                activeTab === tab
-                  ? 'bg-[#042C89] text-white'
-                  : 'text-[#042C89] hover:bg-gray-50'
+                activeTab === tab ? 'bg-[#042C89] text-white' : 'text-[#042C89] hover:bg-gray-50'
               }`}
             >
               {tab}
@@ -446,98 +528,112 @@ const PlansAndPayments = () => {
           ))}
         </div>
 
-        {/* Points Pill */}
-        <div className="inline-flex self-start lg:self-auto items-center gap-3 bg-white border border-[#042C89]/10 p-2 pl-3 rounded-full">
-          <span className="w-7 h-7 rounded-full bg-[#FFDE14] flex items-center justify-center shrink-0">
-<img src="/Samba-connect-images/icon-star-badge-navy.png" className='w-3' alt="" />          </span>
-          <span className="text-[14px] font-bold text-[#042C89] whitespace-nowrap">
-            You&apos;ve collected 350 points
-          </span>
-          <Link
-            to="/refer"
-            className="h-10 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] flex items-center whitespace-nowrap transition"
-          >
-            See rewards
-          </Link>
+        {/* Points Pill (only displayed if points available in profile) */}
+        {typeof (profile?.points ?? profile?.rewardPoints) === 'number' && (
+          <div className="inline-flex self-start lg:self-auto items-center gap-3 bg-white border border-[#042C89]/10 p-2 pl-3 rounded-full">
+            <span className="w-7 h-7 rounded-full bg-[#FFDE14] flex items-center justify-center shrink-0">
+              <img src="/Samba-connect-images/icon-star-badge-navy.png" className="w-3" alt="" />
+            </span>
+            <span className="text-[14px] font-bold text-[#042C89] whitespace-nowrap">
+              You&apos;ve collected {profile.points ?? profile.rewardPoints} points
+            </span>
+            <Link
+              to="/refer"
+              className="h-10 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] flex items-center whitespace-nowrap transition"
+            >
+              See rewards
+            </Link>
+          </div>
+        )}
+      </div>
+
+      {/* CONTENT AREA: LOADER / ERROR / TABS */}
+      {loading ? (
+        <div className="py-20 flex justify-center items-center">
+          <Loader />
         </div>
-      </div>
+      ) : error ? (
+        <div className="bg-white rounded-[28px] border border-red-200 p-8 text-center shadow-xs">
+          <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center mb-3">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h3 className="text-base font-bold text-[#042C89] mb-1">Failed to load plans and payments</h3>
+          <p className="text-xs sm:text-sm text-[#797A88] mb-4 max-w-md mx-auto">{error}</p>
+          <button
+            onClick={fetchPlansAndPayments}
+            className="px-5 py-2 rounded-full bg-[#042C89] text-white text-xs sm:text-sm font-bold hover:bg-[#032066] transition cursor-pointer shadow-xs"
+          >
+            Try Again
+          </button>
+        </div>
+      ) : activeTab === 'Plans & bookings' ? (
+        <div className="space-y-6">
+          {mappedPlanCards.length === 0 ? (
+            <div className="bg-white rounded-[28px] p-10 border border-[#042C89]/10 text-center">
+              <div className="w-16 h-16 rounded-full bg-[#E8FAF2] text-[#00D084] mx-auto flex items-center justify-center mb-4">
+                <Star size={32} />
+              </div>
+              <h3 className="text-base sm:text-lg font-bold text-[#042C89] mb-1">No plans or bookings found</h3>
+              <p className="text-xs sm:text-sm text-[#797A88] mb-5">
+                You currently do not have any active memberships or class bookings.
+              </p>
+              <Link
+                to="/find-a-class"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#042C89] text-white text-xs sm:text-sm font-bold hover:bg-[#032066] transition"
+              >
+                Find a Class
+              </Link>
+            </div>
+          ) : (
+            mappedPlanCards.map((card) => (
+              <PlanCard
+                key={card.id}
+                icon={card.icon}
+                title={card.title}
+                status={card.status}
+                fields={card.fields}
+                buttons={card.buttons}
+              />
+            ))
+          )}
+        </div>
+      ) : activeTab === 'Payments' ? (
+        <AllPaymentsTab allPayments={allPayments} />
+      ) : (
+        <PaymentMethodTab directDebitBooking={directDebitBooking} profile={profile} />
+      )}
 
-      {/* PLANS LIST */}
-      <div className="space-y-6">
-        <PlanCard
-          icon={<Star size={18} className='stroke-[3]' />}
-          title="Weekly classes membership · Leo"
-          status="Active"
-          fields={[
-            { label: 'Plan', value: '12 months' },
-            { label: 'Venue', value: 'Wimbledon · Tue' },
-            { label: 'Monthly', value: '£51.99' },
-            { label: 'Started', value: '17 Oct 2026' },
-            { label: 'Progress', value: '1 of 12 months', progress: 8 },
-            { label: 'Paid by', value: 'Direct Debit' },
-          ]}
-          buttons={[
-            { label: 'See details', onClick: openDetails },
-            { label: 'Attendance', onClick: openDetails },
-            { label: 'Payments', onClick: openDetails },
-          ]}
-        />
-
-        <PlanCard
-          icon={<Sun size={18}  className='stroke-[3]' />}
-          title="Holiday camp · Easter Skills Accelerator"
-          status="Booked"
-          fields={[
-            { label: 'Camp', value: 'Easter · 4 days' },
-            { label: 'Child', value: 'Leo' },
-            { label: 'Venue', value: 'Wimbledon' },
-            { label: 'Paid', value: '£79.00 by card' },
-            { label: 'Booked', value: '2 Mar 2027' },
-            { label: 'Discount', value: '£20 camp credit' },
-          ]}
-          buttons={[
-            { label: 'See details', onClick: openDetails },
-            { label: 'Receipt', onClick: openReceipt },
-          ]}
-        />
-
-        <PlanCard
-          icon={<Gift size={18}  className='stroke-[3]' />}
-          title="Birthday party · Gold package"
-          status="Completed"
-          fields={[
-            { label: 'Package', value: 'Gold' },
-            { label: 'Paid', value: '£315.00 by card' },
-            { label: 'Party date', value: '12 Sep 2026' },
-            { label: 'Venue', value: 'Wimbledon' },
-            { label: 'Coach', value: 'Ethan' },
-            { label: 'Booked', value: '20 Aug 2026' },
-          ]}
-          buttons={[
-            { label: 'See details', onClick: openDetails },
-            { label: 'Receipt', onClick: openReceipt },
-          ]}
-        />
-
-        <PlanCard
-          icon={<User size={18}  className='stroke-[3]' />}
-          title="One-to-one training · Mia"
-          status="Completed"
-          fields={[
-            { label: 'Package', value: '5 sessions' },
-            { label: 'Paid', value: '£199.99 by card' },
-            { label: 'Venue', value: 'Greenwich' },
-            { label: 'Coach', value: 'Kym' },
-            { label: 'Sessions', value: '5 of 5' },
-            { label: 'Booked', value: '1 Jul 2026' },
-          ]}
-          buttons={[
-            { label: 'See details', onClick: openDetails },
-            { label: 'Receipt', onClick: openReceipt },
-            { label: 'Attendance', onClick: openDetails },
-          ]}
-        />
-      </div>
+      {/* Membership Modals */}
+      <CancelMembershipModal
+        isOpen={activeModal === 'cancel'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        onSwitchToTransfer={() => setActiveModal('transfer')}
+        booking={modalBooking || selectedPlanDetail}
+        onSuccess={handleActionSuccess}
+      />
+      <FreezeMembershipModal
+        isOpen={activeModal === 'freeze'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        booking={modalBooking || selectedPlanDetail}
+        onSuccess={handleActionSuccess}
+      />
+      <TransferClassModal
+        isOpen={activeModal === 'transfer'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        booking={modalBooking || selectedPlanDetail}
+        onSuccess={handleActionSuccess}
+      />
     </div>
   );
 };

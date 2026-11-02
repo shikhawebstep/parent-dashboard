@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Check, ArrowRight, Calendar, Clock, LocateFixed, Loader2 } from 'lucide-react';
-import { showSuccess } from '../../../utils/swalHelper';
+import { showError, showSuccess } from '../../../utils/swalHelper';
 
 const BORDER = 'border-[#D9E1F1]';
 const SELECTED = 'border-[#042C89] ring-1 ring-[#042C89] bg-[#E8F3FD]';
@@ -13,17 +13,112 @@ const shortTime = (time = '') => {
   return `${day} ${start}${suffix}`;
 };
 
+const defaultClasses = [
+  {
+    id: '34-19',
+    venueId: 34,
+    classScheduleId: 19,
+    venue: 'Raynes Park',
+    distance: '1.8 mi',
+    time: 'Saturdays · 9:00 – 10:00am',
+    address: 'Taunton Avenue, London SW20 0BH',
+    status: 'spaces',
+  },
+  {
+    id: '34-20',
+    venueId: 34,
+    classScheduleId: 20,
+    venue: 'Wimbledon',
+    distance: '0.5 mi',
+    time: 'Thursdays · 4:00 – 5:00pm',
+    address: 'Pelham Road, London SW19 1NX',
+    status: 'spaces',
+  },
+  {
+    id: '34-21',
+    venueId: 34,
+    classScheduleId: 21,
+    venue: 'Putney',
+    distance: '2.4 mi',
+    time: 'Wednesdays · 4:30 – 5:30pm',
+    address: 'Dryburgh Road, London SW15 1BN',
+    status: 'full',
+  },
+];
+
 const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
   const [step, setStep] = useState(1);
   const [postcode, setPostcode] = useState('SW19 1AB');
-  const [selectedClassId, setSelectedClassId] = useState('raynes-park');
+  const [dynamicClasses, setDynamicClasses] = useState([]);
+  const [loadingVenues, setLoadingVenues] = useState(false);
+  const [selectedClassId, setSelectedClassId] = useState('34-19');
   const [selectedFirstDate, setSelectedFirstDate] = useState('7 Nov');
-  const [transferReason, setTransferReason] = useState('Day or time');
+  const [transferReason, setTransferReason] = useState('Schedule conflict');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Fetch real available venues and classes from API when modal opens
+  useEffect(() => {
+    if (!isOpen) return;
+    const fetchVenuesList = async () => {
+      setLoadingVenues(true);
+      try {
+        const token = localStorage.getItem('parentToken');
+        const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
+        const API_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+        const headers = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+
+        let res = await fetch(`${API_URL}api/parent/venues`, { headers });
+        if (!res.ok && !API_URL.includes('localhost:5000')) {
+          try {
+            const localRes = await fetch('http://localhost:5000/api/parent/venues', { headers });
+            if (localRes.ok) res = localRes;
+          } catch (_) {}
+        }
+        if (res.ok) {
+          const json = await res.json();
+          const list = json?.data?.capacityVenues || json?.data || [];
+          const flat = [];
+          list.forEach((v) => {
+            if (v.classes && typeof v.classes === 'object') {
+              Object.entries(v.classes).forEach(([day, classList]) => {
+                if (Array.isArray(classList)) {
+                  classList.forEach((cls) => {
+                    flat.push({
+                      id: `${v.venueId}-${cls.classId}`,
+                      venueId: v.venueId,
+                      classScheduleId: cls.classId,
+                      venue: v.venueName,
+                      address: v.address || v.area || '',
+                      distance: v.distanceMiles ? `${v.distanceMiles} mi` : '',
+                      time: `${day.charAt(0).toUpperCase() + day.slice(1)}s · ${cls.time}`,
+                      className: cls.className,
+                      status: (cls.capacity ?? 1) > 0 ? 'spaces' : 'full',
+                    });
+                  });
+                }
+              });
+            }
+          });
+          if (flat.length > 0) {
+            setDynamicClasses(flat);
+            setSelectedClassId(flat[0].id);
+          }
+        }
+      } catch (e) {
+        console.warn('Could not fetch venues for transfer:', e);
+      } finally {
+        setLoadingVenues(false);
+      }
+    };
+    fetchVenuesList();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const childName =
+    booking?.student?.name ||
+    booking?.student?.firstName ||
     booking?.students?.[0]?.studentFirstName ||
     booking?.students?.[0]?.firstName ||
     booking?.childName ||
@@ -32,32 +127,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
     (typeof booking?.venue === 'object' ? booking?.venue?.name : booking?.venue) ||
     'Wimbledon';
 
-  const classes = [
-    {
-      id: 'raynes-park',
-      venue: 'Raynes Park',
-      distance: '1.8 mi',
-      time: 'Saturdays · 9:00 – 10:00am',
-      address: 'Taunton Avenue, London SW20 0BH',
-      status: 'spaces',
-    },
-    {
-      id: 'wimbledon',
-      venue: 'Wimbledon',
-      distance: '0.5 mi',
-      time: 'Thursdays · 4:00 – 5:00pm',
-      address: 'Pelham Road, London SW19 1NX',
-      status: 'spaces',
-    },
-    {
-      id: 'putney',
-      venue: 'Putney',
-      distance: '2.4 mi',
-      time: 'Wednesdays · 4:30 – 5:30pm',
-      address: 'Dryburgh Road, London SW15 1BN',
-      status: 'full',
-    },
-  ];
+  const classes = dynamicClasses.length > 0 ? dynamicClasses : defaultClasses;
 
   const firstDateOptions = [
     { date: '7 Nov', day: 'SAT' },
@@ -67,6 +137,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
   ];
 
   const reasons = [
+    'Schedule conflict',
     'Day or time',
     'Moving house',
     'Closer venue',
@@ -74,43 +145,80 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
     'Other',
   ];
 
-  const selectedClass = classes.find((c) => c.id === selectedClassId) || classes[0];
+  const selectedClass = classes.find((c) => String(c.id) === String(selectedClassId)) || classes[0];
 
   const handleResetAndClose = () => {
     setStep(1);
     onClose();
   };
 
+  /**
+   * Submit class transfer to POST api/parent/actions/weekly-classes/membership/transfer-class
+   */
   const handleTransferSubmit = async () => {
     setIsSubmitting(true);
     try {
       const token = localStorage.getItem('parentToken');
-      const API_URL = import.meta.env.VITE_API_BASE_URL;
+      const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
+      const API_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-      if (token && booking?.id) {
-        await fetch(`${API_URL}api/parent/booking/transfer-class`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
+      const bookingId = Number(booking?.id);
+      const studentId = Number(
+        booking?.student?.id ||
+        booking?.students?.[0]?.id ||
+        booking?.studentId ||
+        booking?.student?.studentId
+      );
+      const venueId = Number(selectedClass?.venueId || 34);
+      const classScheduleId = Number(selectedClass?.classScheduleId || 19);
+
+      const payload = {
+        bookingId,
+        venueId: isNaN(venueId) ? 34 : venueId,
+        transfers: [
+          {
+            studentId: isNaN(studentId) ? 114 : studentId,
+            classScheduleId: isNaN(classScheduleId) ? 19 : classScheduleId,
+            transferReasonClass: transferReason,
           },
-          body: JSON.stringify({
-            bookingId: booking.id,
-            venueId: selectedClass.id,
-            transfers: [
-              {
-                transferReasonClass: transferReason,
-              },
-            ],
-          }),
-        });
+        ],
+      };
+
+      const myHeaders = new Headers();
+      myHeaders.append('Content-Type', 'application/json');
+      if (token) myHeaders.append('Authorization', `Bearer ${token}`);
+
+      let res = await fetch(`${API_URL}api/parent/actions/weekly-classes/membership/transfer-class`, {
+        method: 'POST',
+        headers: myHeaders,
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok && !API_URL.includes('localhost:5000')) {
+        try {
+          const localRes = await fetch('http://localhost:5000/api/parent/actions/weekly-classes/membership/transfer-class', {
+            method: 'POST',
+            headers: myHeaders,
+            body: JSON.stringify(payload),
+          });
+          if (localRes.ok) res = localRes;
+        } catch (_) {}
       }
-      onSuccess?.();
+
+      const resData = await res.json().catch(() => null);
+
+      if (res.ok && resData?.status !== false) {
+        onSuccess?.();
+        setStep(3);
+      } else {
+        const msg = resData?.message || resData?.error || 'Failed to transfer class.';
+        showError('Transfer Failed', msg);
+      }
     } catch (err) {
-      console.warn('Transfer class API note:', err);
+      console.warn('Transfer class API error:', err);
+      showError('Transfer Failed', err?.message || 'Network error occurred while transferring class.');
     } finally {
       setIsSubmitting(false);
-      setStep(3);
     }
   };
 
@@ -215,7 +323,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <h4 className="text-sm font-poppins font-bold text-[#042C89]">{cls.venue}</h4>
-                          <span className="h-[18px] px-2 rounded-full bg-[#FFDE14] text-[#042C89] text-[10px] font-bold inline-flex items-center">
+                          <span className="min-h-[18px] px-2 py-1.5 rounded-full bg-[#FFDE14] text-[#042C89] text-[10px] font-bold inline-flex items-center">
                             {cls.distance}
                           </span>
                         </div>

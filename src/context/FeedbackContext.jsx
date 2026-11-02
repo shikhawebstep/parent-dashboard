@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { showError } from "../../utils/swalHelper";
 
@@ -11,8 +11,7 @@ export const FeedbackProvider = ({ children }) => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
-
-    const fetchFeedbackData = async () => {
+    const fetchFeedbackData = useCallback(async () => {
         const token = localStorage.getItem("parentToken");
         const parentData = JSON.parse(localStorage.getItem("parentData"));
         const parentId = parentData?.id;
@@ -38,25 +37,15 @@ export const FeedbackProvider = ({ children }) => {
             setFeedback(response.data?.data?.feedbacks ?? response.feedbacks);
         } catch (err) {
             console.error("Error fetching feedback:", err);
-
-            // ✅ Extract API error message safely
             const errorMessage =
                 err?.response?.data?.message ||
                 err?.response?.data?.error ||
                 "Something went wrong while fetching feedback.";
-
             setError(errorMessage);
-
-            // ✅ Show SweetAlert
-            showError("Error", errorMessage);
-
         } finally {
             setLoading(false);
         }
-    };
-
-
-
+    }, []);
 
     return (
         <FeedbackContext.Provider

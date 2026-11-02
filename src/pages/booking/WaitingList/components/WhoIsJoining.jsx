@@ -4,6 +4,7 @@ import { useToast } from "../../../../components/common/Toaster";
 import { Loader2, UserCheck } from "lucide-react";
 import { checkParentEmail, createWaitingListBooking } from "../../../../services/venueService";
 import { SambaLoginModal } from "../../Membership/SambaLoginModal";
+import { SavedChildrenSelector, useSavedStudents } from "../../../../components/booking/SavedChildrenSelector";
 
 const WL = "https://webstepdev.com/demo/syncoWebsiteImages/waitinglist";
 const IMG = {
@@ -301,7 +302,40 @@ function NavButtons({ onBack, onNext, nextLabel = "Continue", loading = false, d
 }
 
 /* ---------- STEP 1: Who's joining ---------- */
-function StepWhoJoining({ venue, count, setCount, onNext, onBack, onOpenLogin }) {
+function StepWhoJoining({ venue, count, setCount, onNext, onBack, onOpenLogin, onSyncKids }) {
+  const students = useSavedStudents();
+  const hasSavedStudents = Array.isArray(students) && students.length > 0;
+  const [isManualCount, setIsManualCount] = useState(false);
+  const [selectedChildIds, setSelectedChildIds] = useState(() => {
+    if (hasSavedStudents) return [students[0].id];
+    return [];
+  });
+
+  const syncKids = (ids) => {
+    if (!onSyncKids) return;
+    const selectedObjs = students.filter((s) => ids.includes(s.id));
+    onSyncKids(selectedObjs);
+  };
+
+  useEffect(() => {
+    if (hasSavedStudents && selectedChildIds.length > 0) {
+      syncKids(selectedChildIds);
+    }
+  }, []);
+
+  const handleToggleChild = (child) => {
+    let nextIds;
+    if (selectedChildIds.includes(child.id)) {
+      if (selectedChildIds.length === 1) return;
+      nextIds = selectedChildIds.filter((id) => id !== child.id);
+    } else {
+      nextIds = [...selectedChildIds, child.id];
+    }
+    setSelectedChildIds(nextIds);
+    setCount(nextIds.length);
+    syncKids(nextIds);
+  };
+
   return (
     <>
       <StepTop onBack={onBack} label="About 1 min" />
@@ -310,39 +344,27 @@ function StepWhoJoining({ venue, count, setCount, onNext, onBack, onOpenLogin })
       <Heading line1="Who’s joining" line2="the list?" />
 
       <p className="poppins text-[#797A88] text-[15px] sm:text-[16px] font-semibold mb-6 sm:mb-8">
-        How many children would you like to add?
+        {!isManualCount && hasSavedStudents
+          ? "Pick from your children. Details are already saved."
+          : "How many children would you like to add?"}
       </p>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        {COUNTS.map((c) => {
-          const selected = count === c.value;
-          return (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => setCount(c.value)}
-              className={`relative w-full sm:max-w-[168px] h-[110px] sm:h-[150px] rounded-[16px] sm:rounded-[18px] border-2 flex flex-col items-center justify-center transition-colors cursor-pointer ${selected
-                  ? "bg-[#E6F4FB] border-[#042C89]"
-                  : "bg-white border-[#C9D3F0] hover:border-[#00A6E3]"
-                }`}
-            >
-              {selected && (
-                <span className="absolute top-2.5 right-2.5 w-[18px] h-[18px] rounded-full bg-[#042C89] flex items-center justify-center">
-                  <CheckIcon size={10} color="#fff" />
-                </span>
-              )}
-              <span className="poppins text-[#34353B] font-bold text-[34px] sm:text-[44px] leading-none">{c.display}</span>
-              <span className="poppins text-[#797A88] text-[11px] sm:text-[12px] mt-2">{c.label}</span>
-            </button>
-          );
-        })}
+      <div className="mb-6">
+        <SavedChildrenSelector
+          selectedChildIds={selectedChildIds}
+          onToggleChild={handleToggleChild}
+          isManualCount={isManualCount}
+          setIsManualCount={setIsManualCount}
+          childrenCount={count}
+          setChildrenCount={setCount}
+        />
       </div>
 
       <div className="flex items-center gap-3 bg-[#EEF1F8] rounded-[12px] px-4 py-3.5 mb-6 sm:mb-8">
-        <div className="shrink-0 w-[26px]  h-[26px] flex justify-center items-center p-1.5 rounded-full bg-[#34353B]">
+        <div className="shrink-0 w-[26px] h-[26px] flex justify-center items-center p-1.5 rounded-full bg-[#34353B]">
           <InfoIcon />
         </div>
-        <span className="poppins text-[#34353B]  text-[12px] sm:text-[13px] font-semibold">
+        <span className="poppins text-[#34353B] text-[12px] sm:text-[13px] font-semibold">
           Each child joins the list for their own age group.
         </span>
       </div>
@@ -864,6 +886,23 @@ const WhoJoining = ({ venue = DEFAULT_VENUE, selectedClass = null, onExit, onTri
   const updateParent = (patch) => setParent((p) => ({ ...p, ...patch }));
   const updateAccount = (patch) => setAccount((a) => ({ ...a, ...patch }));
 
+  const handleSyncKidsFromSelector = (selectedObjs) => {
+    if (!selectedObjs || selectedObjs.length === 0) return;
+    setKids(
+      selectedObjs.map((s) => ({
+        firstName: s.firstName || "",
+        lastName: s.lastName || "",
+        dd: s.dobDay || "",
+        mm: s.dobMonth || "",
+        yyyy: s.dobYear || "",
+        gender: s.gender === 'boy' ? 'Boy' : s.gender === 'girl' ? 'Girl' : s.gender || "",
+        needs: s.medicalDetails || "None",
+        allergies: s.medicalDetails || "",
+        other: "",
+      }))
+    );
+  };
+
   const fromStep1 = () => {
     setKids((prev) => Array.from({ length: count }, (_, i) => prev[i] || emptyChild()));
     setChildIdx(0);
@@ -1073,6 +1112,7 @@ const WhoJoining = ({ venue = DEFAULT_VENUE, selectedClass = null, onExit, onTri
                 setCount={setCount}
                 onNext={fromStep1}
                 onBack={goBack}
+                onSyncKids={handleSyncKidsFromSelector}
                 onOpenLogin={() => {
                   if (onLogin) onLogin();
                   else setLoginModalOpen(true);

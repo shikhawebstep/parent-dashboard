@@ -64,7 +64,7 @@ const AddFeedbackModal = ({ isOpen, onClose, onFeedbackAdded }) => {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C89]/40 backdrop-blur-xs p-4 animate-fadeIn">
-            <div className="bg-white w-full max-w-[680px] max-h-[95vh] overflow-y-auto rounded-[28px] p-6 sm:p-9 shadow-2xl relative">
+            <div className="bg-white w-full max-w-[680px] max-h-[95vh] overflow-y-auto no-scrollbar rounded-[28px] p-6 sm:p-9 shadow-2xl relative">
                 {/* Close Button */}
                 <button
                     onClick={onClose}

@@ -1,24 +1,61 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { X, Snowflake, ArrowRight, Loader2 } from 'lucide-react';
+import { showError, showSuccess } from '../../../utils/swalHelper';
 
-const reasons = ['Injury or illness', 'Holiday', 'School or exams', 'Other'];
-
-const startDateOptions = [
-  { date: '3 Nov', day: 'TUE', start: 'Tue 3 Nov', last: 'Tue 1 Dec', back: 'Tue 8 Dec' },
-  { date: '10 Nov', day: 'TUE', start: 'Tue 10 Nov', last: 'Tue 8 Dec', back: 'Tue 15 Dec' },
-  { date: '17 Nov', day: 'TUE', start: 'Tue 17 Nov', last: 'Tue 15 Dec', back: 'Tue 22 Dec' },
-  { date: '24 Nov', day: 'TUE', start: 'Tue 24 Nov', last: 'Tue 22 Dec', back: 'Tue 29 Dec' },
+const reasons = [
+  'Student traveling abroad',
+  'Injury or illness',
+  'Holiday',
+  'School or exams',
+  'Other',
 ];
+
+const generateFreezeDateOptions = () => {
+  const options = [];
+  const today = new Date();
+  for (let i = 1; i <= 4; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i * 7);
+    const startStr = d.toISOString().split('T')[0];
+
+    const reactivateDate = new Date(d);
+    reactivateDate.setMonth(reactivateDate.getMonth() + 1);
+    const reactivateStr = reactivateDate.toISOString().split('T')[0];
+
+    const lastFrozenDate = new Date(reactivateDate);
+    lastFrozenDate.setDate(lastFrozenDate.getDate() - 1);
+
+    const labelDate = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const dayName = d.toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase();
+    const fullStart = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const fullLast = lastFrozenDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const fullBack = reactivateDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+    options.push({
+      date: labelDate,
+      day: dayName,
+      startDate: startStr,
+      reactivateDate: reactivateStr,
+      start: fullStart,
+      last: fullLast,
+      back: fullBack,
+    });
+  }
+  return options;
+};
 
 const FreezeMembershipModal = ({ isOpen, onClose, booking, onSuccess }) => {
   const [step, setStep] = useState(1);
-  const [selectedReason, setSelectedReason] = useState('Injury or illness');
-  const [selectedStartDate, setSelectedStartDate] = useState('3 Nov');
+  const [selectedReason, setSelectedReason] = useState('Student traveling abroad');
+  const startDateOptions = useMemo(() => generateFreezeDateOptions(), []);
+  const [selectedStartDate, setSelectedStartDate] = useState(startDateOptions[0]?.date || '3 Nov');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
   const childName =
+    booking?.student?.name ||
+    booking?.student?.firstName ||
     booking?.students?.[0]?.studentFirstName ||
     booking?.students?.[0]?.firstName ||
     booking?.childName ||
@@ -32,33 +69,60 @@ const FreezeMembershipModal = ({ isOpen, onClose, booking, onSuccess }) => {
     onClose();
   };
 
+  /**
+   * Submit freeze request to POST api/parent/actions/weekly-classes/membership/freeze
+   */
   const handleFreezeSubmit = async () => {
     setIsSubmitting(true);
     try {
       const token = localStorage.getItem('parentToken');
-      const API_URL = import.meta.env.VITE_API_BASE_URL;
+      const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
+      const API_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-      if (token && booking?.id) {
-        await fetch(`${API_URL}api/parent/booking/freeze`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            bookingId: booking.id,
-            freezeStartDate: currentSelection.start,
-            freezeDurationMonths: 1,
-            reasonForFreezing: selectedReason,
-          }),
-        });
+      const bookingId = Number(booking?.id);
+      const payload = {
+        bookingId,
+        freezeStartDate: currentSelection.startDate,
+        freezeDurationMonths: 1,
+        reactivateOn: currentSelection.reactivateDate,
+        reasonForFreezing: selectedReason,
+      };
+
+      const myHeaders = new Headers();
+      myHeaders.append('Content-Type', 'application/json');
+      if (token) myHeaders.append('Authorization', `Bearer ${token}`);
+
+      let res = await fetch(`${API_URL}api/parent/actions/weekly-classes/membership/freeze`, {
+        method: 'POST',
+        headers: myHeaders,
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok && !API_URL.includes('localhost:5000')) {
+        try {
+          const localRes = await fetch('http://localhost:5000/api/parent/actions/weekly-classes/membership/freeze', {
+            method: 'POST',
+            headers: myHeaders,
+            body: JSON.stringify(payload),
+          });
+          if (localRes.ok) res = localRes;
+        } catch (_) {}
       }
-      onSuccess?.();
+
+      const resData = await res.json().catch(() => null);
+
+      if (res.ok && resData?.status !== false) {
+        onSuccess?.();
+        setStep(2);
+      } else {
+        const msg = resData?.message || resData?.error || 'Failed to freeze membership.';
+        showError('Freeze Failed', msg);
+      }
     } catch (err) {
-      console.warn('Freeze API call note:', err);
+      console.warn('Freeze API error:', err);
+      showError('Freeze Failed', err?.message || 'Network error occurred while freezing membership.');
     } finally {
       setIsSubmitting(false);
-      setStep(2);
     }
   };
 

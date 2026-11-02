@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { X, Check, Info, ArrowRight, Loader2 } from 'lucide-react';
+import { showError, showSuccess } from '../../../utils/swalHelper';
 
 const reasons = [
+  'Health issue',
   'Moving away',
   'Cost',
   'Day/time clash',
@@ -18,7 +20,8 @@ const stepLabels = {
 
 const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, onSuccess }) => {
   const [step, setStep] = useState(1);
-  const [selectedReason, setSelectedReason] = useState('Day/time clash');
+  const [selectedReason, setSelectedReason] = useState('Health issue');
+  const [cancellationType, setCancellationType] = useState('immediate');
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,6 +36,8 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, o
   }
 
   const childName =
+    booking?.student?.name ||
+    booking?.student?.firstName ||
     booking?.students?.[0]?.studentFirstName ||
     booking?.students?.[0]?.firstName ||
     booking?.childName ||
@@ -41,7 +46,7 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, o
   const venue =
     (typeof booking?.venue === 'object' ? booking?.venue?.name : booking?.venue) ||
     'Wimbledon';
-  const planName = booking?.planName || booking?.serviceType || '12-month plan';
+  const planName = booking?.plan?.title || booking?.planName || booking?.serviceType || '12-month plan';
 
   const handleResetAndClose = () => {
     setStep(1);
@@ -49,33 +54,74 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, o
     onClose();
   };
 
+  /**
+   * Submit cancellation request to POST api/parent/actions/weekly-classes/membership/request-to-cancel
+   */
   const handleSubmitCancellation = async () => {
     setIsSubmitting(true);
     try {
       const token = localStorage.getItem('parentToken');
-      const API_URL = import.meta.env.VITE_API_BASE_URL;
+      const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
+      const API_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-      if (token && booking?.id) {
-        await fetch(`${API_URL}api/parent/booking/request-to-cancel`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            bookingId: booking.id,
-            cancelReason: selectedReason,
-            additionalNote: additionalNotes,
-            cancellationType: 'scheduled',
-          }),
-        });
+      const bookingId = Number(booking?.id);
+      const studentId = Number(
+        booking?.student?.id ||
+        booking?.students?.[0]?.id ||
+        booking?.studentId
+      );
+      const studentIds = studentId ? [studentId] : [];
+
+      const today = new Date();
+      const dd = String(today.getDate()).padStart(2, '0');
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const yyyy = today.getFullYear();
+      const cancelDate = `${dd}-${mm}-${yyyy}`;
+
+      const payload = {
+        bookingId,
+        studentIds,
+        cancelReason: selectedReason,
+        additionalNote: additionalNotes || 'Converting request to full cancel',
+        cancellationType,
+        cancelDate,
+      };
+
+      const myHeaders = new Headers();
+      myHeaders.append('Content-Type', 'application/json');
+      if (token) myHeaders.append('Authorization', `Bearer ${token}`);
+
+      let res = await fetch(`${API_URL}api/parent/actions/weekly-classes/membership/request-to-cancel`, {
+        method: 'POST',
+        headers: myHeaders,
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok && !API_URL.includes('localhost:5000')) {
+        try {
+          const localRes = await fetch('http://localhost:5000/api/parent/actions/weekly-classes/membership/request-to-cancel', {
+            method: 'POST',
+            headers: myHeaders,
+            body: JSON.stringify(payload),
+          });
+          if (localRes.ok) res = localRes;
+        } catch (_) {}
       }
-      onSuccess?.();
+
+      const resData = await res.json().catch(() => null);
+
+      if (res.ok && resData?.status !== false) {
+        onSuccess?.();
+        setStep(3);
+      } else {
+        const msg = resData?.message || resData?.error || 'Failed to submit cancellation request.';
+        showError('Cancellation Failed', msg);
+      }
     } catch (err) {
-      console.warn('Cancellation API request note:', err);
+      console.warn('Cancellation API error:', err);
+      showError('Cancellation Failed', err?.message || 'Network error occurred while submitting cancellation request.');
     } finally {
       setIsSubmitting(false);
-      setStep(3);
     }
   };
 
@@ -197,57 +243,138 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, o
         {/* ── STEP 2: YOUR PLAN ── */}
         {step === 2 && (
           <div className="space-y-5 animate-fadeIn">
-            <div className="px-4 py-3.5 rounded-2xl bg-[#FEF3DC] flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[#FBE3AE] text-[#8A5100] font-black text-2xl flex items-center justify-center shrink-0">
-                11
-              </div>
-              <div className="text-[#8A5100]">
-                <p className="text-sm font-bold">months left on {childName}&apos;s 12-month plan</p>
-                <p className="text-xs mt-0.5">
-                  A 12-month plan can&apos;t be cancelled part-way through.
-                </p>
+            {/* Cancellation Type Choice */}
+            <div>
+              <label className="block text-sm font-bold text-[#042C89] mb-2.5">
+                Cancellation timing
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setCancellationType('immediate')}
+                  className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                    cancellationType === 'immediate'
+                      ? 'bg-[#E3F4FC] border-2 border-[#042C89]'
+                      : 'bg-white border-[#D9DEEF] hover:border-[#B8C1DE]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-sm font-bold text-[#042C89]">Immediate</span>
+                    {cancellationType === 'immediate' && (
+                      <div className="w-5 h-5 rounded-full bg-[#042C89] text-white flex items-center justify-center">
+                        <Check size={12} strokeWidth={3.5} />
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#797A88]">Cancel membership immediately from today</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCancellationType('scheduled')}
+                  className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                    cancellationType === 'scheduled'
+                      ? 'bg-[#E3F4FC] border-2 border-[#042C89]'
+                      : 'bg-white border-[#D9DEEF] hover:border-[#B8C1DE]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-sm font-bold text-[#042C89]">Scheduled</span>
+                    {cancellationType === 'scheduled' && (
+                      <div className="w-5 h-5 rounded-full bg-[#042C89] text-white flex items-center justify-center">
+                        <Check size={12} strokeWidth={3.5} />
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#797A88]">Turn off auto-renew at the end of the plan</p>
+                </button>
               </div>
             </div>
 
-            <div>
-              <h4 className="text-sm font-bold text-[#042C89] mb-3">
-                What happens if you submit a cancellation
-              </h4>
-
-              <div className="relative flex justify-between items-start mb-4">
-                <div className="absolute top-[7px] left-2 right-2 h-0.5 bg-[#DCE4F2]" />
-
-                <div className="relative flex flex-col items-start">
-                  <div className="w-4 h-4 rounded-full bg-[#00D084] mb-2" />
-                  <span className="text-xs font-bold text-[#042C89]">Today</span>
-                  <span className="text-[11px] text-[#797A88]">Cancellation logged</span>
+            {cancellationType === 'immediate' ? (
+              <div className="px-4 py-3.5 rounded-2xl bg-[#FDE8EA] border border-[#F5A3A8] flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-[#E5383B] text-white font-bold text-lg flex items-center justify-center shrink-0">
+                  !
                 </div>
-
-                <div className="relative flex flex-col items-center">
-                  <div className="w-4 h-4 rounded-full bg-[#00D084] mb-2" />
-                  <span className="text-xs font-bold text-[#042C89]">1 Nov – 1 Oct</span>
-                  <span className="text-[11px] text-[#797A88]">11 payments of £51.99</span>
-                </div>
-
-                <div className="relative flex flex-col items-end">
-                  <div className="w-4 h-4 rounded-full bg-[#042C89] mb-2" />
-                  <span className="text-xs font-bold text-[#042C89]">31 Oct 2027</span>
-                  <span className="text-[11px] text-[#797A88]">Plan ends, no renewal</span>
+                <div className="text-[#8B0000]">
+                  <p className="text-sm font-bold">Immediate Cancellation</p>
+                  <p className="text-xs mt-0.5">
+                    {childName}&apos;s membership and classes will stop immediately from today.
+                  </p>
                 </div>
               </div>
+            ) : (
+              <div className="px-4 py-3.5 rounded-2xl bg-[#FEF3DC] flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-[#FBE3AE] text-[#8A5100] font-black text-2xl flex items-center justify-center shrink-0">
+                  11
+                </div>
+                <div className="text-[#8A5100]">
+                  <p className="text-sm font-bold">Scheduled Cancellation</p>
+                  <p className="text-xs mt-0.5">
+                    {childName}&apos;s membership will continue until the end of the term and will not auto-renew.
+                  </p>
+                </div>
+              </div>
+            )}
 
-              <ul className="space-y-2 text-xs font-semibold text-[#042C89]">
-                {[
-                  `${childName} keeps their place and classes until the end of the plan`,
-                  'Your membership will not auto-renew',
-                  'It cancels automatically at the end of the plan term',
-                ].map((text) => (
-                  <li key={text} className="flex items-center gap-2">
-                    <Check size={15} className="text-[#00D084] shrink-0" strokeWidth={3} />
-                    <span>{text}</span>
-                  </li>
-                ))}
-              </ul>
+            <div>
+              <h4 className="text-sm font-bold text-[#042C89] mb-3">
+                {cancellationType === 'immediate'
+                  ? 'Immediate cancellation summary'
+                  : 'What happens if you submit a scheduled cancellation'}
+              </h4>
+
+              {cancellationType === 'immediate' ? (
+                <ul className="space-y-2 text-xs font-semibold text-[#042C89]">
+                  {[
+                    `Classes for ${childName} will stop immediately from today`,
+                    'Direct Debit / recurring payment schedule will be deactivated',
+                    'Confirmation email will be sent to your registered address',
+                  ].map((text) => (
+                    <li key={text} className="flex items-center gap-2">
+                      <Check size={15} className="text-[#00D084] shrink-0" strokeWidth={3} />
+                      <span>{text}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <>
+                  <div className="relative flex justify-between items-start mb-4">
+                    <div className="absolute top-[7px] left-2 right-2 h-0.5 bg-[#DCE4F2]" />
+
+                    <div className="relative flex flex-col items-start">
+                      <div className="w-4 h-4 rounded-full bg-[#00D084] mb-2" />
+                      <span className="text-xs font-bold text-[#042C89]">Today</span>
+                      <span className="text-[11px] text-[#797A88]">Cancellation logged</span>
+                    </div>
+
+                    <div className="relative flex flex-col items-center">
+                      <div className="w-4 h-4 rounded-full bg-[#00D084] mb-2" />
+                      <span className="text-xs font-bold text-[#042C89]">Ongoing</span>
+                      <span className="text-[11px] text-[#797A88]">Current plan term</span>
+                    </div>
+
+                    <div className="relative flex flex-col items-end">
+                      <div className="w-4 h-4 rounded-full bg-[#042C89] mb-2" />
+                      <span className="text-xs font-bold text-[#042C89]">End of Term</span>
+                      <span className="text-[11px] text-[#797A88]">Plan ends, no renewal</span>
+                    </div>
+                  </div>
+
+                  <ul className="space-y-2 text-xs font-semibold text-[#042C89]">
+                    {[
+                      `${childName} keeps their place and classes until the end of the plan`,
+                      'Your membership will not auto-renew',
+                      'It cancels automatically at the end of the plan term',
+                    ].map((text) => (
+                      <li key={text} className="flex items-center gap-2">
+                        <Check size={15} className="text-[#00D084] shrink-0" strokeWidth={3} />
+                        <span>{text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
 
             <label
@@ -264,7 +391,9 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, o
                 className="w-4 h-4 rounded accent-[#00D084]"
               />
               <span className="text-xs font-bold text-[#042C89]">
-                I understand payments continue until the end of my plan
+                {cancellationType === 'immediate'
+                  ? 'I confirm I want to cancel this membership immediately'
+                  : 'I understand payments continue until the end of my plan'}
               </span>
             </label>
 
@@ -307,34 +436,36 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, o
 
             <div>
               <h3 className="text-lg font-poppins font-bold text-[#042C89]">
-                Cancellation received
+                {cancellationType === 'immediate' ? 'Membership cancelled' : 'Cancellation received'}
               </h3>
               <p className="text-xs text-[#797A88] mt-1 max-w-sm mx-auto">
-                {childName}&apos;s membership won&apos;t auto-renew. It ends automatically at the end of the term.
+                {cancellationType === 'immediate'
+                  ? `${childName}'s membership has been cancelled immediately.`
+                  : `${childName}'s membership won't auto-renew. It ends automatically at the end of the term.`}
               </p>
             </div>
 
             <div className="bg-[#F5F7FC] rounded-2xl p-5 text-left text-xs space-y-4">
               <div className="flex justify-between items-center gap-4">
-                <span className="text-[#797A88] font-semibold">Last session</span>
-                <span className="font-bold text-[#042C89] text-right">Tue 26 Oct 2027</span>
-              </div>
-              <div className="flex justify-between items-center gap-4">
-                <span className="text-[#797A88] font-semibold">Payments left</span>
-                <span className="font-bold text-[#042C89] text-right">
-                  11 × £51.99 by Direct Debit
+                <span className="text-[#797A88] font-semibold">Cancellation type</span>
+                <span className="font-bold text-[#042C89] text-right capitalize">
+                  {cancellationType} cancellation
                 </span>
               </div>
               <div className="flex justify-between items-center gap-4">
-                <span className="text-[#797A88] font-semibold">Plan ends</span>
+                <span className="text-[#797A88] font-semibold">Effective date</span>
                 <span className="font-bold text-[#042C89] text-right">
-                  31 Oct 2027 · no renewal
+                  {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </span>
+              </div>
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-[#797A88] font-semibold">Future renewals</span>
+                <span className="font-bold text-[#042C89] text-right">None · Deactivated</span>
               </div>
             </div>
 
             <p className="text-[11px] text-[#797A88]">
-              Confirmation sent to {displayEmail} · Changed your mind? Contact support any time before the plan ends.
+              Confirmation sent to {displayEmail} · Changed your mind? Contact support any time.
             </p>
 
             <button

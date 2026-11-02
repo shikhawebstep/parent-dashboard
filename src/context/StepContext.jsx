@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useCallback } from "react";
 import axios from "axios";
 import { showError } from "../../utils/swalHelper";
 
@@ -152,7 +152,7 @@ export function StepProvider({ children }) {
     return isValid;
   };
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     const token = localStorage.getItem("parentToken");
     const parentData = JSON.parse(localStorage.getItem("parentData"));
     const parentId = parentData?.id;
@@ -180,7 +180,7 @@ export function StepProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const nextStep = () => {
     if (validateStep() && currentStep < STEPS.length) {

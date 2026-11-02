@@ -170,7 +170,7 @@ const AddStudentModal = ({ isOpen, onClose, selectedBooking }) => {
                 </div>
 
                 {/* Form */}
-                <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+                <div className="p-4 sm:p-6 overflow-y-auto no-scrollbar flex-1">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
 
                         <Field label="First name" error={errors.studentFirstName}>

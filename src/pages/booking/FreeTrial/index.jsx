@@ -333,13 +333,22 @@ export function FreeTrialPage() {
         }
       ];
 
+      const emergency = {
+        sameAsAbove: true,
+        emergencyFirstName: resolvedFirstName,
+        emergencyLastName: resolvedLastName,
+        emergencyPhoneNumber: phone || '07700900123',
+        emergencyRelation: relation
+      };
+
       const payload = {
         venueId,
         trialDate,
         totalStudents,
         students,
         password: accountData.password || '123456',
-        parents
+        parents,
+        emergency
       };
 
       console.log('Submitting book-free-trial payload:', payload);
@@ -377,7 +386,6 @@ export function FreeTrialPage() {
                 onClick={() => navigate('/bookings')}
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#042C89] hover:text-[#00A6E3] transition cursor-pointer"
               >
-                <span>← Back to bookings</span>
               </button>
               <button
                 type="button"
@@ -451,6 +459,7 @@ export function FreeTrialPage() {
                       setChildrenCount={setChildrenCount}
                       onContinue={goToNextStep}
                       onBack={goToPrevStep}
+                      updateChildData={updateChildData}
                     />
                   )}
 

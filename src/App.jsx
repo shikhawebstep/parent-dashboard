@@ -33,6 +33,7 @@ import HolidayWaitingList from "./components/booking/HolidayWaitingList";
 import HolidayCamps from "./pages/dashboard/HolidayCamps";
 import MyFamily from "./pages/dashboard/MyFamily";
 import PlansAndPayments from "./pages/dashboard/PlansAndPayments";
+import PlanDetails from "./pages/dashboard/PlanDetails";
 
 // Layout wrapper route — renders sidebar + header around its children
 function LayoutRoute({ children }) {
@@ -80,6 +81,10 @@ function App() {
                       <Route element={<LayoutRoute><Detail /></LayoutRoute>} path="/account-information/see-details" />
                       <Route element={<LayoutRoute><MyFamily /></LayoutRoute>} path="/my-family" />
                       <Route element={<LayoutRoute><PlansAndPayments /></LayoutRoute>} path="/payments" />
+                      <Route element={<LayoutRoute><PlanDetails /></LayoutRoute>} path="/payments/see-details/:bookingType/:id" />
+                      <Route element={<LayoutRoute><PlanDetails /></LayoutRoute>} path="/payments/see-details/:id" />
+                      <Route element={<LayoutRoute><PlanDetails /></LayoutRoute>} path="/payments/details/:bookingType/:id" />
+                      <Route element={<LayoutRoute><PlanDetails /></LayoutRoute>} path="/payments/details/:id" />
                       <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/rewards" />
                       <Route element={<LayoutRoute><HolidayCamps /></LayoutRoute>} path="/holiday-camps" />
                       <Route element={<LayoutRoute><SkillDetail /></LayoutRoute>} path="/skills/:id" />

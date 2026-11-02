@@ -57,7 +57,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-[28px] p-6 sm:p-7 max-w-[600px] w-full max-h-[calc(100vh-2rem)] overflow-y-auto shadow-2xl relative animate-scaleIn">
+      <div className="bg-white rounded-[28px] p-6 sm:p-7 max-w-[600px] w-full max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar shadow-2xl relative animate-scaleIn">
         {/* Close Button */}
         <button
           type="button"

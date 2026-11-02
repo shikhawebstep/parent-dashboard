@@ -55,7 +55,7 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
-      <div className="bg-white rounded-[20px] sm:rounded-[24px] w-[95%] sm:w-[90%] max-w-md p-4 sm:p-6 relative max-h-[92vh] overflow-y-auto">
+      <div className="bg-white rounded-[20px] sm:rounded-[24px] w-[95%] sm:w-[90%] max-w-md p-4 sm:p-6 relative max-h-[92vh] overflow-y-auto no-scrollbar">
 
         <button
           onClick={onClose}

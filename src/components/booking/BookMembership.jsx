@@ -1391,7 +1391,16 @@ const BookMembership = () => {
       } catch {
         parentData = {};
       }
-      const parentId = parentData?.id;
+      let parentId = parentData?.id;
+      if (!parentId && token) {
+        try {
+          const parts = token.split(".");
+          if (parts.length === 3) {
+            const tokenPayload = JSON.parse(atob(parts[1]));
+            parentId = tokenPayload.id || tokenPayload.userId || tokenPayload.parentId;
+          }
+        } catch (_) {}
+      }
       const holderParts = (payment.account_holder_name || "")
         .trim()
         .split(" ")
@@ -1489,6 +1498,7 @@ const BookMembership = () => {
             isApplied && appliedDiscount?.data?.id
               ? appliedDiscount.data.id
               : null,
+          size: null,
           emergency: emergencyPayload,
           paymentPlanId: Number(membershipPlan?.value) || 1,
           payment: {
@@ -1505,7 +1515,8 @@ const BookMembership = () => {
             proRataAmount: Number(pricingBreakdown.finalProRataCost) || 0,
             line1: deliveryLine1,
             city: deliveryCity,
-            postcode: payment.zipCode,
+            postcode: payment.zipCode || deliveryPostcode || "",
+            postCode: payment.zipCode || deliveryPostcode || "",
             nameOnCard: payment.nameOnCard || "",
             cardNumber: (payment.cardNumber || "").replace(/\s/g, ""),
             expiryDate: payment.expiryDate || "",
@@ -1515,11 +1526,12 @@ const BookMembership = () => {
           },
         };
 
+        const actionEndpoint = `${API_BASE_URL}api/parent/actions/weekly-classes/membership/create/${parentId || ""}`;
         const APIURL = isBookAgain
           ? `${API_BASE_URL}api/parent/booking/start-membership/${urlBookingId}`
-          : `${API_BASE_URL}api/parent/booking/membership/create/${parentId}`;
+          : actionEndpoint;
 
-        const response = await fetch(APIURL, {
+        let response = await fetch(APIURL, {
           method: isBookAgain ? "PUT" : "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1527,6 +1539,24 @@ const BookMembership = () => {
           },
           body: JSON.stringify(payload),
         });
+
+        // Fallback to legacy route if actions route returns 404
+        if (!isBookAgain && !response.ok && response.status === 404) {
+          const fallbackUrl = `${API_BASE_URL}api/parent/booking/membership/create/${parentId || ""}`;
+          try {
+            const fallbackRes = await fetch(fallbackUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token || ""}`,
+              },
+              body: JSON.stringify(payload),
+            });
+            if (fallbackRes.ok) {
+              response = fallbackRes;
+            }
+          } catch (_) {}
+        }
         const data = await response.json().catch(() => ({}));
         if (!response.ok)
           throw new Error(

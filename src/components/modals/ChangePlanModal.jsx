@@ -312,7 +312,7 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="bg-white w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-[18px] sm:rounded-[24px] shadow-2xl custom-scrollbar"
+        className="bg-white w-full max-w-3xl max-h-[92vh] overflow-y-auto no-scrollbar rounded-[18px] sm:rounded-[24px] shadow-2xl"
       >
         <div className="sticky top-0 bg-white/80 backdrop-blur-md z-10 px-4 sm:px-8 py-4 sm:py-6 border-b border-[#042C89]/10 flex justify-between items-center">
           <div>

@@ -1,10 +1,15 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { List, Map as MapIcon } from 'lucide-react';
 import FullGroupModal from '../../modals/FullGroupModal';
 import CampHeroBanner from './CampHeroBanner';
 import MemberCreditBanner from './MemberCreditBanner';
 import CampCard from './CampCard';
 import { camps } from '../constants/campData';
+import { PricesModal } from '../../../pages/booking/FindAClass/components/PricesModal';
+import { TermDatesModal } from '../../../pages/booking/FindAClass/components/TermDatesModal';
+import { DirectionsModal } from '../../../pages/booking/FindAClass/components/DirectionsModal';
+import { ParkingModal } from '../../../pages/booking/FindAClass/components/ParkingModal';
+import { VENUES_DATA } from '../../../data/findAClassData';
 
 const CampListingView = ({
     listTab,
@@ -14,6 +19,43 @@ const CampListingView = ({
     setIsWaitlistModalOpen,
 }) => {
     const campsRef = useRef(null);
+    const [modalType, setModalType] = useState(null); // 'prices' | 'terms' | 'directions' | 'parking'
+    const [activeCampVenue, setActiveCampVenue] = useState(null);
+
+    const resolveCampVenue = (camp) => {
+        if (!camp) return null;
+        const matched = VENUES_DATA.find(
+            (v) =>
+                String(v.id) === String(camp.id) ||
+                String(v.venueId) === String(camp.id) ||
+                v.name?.toLowerCase().includes(camp.name?.toLowerCase()) ||
+                v.venueName?.toLowerCase().includes(camp.name?.toLowerCase())
+        );
+
+        return {
+            ...(matched || VENUES_DATA[0]),
+            id: matched?.id || camp.id || 'camp-wimbledon',
+            venueId: matched?.venueId || matched?.id || 5,
+            name: camp.name || matched?.name || 'Wimbledon Camp',
+            venueName: camp.name || matched?.venueName || 'Wimbledon Camp',
+            address: camp.address || matched?.address || 'Pelham Road, London SW19 1NX',
+            postcode: 'SW19 1NX',
+            postal_code: 'SW19 1NX',
+            hasParking: true,
+            isCongested: false,
+            parkingNote: 'Free on-site parking is available for all parents and visitors during camp sessions.',
+        };
+    };
+
+    const handleOpenModal = (type) => (camp) => {
+        setActiveCampVenue(resolveCampVenue(camp));
+        setModalType(type);
+    };
+
+    const handleCloseModal = () => {
+        setModalType(null);
+        setActiveCampVenue(null);
+    };
 
     return (
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-fadeIn">
@@ -70,6 +112,10 @@ const CampListingView = ({
                                 camp={camp}
                                 onBook={onBook}
                                 onWaitlist={() => setIsWaitlistModalOpen(true)}
+                                onOpenPrices={handleOpenModal('prices')}
+                                onOpenTermDates={handleOpenModal('terms')}
+                                onOpenDirections={handleOpenModal('directions')}
+                                onOpenParking={handleOpenModal('parking')}
                             />
                         ))}
                     </div>
@@ -84,6 +130,29 @@ const CampListingView = ({
             <FullGroupModal
                 isOpen={isWaitlistModalOpen}
                 onClose={() => setIsWaitlistModalOpen(false)}
+            />
+
+            {/* Dynamic Modals matching Find a Class */}
+            <PricesModal
+                isOpen={modalType === 'prices'}
+                onClose={handleCloseModal}
+                venue={activeCampVenue}
+            />
+            <TermDatesModal
+                isOpen={modalType === 'terms'}
+                onClose={handleCloseModal}
+                venue={activeCampVenue}
+            />
+            <DirectionsModal
+                isOpen={modalType === 'directions'}
+                onClose={handleCloseModal}
+                venue={activeCampVenue}
+                userPostcode="SW19 1NX"
+            />
+            <ParkingModal
+                isOpen={modalType === 'parking'}
+                onClose={handleCloseModal}
+                venue={activeCampVenue}
             />
         </div>
     );

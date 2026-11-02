@@ -168,7 +168,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
     return (
         <div className="fixed inset-0 bg-[#00000066] flex justify-center items-center z-50 p-3 sm:p-4">
-            <div className="bg-white rounded-2xl w-full max-w-[541px] max-h-[92vh] overflow-y-auto relative scrollbar-hide shadow-xl">
+            <div className="bg-white rounded-2xl w-full max-w-[541px] max-h-[92vh] overflow-y-auto no-scrollbar relative shadow-xl">
                 <button
                     className="absolute top-3.5 sm:top-4 left-3.5 sm:left-4 p-1.5 sm:p-2 text-gray-500 hover:text-gray-700 text-lg"
                     onClick={onClose}

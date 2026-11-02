@@ -466,27 +466,83 @@ export async function fetchVenueByIdOrName(venueId = 78, venueName = '') {
 }
 
 /**
- * Book a free trial: POST /api/open/book-free-trial/create
+ * Helper to get authenticated parent information and token
+ */
+export function getParentAuth() {
+  let parentData = null;
+  try {
+    const raw = localStorage.getItem('parentData');
+    if (raw) parentData = JSON.parse(raw);
+  } catch (e) {
+    parentData = null;
+  }
+  const token = localStorage.getItem('parentToken') || localStorage.getItem('parent_token') || '';
+  let parentId = parentData?.id || parentData?._id || parentData?.parentAdminId || null;
+  if (!parentId && token) {
+    try {
+      const parts = token.split('.');
+      if (parts.length === 3) {
+        const decoded = JSON.parse(atob(parts[1]));
+        parentId = decoded.id || decoded.userId || decoded.parentId || null;
+      }
+    } catch (_) {}
+  }
+  return { parentId, parentData, token };
+}
+
+/**
+ * Book a free trial:
+ * Uses parent API: POST /api/parent/booking/free-trial/create/:parentId
+ * Fallback (if not signed in): POST /api/open/book-free-trial/create
  * @param {Object} payload
  * @returns {Promise<Object>}
  */
 export async function bookFreeTrial(payload) {
-  const url = `${BASE_URL}/api/open/book-free-trial/create`;
+  const { parentId, token } = getParentAuth();
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+
+  const url = parentId
+    ? `${cleanBase}/api/parent/booking/free-trial/create/${parentId}`
+    : `${cleanBase}/api/open/book-free-trial/create`;
+
   const myHeaders = new Headers();
   myHeaders.append('Content-Type', 'application/json');
+  if (token) {
+    myHeaders.append('Authorization', `Bearer ${token}`);
+  }
+
+  // Ensure emergency object is always provided for parent API
+  const enrichedPayload = {
+    ...payload,
+    emergency: payload.emergency || {
+      sameAsAbove: true,
+      emergencyFirstName: payload.parents?.[0]?.parentFirstName || 'Parent',
+      emergencyLastName: payload.parents?.[0]?.parentLastName || 'Guardian',
+      emergencyPhoneNumber: payload.parents?.[0]?.parentPhoneNumber || '07700900123',
+      emergencyRelation: payload.parents?.[0]?.relationToChild || 'Mum',
+    }
+  };
 
   const requestOptions = {
     method: 'POST',
     headers: myHeaders,
-    body: JSON.stringify(payload),
+    body: JSON.stringify(enrichedPayload),
     redirect: 'follow'
   };
 
+  console.log(`[bookFreeTrial] Calling parent booking API: ${url}`, enrichedPayload);
   const response = await fetch(url, requestOptions);
-  const result = await response.json();
+  let result = null;
+  const text = await response.text();
+  try {
+    result = JSON.parse(text);
+  } catch (parseErr) {
+    console.error('Non-JSON response from free-trial create:', text);
+    throw new Error(`Unexpected server response (${response.status}). Please try again.`);
+  }
 
   if (!response.ok || result?.status === false) {
-    throw new Error(result?.message || `Booking failed with status ${response.status}`);
+    throw new Error(result?.message || result?.error || `Booking failed with status ${response.status}`);
   }
 
   return result;
@@ -593,23 +649,46 @@ export async function loginParent(email, password) {
 }
 
 /**
- * Create a waiting list entry: POST /api/open/waiting-list/create
+ * Create a waiting list entry:
+ * Uses parent API: POST /api/parent/booking/waiting-list/create/:parentId
+ * Fallback (if not signed in): POST /api/open/waiting-list/create
  * @param {Object} payload
  * @returns {Promise<Object>}
  */
 export async function createWaitingListBooking(payload) {
+  const { parentId, token } = getParentAuth();
   const cleanBase = BASE_URL.replace(/\/+$/, '');
-  const url = `${cleanBase}/api/open/waiting-list/create`;
+
+  const url = parentId
+    ? `${cleanBase}/api/parent/booking/waiting-list/create/${parentId}`
+    : `${cleanBase}/api/open/waiting-list/create`;
+
   const myHeaders = new Headers();
   myHeaders.append('Content-Type', 'application/json');
+  if (token) {
+    myHeaders.append('Authorization', `Bearer ${token}`);
+  }
+
+  const enrichedPayload = {
+    interest: payload.interest || 'Medium',
+    ...payload,
+    emergency: payload.emergency || {
+      sameAsAbove: true,
+      emergencyFirstName: payload.parents?.[0]?.parentFirstName || 'Parent',
+      emergencyLastName: payload.parents?.[0]?.parentLastName || 'Guardian',
+      emergencyPhoneNumber: payload.parents?.[0]?.parentPhoneNumber || '07700900123',
+      emergencyRelation: payload.parents?.[0]?.relationToChild || 'Mum',
+    }
+  };
 
   const requestOptions = {
     method: 'POST',
     headers: myHeaders,
-    body: JSON.stringify(payload),
+    body: JSON.stringify(enrichedPayload),
     redirect: 'follow'
   };
 
+  console.log(`[createWaitingListBooking] Calling parent waiting list API: ${url}`, enrichedPayload);
   try {
     const response = await fetch(url, requestOptions);
     let result = null;
@@ -622,12 +701,131 @@ export async function createWaitingListBooking(payload) {
     }
 
     if (!response.ok || result?.status === false) {
-      throw new Error(result?.message || `Waiting list submission failed with status ${response.status}`);
+      throw new Error(result?.message || result?.error || `Waiting list submission failed with status ${response.status}`);
     }
 
     return result;
   } catch (error) {
     console.error('Error in createWaitingListBooking:', error);
+    throw error;
+  }
+}
+
+/**
+ * Create a membership booking:
+ * Uses parent API: POST /api/parent/actions/weekly-classes/membership/create/:parentAdminId
+ * @param {Object} payload
+ * @returns {Promise<Object>}
+ */
+export async function bookMembership(payload) {
+  const { parentId, token } = getParentAuth();
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+
+  const url = `${cleanBase}/api/parent/actions/weekly-classes/membership/create/${parentId || ''}`;
+
+  const myHeaders = new Headers();
+  myHeaders.append('Content-Type', 'application/json');
+  if (token) {
+    myHeaders.append('Authorization', `Bearer ${token}`);
+  }
+
+  const enrichedPayload = {
+    venueId: Number(payload.venueId),
+    startDate: payload.startDate,
+    totalStudents: Number(payload.totalStudents || payload.students?.length || 1),
+    students: (payload.students || []).map((s) => ({
+      studentFirstName: s.studentFirstName || s.firstName,
+      studentLastName: s.studentLastName || s.lastName || 'Student',
+      dateOfBirth: s.dateOfBirth,
+      age: Number(s.age) || 5,
+      gender: s.gender || 'male',
+      medicalInformation: s.medicalInformation || 'NA',
+      selectedClassId: Number(s.selectedClassId || s.classScheduleId),
+      initialClassId: s.initialClassId || null,
+      classScheduleId: Number(s.classScheduleId || s.selectedClassId),
+    })),
+    parents: (payload.parents || []).map((p) => ({
+      parentFirstName: p.parentFirstName || p.firstName,
+      parentLastName: p.parentLastName || p.lastName,
+      parentEmail: p.parentEmail || p.email,
+      parentPhoneNumber: p.parentPhoneNumber || p.phone,
+      interestReason: p.interestReason || 'To improve their technical football skills',
+      interestReasonOther: p.interestReasonOther || 'NA',
+      relationToChild: p.relationToChild || 'Father',
+      howDidYouHear: p.howDidYouHear || 'Friend',
+      isCustomReason: p.isCustomReason || false,
+      starterPackSize: p.starterPackSize || null,
+    })),
+    starterPack: Number(payload.starterPack || 0),
+    discountId: payload.discountId || null,
+    size: payload.size || null,
+    emergency: payload.emergency || {
+      sameAsAbove: true,
+      emergencyFirstName: payload.parents?.[0]?.parentFirstName || 'Parent',
+      emergencyLastName: payload.parents?.[0]?.parentLastName || 'Guardian',
+      emergencyPhoneNumber: payload.parents?.[0]?.parentPhoneNumber || '07700900123',
+      emergencyRelation: payload.parents?.[0]?.relationToChild || 'Father',
+    },
+    paymentPlanId: Number(payload.paymentPlanId) || 1,
+    payment: payload.payment || {
+      paymentType: payload.paymentDetails?.paymentType || 'bank',
+      firstName: payload.paymentDetails?.firstName || payload.parents?.[0]?.parentFirstName || 'Parent',
+      lastName: payload.paymentDetails?.lastName || payload.parents?.[0]?.parentLastName || 'Guardian',
+      account_number: payload.paymentDetails?.account_number || '',
+      branch_code: (payload.paymentDetails?.branch_code || '').replace(/\D/g, ''),
+      account_holder_name: payload.paymentDetails?.account_holder_name || '',
+      authorise: payload.paymentDetails?.authorise ?? true,
+      price: Number(payload.paymentDetails?.price ?? payload.selectedPlan?.monthlyPrice ?? 47.99),
+      proRataAmount: Number(payload.paymentDetails?.proRataAmount ?? 0),
+      line1: payload.deliveryAddress?.line1 || payload.paymentDetails?.line1 || 'London',
+      city: payload.deliveryAddress?.city || payload.paymentDetails?.city || 'London',
+      postCode: payload.deliveryAddress?.postcode || payload.paymentDetails?.postCode || 'SW1A 2AA',
+      nameOnCard: payload.paymentDetails?.nameOnCard || '',
+      cardNumber: payload.paymentDetails?.cardNumber || '',
+      expiryDate: payload.paymentDetails?.expiryDate || '',
+      cvc: payload.paymentDetails?.cvc || '',
+      country: payload.paymentDetails?.country || 'United Kingdom',
+      zipCode: payload.paymentDetails?.zipCode || '',
+    },
+  };
+
+  const requestOptions = {
+    method: 'POST',
+    headers: myHeaders,
+    body: JSON.stringify(enrichedPayload),
+    redirect: 'follow',
+  };
+
+  console.log(`[bookMembership] Calling parent membership API: ${url}`, enrichedPayload);
+  try {
+    let response = await fetch(url, requestOptions);
+
+    // Fallback to legacy endpoint if 404
+    if (!response.ok && response.status === 404) {
+      const fallbackUrl = `${cleanBase}/api/parent/booking/membership/create/${parentId || ''}`;
+      console.log(`[bookMembership] 404 on actions endpoint, falling back to: ${fallbackUrl}`);
+      try {
+        const fallbackRes = await fetch(fallbackUrl, requestOptions);
+        if (fallbackRes.ok) response = fallbackRes;
+      } catch (_) {}
+    }
+
+    let result = null;
+    const text = await response.text();
+    try {
+      result = JSON.parse(text);
+    } catch (parseErr) {
+      console.error('Non-JSON response from membership create:', text);
+      throw new Error(`Unexpected server response (${response.status}). Please try again.`);
+    }
+
+    if (!response.ok || result?.status === false) {
+      throw new Error(result?.message || result?.error || `Membership booking failed with status ${response.status}`);
+    }
+
+    return result;
+  } catch (error) {
+    console.error('Error in bookMembership:', error);
     throw error;
   }
 }

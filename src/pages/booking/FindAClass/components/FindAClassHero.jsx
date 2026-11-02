@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Crosshair, ArrowRight, Loader2 } from 'lucide-react';
 import { Container } from '../../../../components/common/Container';
 import { AGE_GROUPS } from '../../../../data/findAClassData';
 import { findNearestVenue } from '../../../../services/venueService';
+import { useProfile } from '../../../../context/ProfileContext';
+import { AVAILABLE_CHILDREN } from '../../../../components/holiday-camps/constants/campData';
 
 export function FindAClassHero({
   postcode,
@@ -12,7 +14,18 @@ export function FindAClassHero({
   onSearch,
   venues = []
 }) {
+  const { profile } = useProfile();
   const [isLocating, setIsLocating] = useState(false);
+
+  const students = useMemo(() => {
+    if (Array.isArray(profile?.students) && profile.students.length > 0) {
+      return profile.students;
+    }
+    if (Array.isArray(profile?.adminMeta?.students) && profile.adminMeta.students.length > 0) {
+      return profile.adminMeta.students;
+    }
+    return AVAILABLE_CHILDREN;
+  }, [profile]);
 
   const toggleAge = (ageId) => {
     if (selectedAges.includes(ageId)) {
@@ -59,8 +72,8 @@ export function FindAClassHero({
     if (onSearch) onSearch();
   };
 
-  const hero = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/Hero_Image.png';
-  const heroMb = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/Hero-mobile.png';
+  const hero = '/images/find-a-class/Hero_Image.png';
+  const heroMb = '/images/find-a-class/Hero-mobile.png';
   const Swoosh = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/Swoosh.png';
   const arrow = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/arrow-blue.png';
   const locate = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/locate.png';
@@ -71,8 +84,8 @@ export function FindAClassHero({
       {/* DESKTOP & TABLET VIEW (md and up) - EXACT ORIGINAL CODE        */}
       {/* ============================================================== */}
       <section
-        className="find-a-class-hero-desktop hidden md:block relative w-full text-white py-10 md:py-16 bg-cover bg-right bg-no-repeat"
-        style={{ backgroundImage: `url(${hero})` }}
+        className="find-a-class-hero-desktop hidden md:block relative w-full text-white py-10 md:py-16 bg-cover bg-right bg-no-repeat bg-[#002B9A]"
+        style={{ backgroundImage: `url(${hero})`, backgroundColor: '#002B9A' }}
       >
         <Container className="relative z-10">
           {/* Top: copy + kids */}
@@ -150,7 +163,9 @@ export function FindAClassHero({
                 </div>
 
                 {/* Child's age */}
-                <div className="max-w-[410px]">
+                <div className="max-w-[420px]">
+                 
+
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[14px] font-bold text-[#042C89]">
                       Child's age
@@ -273,6 +288,52 @@ export function FindAClassHero({
 
             {/* Child's age */}
             <div className="w-full mt-2">
+              {/* Quick Student Selector if exist (Mobile) */}
+              {students && students.length > 0 && (
+                <div className="flex items-center gap-1.5 mb-2 overflow-x-auto pb-1 scrollbar-none">
+                  <span className="text-[11px] font-bold text-[#797A88] uppercase tracking-wider shrink-0 mr-0.5">
+                    Your child:
+                  </span>
+                  {students.map((st) => {
+                    const age = Number(st.age) || 5;
+                    const targetGroup = age <= 5 ? '4-5' : age <= 7 ? '6-7' : age <= 9 ? '8-9' : '10-12';
+                    const isSelected = selectedAges.length === 1 && selectedAges[0] === targetGroup;
+                    const childName = st.firstName || st.name?.split(' ')[0] || 'Child';
+                    const initial = (childName[0] || 'C').toUpperCase();
+                    return (
+                      <button
+                        key={st.id || st.name}
+                        type="button"
+                        onClick={() => setSelectedAges([targetGroup])}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shrink-0 ${
+                          isSelected
+                            ? 'bg-[#042C89] text-white shadow-xs'
+                            : 'bg-[#F0F4FA] text-[#042C89] hover:bg-[#E3EAF7] border border-[#D9DEEF]'
+                        }`}
+                      >
+                        <span
+                          className={`w-3.5 h-3.5 rounded-full ${st.avatarBg || 'bg-[#00A6E3]'} text-white text-[8px] font-bold flex items-center justify-center shrink-0`}
+                        >
+                          {initial}
+                        </span>
+                        <span>{childName} ({age}y)</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAges(['4-5', '6-7', '8-9', '10-12'])}
+                    className={`text-[11px] font-semibold px-2 py-1 rounded-full transition-colors cursor-pointer shrink-0 ${
+                      selectedAges.length === 4
+                        ? 'bg-[#0DD180] text-[#042C89] font-bold'
+                        : 'text-[#797A88] hover:text-[#042C89]'
+                    }`}
+                  >
+                    All
+                  </button>
+                </div>
+              )}
+
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-[14px] font-bold text-[#042C89]">
                   Child’s age
