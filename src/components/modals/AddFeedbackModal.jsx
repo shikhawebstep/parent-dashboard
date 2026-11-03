@@ -7,11 +7,9 @@ const AddFeedbackModal = ({ isOpen, onClose, onFeedbackAdded }) => {
     const { profile } = useProfile();
     const [type, setType] = useState('good'); // 'good' or 'fix'
     const [topic, setTopic] = useState('Coach');
-    const [selectedChild, setSelectedChild] = useState('Leo · Wimbledon');
+    const [selectedChild, setSelectedChild] = useState('');
     const [message, setMessage] = useState('');
     const [submitting, setSubmitting] = useState(false);
-
-    if (!isOpen) return null;
 
     const topics = [
         'Coach',
@@ -24,10 +22,22 @@ const AddFeedbackModal = ({ isOpen, onClose, onFeedbackAdded }) => {
         'Other',
     ];
 
-    const childrenOptions = [
-        'Leo · Wimbledon',
-        'Mia · Greenwich',
-    ];
+    const childrenOptions = React.useMemo(() => {
+        const list = profile?.adminMeta?.students || profile?.students || [];
+        return list.map((s) => {
+            const name = s.studentFirstName || s.firstName || s.name || '';
+            const venue = s.venueName || s.venue || '';
+            return venue ? `${name} · ${venue}` : name;
+        }).filter(Boolean);
+    }, [profile]);
+
+    React.useEffect(() => {
+        if (!selectedChild && childrenOptions.length > 0) {
+            setSelectedChild(childrenOptions[0]);
+        }
+    }, [selectedChild, childrenOptions]);
+
+    if (!isOpen) return null;
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -134,20 +144,30 @@ const AddFeedbackModal = ({ isOpen, onClose, onFeedbackAdded }) => {
                         <label className="block text-[14px] font-bold text-[#042C89] mb-2">
                             Which child?
                         </label>
-                        <div className="grid grid-cols-2 gap-3">
-                            {childrenOptions.map((c) => (
-                                <button
-                                    key={c}
-                                    type="button"
-                                    onClick={() => setSelectedChild(c)}
-                                    className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold ${base} ${
-                                        selectedChild === c ? selected : unselected
-                                    }`}
-                                >
-                                    {c}
-                                </button>
-                            ))}
-                        </div>
+                        {childrenOptions.length > 0 ? (
+                            <div className="grid grid-cols-2 gap-3">
+                                {childrenOptions.map((c) => (
+                                    <button
+                                        key={c}
+                                        type="button"
+                                        onClick={() => setSelectedChild(c)}
+                                        className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold ${base} ${
+                                            selectedChild === c ? selected : unselected
+                                        }`}
+                                    >
+                                        {c}
+                                    </button>
+                                ))}
+                            </div>
+                        ) : (
+                            <input
+                                type="text"
+                                value={selectedChild}
+                                onChange={(e) => setSelectedChild(e.target.value)}
+                                placeholder="Enter child name / class (optional)"
+                                className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm text-[#042C89] focus:outline-none focus:border-[#042C89]"
+                            />
+                        )}
                     </div>
 
                     {/* Section 4: Your message */}

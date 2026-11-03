@@ -833,7 +833,7 @@ function SummaryCard({ venue, count, kids, showChildren, onChange }) {
 
       <div className="flex items-center justify-between px-2 mt-6">
         <span className="poppins inline-flex items-center gap-2 text-[#042C89] text-[14px] font-bold">
-          <WhatsAppIcon size={14} />
+                <img src="/Samba-connect-images/chat.png" className="w-5 h-5" alt="" />
           Questions? WhatsApp us
         </span>
         <span className="poppins text-[#797A88] text-[13px]">{venue.phone}</span>
@@ -987,8 +987,8 @@ const WhoJoining = ({ venue = DEFAULT_VENUE, selectedClass = null, onExit, onTri
         const yyyy = c.yyyy || '2019';
 
         return {
-          studentFirstName: c.firstName.trim() || 'Child',
-          studentLastName: c.lastName.trim() || parent.lastName.trim() || 'Student',
+          studentFirstName: c.firstName.trim() || 'NA',
+          studentLastName: c.lastName.trim() || parent.lastName.trim() || 'NA',
           dateOfBirth: `${yyyy}-${mm}-${dd}`,
           age,
           gender,
@@ -1018,7 +1018,7 @@ const WhoJoining = ({ venue = DEFAULT_VENUE, selectedClass = null, onExit, onTri
       const resolvedEmail = (authData?.email || account.email || parent.email || '').trim();
       const resolvedFirstName = (authData?.firstName || parent.firstName || 'Parent').trim();
       const resolvedLastName = (authData?.lastName || parent.lastName || 'Guardian').trim();
-      const resolvedPassword = authData?.password || account.password || '123456';
+      const resolvedPassword = authData?.password || account.password || '';
 
       const parents = [
         {
@@ -1042,14 +1042,25 @@ const WhoJoining = ({ venue = DEFAULT_VENUE, selectedClass = null, onExit, onTri
         emergencyRelation: relation
       };
 
+      const classScheduleId = Number(
+        selectedClass?.classId ||
+        selectedClass?.id ||
+        students[0]?.classScheduleId ||
+        venue?.schedule?.classes?.[0]?.classId ||
+        155
+      );
+      const trialDate = venue?.trialDate || venue?.startDate || new Date().toISOString().split('T')[0];
+
       const payload = {
-        interest: "Medium",
         venueId,
+        classScheduleId,
+        trialDate,
         totalStudents,
         password: resolvedPassword,
         students,
         parents,
-        emergency
+        emergency,
+        interest: "Medium",
       };
 
       console.log('Submitting waiting list payload:', payload);

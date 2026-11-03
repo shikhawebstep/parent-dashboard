@@ -232,7 +232,18 @@ function TermCalendar({ built, dow, today }) {
 
 export function TermDatesModal({ isOpen, onClose, venue }) {
   const terms = useMemo(() => {
-    return Array.isArray(venue?.terms) ? venue.terms : [];
+    if (Array.isArray(venue?.terms) && venue.terms.length > 0) return venue.terms;
+    if (Array.isArray(venue?.holidayCampDates) && venue.holidayCampDates.length > 0) {
+      return venue.holidayCampDates.map((hcd) => ({
+        ...hcd,
+        name: hcd.name || `Holiday Camp (${hcd.startDate} to ${hcd.endDate})`,
+        startDate: hcd.startDate,
+        endDate: hcd.endDate,
+        totalSessions: hcd.totalDays || hcd.sessionsMap?.length || 5,
+        sessionsMap: hcd.sessionsMap || []
+      }));
+    }
+    return [];
   }, [venue]);
 
   const venueDay = (venue?.schedule?.day || venue?.terms?.[0]?.day || 'Saturday');

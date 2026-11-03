@@ -267,7 +267,7 @@ export function Step2SelectDate({
         </h1>
 
         <p className="text-[#797A88] font-bold text-[14px] sm:text-[16px] mt-2.5 sm:mt-5">
-          Select the date for your FREE trial at {venue?.name || internalClass?.venue?.name || 'Chelsea Academy'}
+          Select the date for your FREE trial at {venue?.name || internalClass?.venue?.name || 'NA'}
         </p>
       </div>
 

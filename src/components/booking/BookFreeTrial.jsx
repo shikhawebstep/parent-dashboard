@@ -776,11 +776,70 @@ const BookFreeTrial = () => {
             },
         };
         try {
-            const API_URL = import.meta.env.VITE_API_BASE_URL || "";
-            const url = prefillBooking ? `${API_URL}api/parent/booking/reebook-trial/${urlBookingId}` : `${API_URL}api/parent/booking/free-trial/create/${parentId}`;
+            const rawApi = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/";
+            const API_URL = rawApi.endsWith("/") ? rawApi : `${rawApi}/`;
+            const isWaitingListConversion =
+                searchParams.get("isWaitingListConversion") === "true" ||
+                Boolean(location.state?.isWaitingListConversion) ||
+                Boolean(prefillBooking?.bookingType?.toLowerCase()?.includes("waiting"));
+            const isRebook = !isWaitingListConversion && Boolean(prefillBooking || urlBookingId);
+            const targetBookingId = urlBookingId || prefillBooking?.id;
+
+            let url = "";
+            let requestBody = payload;
+
+            if (isWaitingListConversion && targetBookingId) {
+                url = `${API_URL}api/parent/actions/weekly-classes/waiting-list/convert-to-trial`;
+                requestBody = {
+                    bookingId: Number(targetBookingId),
+                    trialDate: payload.trialDate || "",
+                    students: (payload.students || []).map((s) => ({
+                        id: s.id ? Number(s.id) : undefined,
+                        classScheduleId: s.classScheduleId ? Number(s.classScheduleId) : undefined,
+                        studentFirstName: s.studentFirstName || s.firstName || "",
+                        studentLastName: s.studentLastName || s.lastName || "",
+                        dateOfBirth: s.dateOfBirth || "",
+                        age: s.age ? Number(s.age) : undefined,
+                        gender: s.gender || "",
+                        medicalInformation: s.medicalInformation || "None",
+                        abilityLevel: s.abilityLevel || "Beginner",
+                    })),
+                    parents: (payload.parents || []).map((p) => ({
+                        id: p.id ? Number(p.id) : undefined,
+                        parentFirstName: p.parentFirstName || p.firstName || "",
+                        parentLastName: p.parentLastName || p.lastName || "",
+                        parentEmail: p.parentEmail || p.email || "",
+                        parentPhoneNumber: p.parentPhoneNumber || p.phone || "",
+                        relationToChild: p.relationToChild || "",
+                        howDidYouHear: p.howDidYouHear || "",
+                    })),
+                    emergency: payload.emergency ? {
+                        id: payload.emergency.id ? Number(payload.emergency.id) : undefined,
+                        emergencyFirstName: payload.emergency?.emergencyFirstName || "",
+                        emergencyLastName: payload.emergency?.emergencyLastName || "",
+                        emergencyPhoneNumber: payload.emergency?.emergencyPhoneNumber || "",
+                        emergencyRelation: payload.emergency?.emergencyRelation || "",
+                    } : undefined,
+                };
+            } else if (isRebook && targetBookingId) {
+                url = `${API_URL}api/parent/actions/weekly-classes/trial/rebook-trial/${targetBookingId}`;
+                requestBody = {
+                    trialDate: payload.trialDate,
+                    venueId: Number(payload.venueId),
+                    totalStudents: Number(payload.totalStudents || payload.students?.length || 1),
+                    students: (payload.students || []).map((s) => ({
+                        id: Number(s.id || 0),
+                        classScheduleId: Number(s.classScheduleId || 1),
+                        studentFirstName: s.studentFirstName || s.firstName || "",
+                        studentLastName: s.studentLastName || s.lastName || "",
+                    })),
+                };
+            } else {
+                url = `${API_URL}api/parent/actions/weekly-classes/trial/create/${parentId}`;
+            }
             const response = await axios.post(
                 url,
-                payload,
+                requestBody,
                 {
                     headers: {
                         "Content-Type": "application/json",
@@ -1605,7 +1664,7 @@ const BookFreeTrial = () => {
                         <div className="border border-[#e2e8f0] rounded-[20px] overflow-hidden text-left mb-6.5">
                             <div className="bg-gradient-to-r from-[#1e3a6e] to-[#2f5aa0] text-white px-5 py-4 font-bold text-[14.5px] flex items-center gap-2">
                                 <MapPin size={15} />
-                                {selectedVenue?.venueName || "Trinity Sports Centre"}
+                                {selectedVenue?.venueName || "NA"}
                             </div>
                             <div className="p-5 divide-y divide-gray-100 bg-[#fcfdfd]">
                                 {activeStudents.map((s, i) => (
@@ -1613,7 +1672,7 @@ const BookFreeTrial = () => {
                                         <User size={15} className="text-[#3b7df6] mt-0.5 shrink-0" />
                                         <div>
                                             <div className="text-[14px] font-bold text-gray-800">{s.studentFirstName} {s.studentLastName}</div>
-                                            <div className="text-[12px] text-gray-500 font-medium">{s.selectedClassData?.className || "Class (Age Group)"}</div>
+                                            <div className="text-[12px] text-gray-500 font-medium">{s.selectedClassData?.className || "-"}</div>
                                         </div>
                                     </div>
                                 ))}

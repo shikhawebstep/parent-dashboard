@@ -9,6 +9,8 @@ const CampBookingView = ({
     bookingStep,
     setBookingStep,
     onPrevStep,
+    selectedCamp,
+    campDetails,
     selectedChild,
     setSelectedChild,
     uniformChoice,
@@ -43,6 +45,7 @@ const CampBookingView = ({
                     <StepUniform
                         uniformChoice={uniformChoice}
                         setUniformChoice={setUniformChoice}
+                        selectedChild={selectedChild}
                         onContinue={() => setBookingStep(3)}
                         onBack={onPrevStep}
                     />
@@ -60,6 +63,8 @@ const CampBookingView = ({
                         setAgreedTerms={setAgreedTerms}
                         photoConsent={photoConsent}
                         setPhotoConsent={setPhotoConsent}
+                        selectedCamp={selectedCamp}
+                        selectedChild={selectedChild}
                         onConfirmPayment={onConfirmPayment}
                         onBack={onPrevStep}
                     />
@@ -73,6 +78,8 @@ const CampBookingView = ({
                     selectedChild={selectedChild}
                     uniformChoice={uniformChoice}
                     totalToday={totalToday}
+                    selectedCamp={selectedCamp}
+                    campDetails={campDetails}
                 />
             </div>
         </div>

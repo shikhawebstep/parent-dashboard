@@ -7,9 +7,7 @@ const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-cla
 const STARTER_BOX_IMG = '/images/find-a-class/starter-box.png';
 
 const Tick = () => (
-  <span className="w-4 h-4 rounded-full bg-[#00D084] flex items-center justify-center shrink-0 mt-0.5">
-    <Check className="w-2.5 h-2.5 text-white" strokeWidth={3.5} />
-  </span>
+  <Check className="w-3.5 h-3.5 text-[#00D084] shrink-0 mt-[3px]" strokeWidth={3.5} />
 );
 
 const SIZES = [
@@ -51,9 +49,9 @@ export function Step6StarterPack({
   const [activeChildIdx, setActiveChildIdx] = useState(0);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [isEditingAddress, setIsEditingAddress] = useState(false);
-  const [postcodeInput, setPostcodeInput] = useState(deliveryAddress?.postcode || 'SW19 1AB');
-  const [addressLine, setAddressLine] = useState(deliveryAddress?.street || '12 Merton Road');
-  const [cityLine, setCityLine] = useState(deliveryAddress?.city || 'London SW19 1AB');
+  const [postcodeInput, setPostcodeInput] = useState(deliveryAddress?.postcode || '');
+  const [addressLine, setAddressLine] = useState(deliveryAddress?.street || '');
+  const [cityLine, setCityLine] = useState(deliveryAddress?.city || '');
 
   const totalChildren = childrenData.length || 1;
 
@@ -120,18 +118,32 @@ export function Step6StarterPack({
 
   const handleSaveAddress = (e) => {
     if (e) e.preventDefault();
-    setDeliveryAddress({
-      postcode: postcodeInput,
-      street: addressLine,
-      city: cityLine
-    });
+    if (setDeliveryAddress) {
+      setDeliveryAddress({
+        postcode: postcodeInput,
+        street: addressLine,
+        city: cityLine
+      });
+    }
     setIsEditingAddress(false);
   };
 
+  // Postcode lookup placeholder: saves postcode and opens street/city confirm panel
+  const handleFindAddress = () => {
+    if (setDeliveryAddress) {
+      setDeliveryAddress({
+        postcode: postcodeInput,
+        street: addressLine,
+        city: cityLine
+      });
+    }
+    setIsEditingAddress(true);
+  };
+
   return (
-    <div className="space-y-6 sm:space-y-7 animate-badge-fade-in">
+    <div className="space-y-5 sm:space-y-6 animate-badge-fade-in">
       {/* Step Heading */}
-      <div className="pb-2">
+      <div className="pb-1">
         <h1 className="text-[32px] sm:text-[36px] lg:text-[42px] font-bold text-[#042C89] leading-[1.05] recline">
           {totalChildren > 1 ? 'Select starter packs' : `${currentName}’s`} <br />
           <span className="relative text-[44px] sm:text-[50px] gasoek font-normal inline-block text-[#0DD180] mt-1">
@@ -144,8 +156,10 @@ export function Step6StarterPack({
           </span>
         </h1>
 
-        <p className="text-[#797A88] font-bold text-[14px] sm:text-[16px] mt-4 sm:mt-5">
-          We aim to deliver all kit boxes before {totalChildren > 1 ? 'their' : pronoun} first session.
+        <p className="text-[#797A88] font-bold text-[13px] sm:text-[16px] mt-4 sm:mt-5">
+          {totalChildren > 1
+            ? 'We aim to deliver all kit boxes before their first session.'
+            : `We aim to deliver it before ${pronoun} first session.`}
         </p>
       </div>
 
@@ -209,10 +223,10 @@ export function Step6StarterPack({
       )}
 
       {/* Starter Box Card */}
-      <div className="bg-white rounded-[24px] border border-[#E2E8F0] p-5 sm:p-7 shadow-2xs">
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
+      <div className="bg-white rounded-[20px] border border-[#E2E8F0] px-4 py-4 sm:px-5 sm:py-5 ">
+        <div className="flex flex-row items-center gap-4 sm:gap-6">
           {/* Box Image */}
-          <div className="shrink-0 w-[170px] sm:w-[190px]">
+          <div className="shrink-0 w-[120px] sm:w-[160px]">
             <img
               src={STARTER_BOX_IMG}
               alt="Starter Kit Box"
@@ -221,58 +235,55 @@ export function Step6StarterPack({
           </div>
 
           {/* Checklist */}
-          <div className="flex-1 w-full space-y-3 pt-1">
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#002B9A] bg-[#EBF7FC] px-2.5 py-1 rounded-full">
+          <div className="flex-1 min-w-0 space-y-2.5">
+            {totalChildren > 1 && (
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#002B9A] bg-[#EBF7FC] px-2.5 py-1 rounded-full">
                 For {currentName} (Age {currentAge})
               </span>
-            </div>
+            )}
 
-            <div className="flex items-start gap-3 text-[14px] sm:text-[15px] font-bold text-[#0B2A8A]">
+            <div className="flex items-start gap-2.5 text-[12px] sm:text-[15px] font-bold text-[#34353B] leading-snug">
               <Tick />
               <span>Full kit: shirt, shorts, socks</span>
             </div>
-            <div className="flex items-start gap-3 text-[14px] sm:text-[15px] font-bold text-[#0B2A8A]">
+            <div className="flex items-start gap-2.5 text-[12px] sm:text-[15px] font-bold text-[#34353B] leading-snug">
               <Tick />
               <span>Samba skills ball</span>
             </div>
-            <div className="flex items-start gap-3 text-[14px] sm:text-[15px] font-bold text-[#0B2A8A]">
+            <div className="flex items-start gap-2.5 text-[12px] sm:text-[15px] font-bold text-[#34353B] leading-snug">
               <Tick />
-              <span>
-                Skills Tracker book:{' '}
-                <strong className="text-[#00D084]">{bookInfo.level}</strong>
-              </span>
+              <span>Skills Tracker book: {bookInfo.level}</span>
             </div>
-            <div className="flex items-start gap-3 text-[14px] sm:text-[15px] font-bold text-[#0B2A8A]">
+            <div className="flex items-start gap-2.5 text-[12px] sm:text-[15px] font-bold text-[#34353B] leading-snug">
               <Tick />
-              <span>Samba string bag (one size)</span>
+              <span>Samba string bag</span>
             </div>
           </div>
         </div>
       </div>
 
-      <p className="text-[12px] sm:text-[13px] text-[#64748B] -mt-2">
-        Skills Tracker book automatically selected by age ({bookInfo.bracket}: {bookInfo.level}).
+      <p className="text-[11px] sm:text-[13px] text-[#797A88] -mt-2">
+        Skills Tracker book picked by age ({bookInfo.bracket}: {bookInfo.level}).
       </p>
 
       {/* Kit Size Selection */}
-      <div className="space-y-3 pt-2">
+      <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <label className="text-[16px] sm:text-[17px] font-bold text-[#042C89]">
-            Kit size for {currentName}
+          <label className="text-[13px] sm:text-[16px] font-bold text-[#042C89]">
+            Kit size
           </label>
           <button
             type="button"
             onClick={() => setIsSizeGuideOpen(true)}
-            className="flex items-center gap-1.5 text-[13px] font-bold text-[#00A3E0] hover:underline cursor-pointer"
+            className="flex items-center gap-1.5 text-[11px] sm:text-[14px] font-bold text-[#00A6E3] hover:underline cursor-pointer"
           >
-            <Ruler className="w-3.5 h-3.5" />
+            <Ruler className="w-4 h-4 stroke-[3] rotate-[135deg]" />
             <span>Size guide</span>
           </button>
         </div>
 
         {/* 5 Size Tiles */}
-        <div className="grid grid-cols-5 gap-2 sm:gap-3">
+        <div className="grid grid-cols-5 gap-4">
           {SIZES.map((s) => {
             const isSelected = activeKitSize === s.id;
             return (
@@ -280,16 +291,16 @@ export function Step6StarterPack({
                 key={s.id}
                 type="button"
                 onClick={() => handleSelectSize(s.id)}
-                className={`rounded-[18px] sm:rounded-[20px] py-3.5 sm:py-4 px-2 text-center transition-all cursor-pointer ${
+                className={`rounded-[22px]  py-2.5 min-h-[90px] px-1 text-center transition-all cursor-pointer ${
                   isSelected
-                    ? 'border-2 border-[#0B2A8A] bg-[#E8F3FA] shadow-xs'
-                    : 'border border-[#CBD5E1] bg-white hover:border-slate-400'
+                    ? 'border-2 border-[#0B2A8A] bg-[#E6F5FC]'
+                    : 'border border-[#C9D3F0] bg-white hover:border-slate-400'
                 }`}
               >
-                <div className="text-[17px] sm:text-[20px] font-black text-[#0B2A8A] leading-tight">
+                <div className="text-[14px] sm:text-[19px] font-extrabold text-[#0B2A8A] leading-tight">
                   {s.label}
                 </div>
-                <div className="text-[11px] sm:text-[12px] font-medium text-[#64748B] mt-0.5 whitespace-nowrap">
+                <div className="text-[9px] sm:text-[12px] font-medium text-[#797A88] mt-0.5 whitespace-nowrap">
                   {s.age}
                 </div>
               </button>
@@ -298,9 +309,8 @@ export function Step6StarterPack({
         </div>
 
         {/* Recommended note */}
-        <p className="text-[12px] sm:text-[13px] font-bold text-[#0D7A4A] mt-1.5 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-[#00D084]" />
-          <span>Recommended for {currentName} (age {currentAge}): {recSizeObj.name} ({recSize}).</span>
+        <p className="text-[11px] sm:text-[13px] font-bold text-[#0A7A4A]">
+          Recommended for {currentName} (age {currentAge}): {recSizeObj.name}. Bag is one size.
         </p>
       </div>
 
@@ -331,107 +341,127 @@ export function Step6StarterPack({
       )}
 
       {/* Delivery Address Section */}
-      <div className="space-y-3 pt-4 border-t border-[#E2E8F0]">
-        <label className="block text-[16px] sm:text-[17px] font-bold text-[#042C89]">
+      <div className="space-y-2.5">
+        <label className="block text-[13px] sm:text-[16px] font-bold text-[#042C89]">
           Delivery address
         </label>
 
-        {isEditingAddress ? (
-          <div className="bg-white rounded-[20px] border border-[#C9D3F0] p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 items-center">
+          {/* Postcode input with inline Find address */}
+          <div className="relative">
+            <input
+              type="text"
+              value={postcodeInput}
+              onChange={(e) => setPostcodeInput(e.target.value)}
+              placeholder="e.g. SW19 1AB"
+              className="w-full h-11 pl-4 pr-28 rounded-xl border border-[#C9D3F0] bg-white min-h-[56px] text-[13px] font-semibold text-[#1E1E2E] outline-none focus:border-[#0B2A8A]"
+            />
+            <button
+              type="button"
+              onClick={handleFindAddress}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-bold text-[#00A3E0] hover:underline cursor-pointer"
+            >
+              Find address
+            </button>
+          </div>
+
+          {/* Selected address */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <MapPin className="w-4 h-4 stroke-[3] text-[#042C89] shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-[#0B2A8A] leading-tight truncate">
+                  {addressLine || 'NA'}
+                </p>
+                <p className="text-[12px] text-[#797A88] mt-0.5 truncate">
+                  {cityLine || postcodeInput || '-'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsEditingAddress((v) => !v)}
+              className="text-[#00A3E0] hover:underline font-bold text-[11px] sm:text-[13px] shrink-0 cursor-pointer"
+            >
+              Change
+            </button>
+          </div>
+        </div>
+
+        {/* Edit panel */}
+        {isEditingAddress && (
+          <div className="bg-white rounded-[16px] border border-[#C9D3F0] p-4 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[#64748B] mb-1">Street address</label>
+                <label className="block text-[11px] font-bold text-[#797A88] mb-1">Street address</label>
                 <input
                   type="text"
                   value={addressLine}
                   onChange={(e) => setAddressLine(e.target.value)}
                   placeholder="e.g. 12 Merton Road"
-                  className="w-full h-11 px-3 rounded-xl border border-slate-300 text-sm font-medium outline-none focus:border-[#0B2A8A]"
+                  className="w-full h-10 px-3 rounded-xl border border-[#C9D3F0] text-[13px] font-medium outline-none focus:border-[#0B2A8A]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#64748B] mb-1">Postcode / City</label>
+                <label className="block text-[11px] font-bold text-[#797A88] mb-1">Town / City</label>
                 <input
                   type="text"
-                  value={postcodeInput}
-                  onChange={(e) => setPostcodeInput(e.target.value)}
-                  placeholder="e.g. SW19 1AB"
-                  className="w-full h-11 px-3 rounded-xl border border-slate-300 text-sm font-medium outline-none focus:border-[#0B2A8A]"
+                  value={cityLine}
+                  onChange={(e) => setCityLine(e.target.value)}
+                  placeholder="e.g. London SW19 1AB"
+                  className="w-full h-10 px-3 rounded-xl border border-[#C9D3F0] text-[13px] font-medium outline-none focus:border-[#0B2A8A]"
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsEditingAddress(false)}
-                className="px-4 py-2 text-xs font-bold text-[#64748B] hover:text-[#0B2A8A]"
+                className="px-4 py-2 text-xs font-bold text-[#64748B] hover:text-[#0B2A8A] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveAddress}
-                className="px-5 py-2 text-xs font-bold bg-[#0B2A8A] text-white rounded-full hover:bg-[#001f70]"
+                className="px-5 py-2 text-xs font-bold bg-[#0B2A8A] text-white rounded-full hover:bg-[#001f70] cursor-pointer"
               >
                 Save address
               </button>
             </div>
           </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-[20px] border border-[#E2E8F0] p-4 sm:px-5 sm:py-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-8 h-8 rounded-full bg-[#E8F3FA] flex items-center justify-center shrink-0 text-[#00A3E0]">
-                <MapPin className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-[14px] sm:text-[15px] font-bold text-[#0B2A8A] leading-tight">
-                  {addressLine}
-                </p>
-                <p className="text-[12px] sm:text-[13px] text-[#64748B] mt-0.5">
-                  {cityLine || postcodeInput}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsEditingAddress(true)}
-              className="text-[#00A3E0] hover:underline font-bold text-[13px] self-start sm:self-center cursor-pointer"
-            >
-              Change
-            </button>
-          </div>
         )}
 
         {/* Royal Mail Delivery badge */}
-        <div className="flex items-center gap-2 text-[12px] sm:text-[13px] font-bold text-[#00A3E0] pt-1">
-          <Truck className="w-4 h-4 shrink-0" />
+        <div className="flex items-center gap-2 text-[11px] sm:text-[14px] font-bold text-[#34353B] pt-0.5">
+          <Truck className="w-3.5 h-3.5 stroke-[3] text-[#00A6E3] shrink-0" />
           <span>
-            Delivery by Royal Mail · £{deliveryCharge} {totalChildren > 1 && `(combined for ${totalChildren} children)`} · 3–5 working days
+            Delivery by Royal Mail · £{deliveryCharge}
+            {totalChildren > 1 && ` (combined for ${totalChildren} children)`} · 3–5 working days
           </span>
         </div>
       </div>
 
       {/* Navigation Footer */}
-      <div className="flex items-center justify-between pt-6 border-t border-[#E2E8F0]">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-2 text-[#002B9A] hover:underline font-bold text-xs sm:text-[13px] cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onContinue}
-          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-xs sm:text-[14px] px-7 sm:px-8 py-3 rounded-full flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95"
-        >
-          <span>Continue</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
+      <div className="flex items-center justify-between pt-7 mt-2 border-t border-[#E2E4EC]">
+             <button
+               type="button"
+               onClick={onBack}
+               className="flex items-center gap-1.5 text-[#002B9A] hover:underline font-bold text-[11px] sm:text-[15px] cursor-pointer"
+             >
+               <ArrowLeft className="w-3.5 h-3.5" />
+               <span>Back</span>
+             </button>
+     
+             <button
+               type="button"
+               onClick={onContinue}
+               className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[17px] w-[200px] sm:w-[260px] h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+             >
+               <span>Continue</span>
+               <ArrowRight className="w-3.5 h-3.5" />
+             </button>
+           </div>
 
       {/* Size Guide Modal */}
       <KitSizeGuideModal

@@ -1,8 +1,8 @@
-
+import React from 'react';
 
 const HeaderBanner = () => {
     const parentData = JSON.parse(localStorage.getItem("parentData") || "null");
-    const firstName = parentData?.firstName || "John";
+    const firstName = parentData?.firstName || "NA";
 
     return (
         <>

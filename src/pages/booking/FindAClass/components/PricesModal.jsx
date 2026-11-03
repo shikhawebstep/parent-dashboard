@@ -73,12 +73,15 @@ export function PricesModal({ isOpen, onClose, venue }) {
 
   const activeVenue = liveVenueData || venue;
 
-  // Extract all payment plans from active venue
+  // Extract all payment plans from active venue (both weekly and holiday camps)
   const allPaymentPlans = useMemo(() => {
     return (
       activeVenue?.paymentGroups?.[0]?.paymentPlans ||
+      activeVenue?.paymentGroups?.[0]?.holidayPaymentPlans ||
+      activeVenue?.holidayPaymentPlans ||
       activeVenue?.paymentPlans ||
       activeVenue?.raw?.paymentGroups?.[0]?.paymentPlans ||
+      activeVenue?.raw?.paymentGroups?.[0]?.holidayPaymentPlans ||
       []
     );
   }, [activeVenue]);

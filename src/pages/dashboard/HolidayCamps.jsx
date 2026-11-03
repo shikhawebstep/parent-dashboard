@@ -1,6 +1,4 @@
 import React from 'react';
-import NoCampsOpen from './NoCampsOpen';
-import { hasOpenCamps } from '../../components/holiday-camps/constants/campData';
 import useCampBooking from '../../components/holiday-camps/hooks/useCampBooking';
 import CampListingView from '../../components/holiday-camps/listing/CampListingView';
 import CampBookingView from '../../components/holiday-camps/booking/CampBookingView';
@@ -13,6 +11,8 @@ const HolidayCamps = () => {
         setBookingStep,
         listTab,
         setListTab,
+        selectedCamp,
+        campDetails,
         selectedChild,
         setSelectedChild,
         uniformChoice,
@@ -37,7 +37,7 @@ const HolidayCamps = () => {
     // RENDER: BOOKED CONFIRMATION (Screen 23)
     // ─────────────────────────────────────────────────────────────
     if (viewMode === 'booked') {
-        return <CampBookedView />;
+        return <CampBookedView selectedChild={selectedChild} selectedCamp={selectedCamp} campDetails={campDetails} />;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -49,6 +49,8 @@ const HolidayCamps = () => {
                 bookingStep={bookingStep}
                 setBookingStep={setBookingStep}
                 onPrevStep={handlePrevStep}
+                selectedCamp={selectedCamp}
+                campDetails={campDetails}
                 selectedChild={selectedChild}
                 setSelectedChild={setSelectedChild}
                 uniformChoice={uniformChoice}
@@ -70,8 +72,6 @@ const HolidayCamps = () => {
     // ─────────────────────────────────────────────────────────────
     // RENDER: HOLIDAY CAMPS LISTING (Screen 19)
     // ─────────────────────────────────────────────────────────────
-    if (!hasOpenCamps) return <NoCampsOpen />;
-
     return (
         <CampListingView
             listTab={listTab}

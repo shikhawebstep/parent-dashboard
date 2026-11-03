@@ -1,6 +1,16 @@
 import React from "react";
 
-const FeedbackTableTab = ({ feedbackList }) => (
+const FeedbackTableTab = ({ feedbackList = [] }) => {
+  if (!feedbackList || feedbackList.length === 0) {
+    return (
+      <div className="bg-white rounded-3xl border border-[#042C89]/10 p-12 text-center shadow-xs">
+        <p className="text-[16px] font-bold text-[#042C89]">No feedback recorded yet</p>
+        <p className="text-[13px] text-[#797A88] mt-1">When you leave feedback for a coach, venue, or class, it will appear here.</p>
+      </div>
+    );
+  }
+
+  return (
   <div className="bg-white rounded-3xl border border-[#042C89]/10 shadow-xs overflow-hidden">
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
@@ -64,6 +74,7 @@ const FeedbackTableTab = ({ feedbackList }) => (
       </table>
     </div>
   </div>
-);
+  );
+};
 
 export default FeedbackTableTab;

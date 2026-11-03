@@ -33,12 +33,10 @@ export const useSurveys = () => {
   const [issuesList, setIssuesList] = useState(INITIAL_ISSUES_LIST);
 
   // Issue Form state
-  const [issueBooking, setIssueBooking] = useState(BOOKING_OPTIONS[0]);
+  const [issueBooking, setIssueBooking] = useState(BOOKING_OPTIONS[0] || "");
   const [issueCategory, setIssueCategory] = useState("Payment");
-  const [issueSubject, setIssueSubject] = useState("Charged twice in October");
-  const [issueDescription, setIssueDescription] = useState(
-    "I can see two payments of £82.83 on 17 October on my bank statement. Could you check please?"
-  );
+  const [issueSubject, setIssueSubject] = useState("");
+  const [issueDescription, setIssueDescription] = useState("");
   const [replyMethod, setReplyMethod] = useState("Email");
 
   const handleSubmitIssue = (e) => {

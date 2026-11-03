@@ -2,12 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ArrowRight, Star } from 'lucide-react';
 import { showSuccess } from '../../../utils/swalHelper';
-
-const questions = [
-    { key: 'q1', title: 'How much is Leo enjoying his classes?', options: ['Not much', "It's OK", 'Enjoys it', 'Loves it'] },
-    { key: 'q2', title: 'How would you rate his coach, Ethan?', options: ['Poor', 'OK', 'Good', 'Excellent'] },
-    { key: 'q3', title: 'How easy is Samba Connect to use?', options: ['Hard', 'OK', 'Easy', 'Very easy'] },
-];
+import { useSavedStudents } from '../../components/booking/SavedChildrenSelector';
 
 const base = 'transition-all cursor-pointer';
 const selected = 'bg-[#E6F4FC] border-2 border-[#042C89] text-[#042C89]';
@@ -35,12 +30,20 @@ const QuestionLabel = ({ n, color = 'text-[#00D084]' }) => (
 
 const SurveyDetail = () => {
     const navigate = useNavigate();
+    const savedStudents = useSavedStudents();
+    const childName = (savedStudents?.[0]?.firstName || savedStudents?.[0]?.studentFirstName || '').trim();
+
+    const questions = [
+        { key: 'q1', title: `How much is ${childName || 'your child'} enjoying classes?`, options: ['Not much', "It's OK", 'Enjoys it', 'Loves it'] },
+        { key: 'q2', title: 'How would you rate their coach?', options: ['Poor', 'OK', 'Good', 'Excellent'] },
+        { key: 'q3', title: 'How easy is Samba Connect to use?', options: ['Hard', 'OK', 'Easy', 'Very easy'] },
+    ];
 
     const [answers, setAnswers] = useState({
-        q1: 'Loves it',
-        q2: 'Excellent',
-        q3: 'Easy',
-        q4: 9,
+        q1: '',
+        q2: '',
+        q3: '',
+        q4: null,
     });
     const [shareReview, setShareReview] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -63,9 +66,9 @@ const SurveyDetail = () => {
             {/* Header */}
             <div>
                 <h1 className="text-[30px] sm:text-[34px] font-recline font-bold text-[#042C89] leading-tight">
-                    Leo&apos;s<br />
+                    {childName ? `${childName}'s` : "First"}<br />
                     <span className="highlight-line text-[38px] sm:text-[42px] font-gasoek font-normal text-[#00D084]">
-                        first month.
+                        month review.
                     </span>
                 </h1>
                 <p className="text-[16px] text-[#797A88] font-bold mt-4">

@@ -42,9 +42,9 @@ export function OfferExpired({ data: propData, onTrial, onLeave }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const childName = searchParams.get('child') || propData?.childName || "Leo";
-  const venueName = searchParams.get('venue') || propData?.venue?.name || "Wimbledon";
-  const venueAddress = searchParams.get('address') || propData?.venue?.address || "Pelham Road, London SW19 1NX";
+  const childName = searchParams.get('child') || propData?.childName || "";
+  const venueName = searchParams.get('venue') || propData?.venue?.name || "NA";
+  const venueAddress = searchParams.get('address') || propData?.venue?.address || "NA";
   const isTransfer = searchParams.get('type') === 'transfer' || propData?.type === 'transfer';
   const hoursPassedText = isTransfer ? "The 24 hours have passed" : "The 3 hours have passed";
 

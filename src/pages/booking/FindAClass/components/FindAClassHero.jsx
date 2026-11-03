@@ -4,7 +4,6 @@ import { Container } from '../../../../components/common/Container';
 import { AGE_GROUPS } from '../../../../data/findAClassData';
 import { findNearestVenue } from '../../../../services/venueService';
 import { useProfile } from '../../../../context/ProfileContext';
-import { AVAILABLE_CHILDREN } from '../../../../components/holiday-camps/constants/campData';
 
 export function FindAClassHero({
   postcode,
@@ -24,7 +23,7 @@ export function FindAClassHero({
     if (Array.isArray(profile?.adminMeta?.students) && profile.adminMeta.students.length > 0) {
       return profile.adminMeta.students;
     }
-    return AVAILABLE_CHILDREN;
+    return [];
   }, [profile]);
 
   const toggleAge = (ageId) => {

@@ -66,27 +66,24 @@ export function Step7SuccessScreen({
   parentData,
   bookingResult
 }) {
-  const childrenNames = childrenData
-    .map((c) => c?.firstName?.trim().toUpperCase())
+  const childrenNames = (childrenData || [])
+    .map((c) => (c?.firstName || c?.studentFirstName)?.trim().toUpperCase())
     .filter(Boolean);
 
-  let headlineNames = 'LEO & MIA';
-  let isSingle = false;
+  let headlineNames = childrenNames.length > 0 ? childrenNames[0] : 'YOU';
+  let isSingle = true;
   if (childrenNames.length === 1) {
     headlineNames = childrenNames[0];
     isSingle = true;
   } else if (childrenNames.length === 2) {
     headlineNames = `${childrenNames[0]} & ${childrenNames[1]}`;
+    isSingle = false;
   } else if (childrenNames.length > 2) {
     headlineNames = `${childrenNames.slice(0, -1).join(', ')} & ${childrenNames[childrenNames.length - 1]}`;
+    isSingle = false;
   }
 
-  const displayChildren = childrenData.length > 0
-    ? childrenData
-    : [
-        { firstName: 'Leo', sessionTime: '7:15 – 8:15am' },
-        { firstName: 'Mia', sessionTime: '8:15 – 9:15am' }
-      ];
+  const displayChildren = childrenData || [];
 
   const getChildTime = (child, idx) => {
     if (child?.sessionTime) return child.sessionTime.replace(/^[A-Za-z]+,?\s*/, '');
@@ -94,18 +91,18 @@ export function Step7SuccessScreen({
       const parts = child.ageGroupText.split('·');
       if (parts.length > 1) return parts[parts.length - 1].trim();
     }
-    return idx === 1 ? '8:15 – 9:15am' : '7:15 – 8:15am';
+    return child?.startTime ? `${child.startTime} – ${child.endTime}` : '';
   };
 
-  const venueName = venue?.name || 'Chelsea Academy';
-  const venueAddress = venue?.address || 'Lots Road, London SW10 0AB';
+  const venueName = venue?.name || venue?.venueName || 'NA';
+  const venueAddress = venue?.address || 'NA';
 
   const sessionDate = getSessionDate(selectedDate);
   const weekday = sessionDate
     ? new Date(sessionDate.y, sessionDate.m - 1, sessionDate.d)
         .toLocaleDateString('en-GB', { weekday: 'short' })
         .toUpperCase()
-    : (selectedDate?.dayShort || 'SAT');
+    : (selectedDate?.dayShort || '-');
   const hero = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/Hero.png';
 
   const handleAddToCalendar = () => {
@@ -221,7 +218,7 @@ export function Step7SuccessScreen({
                   <span className="text-[11px] md:text-[13px] uppercase tracking-wider font-extrabold">{weekday}</span>
                   <span className="md:text-[38px] text-[32px] font-black my-1 leading-none">{selectedDate?.dayNum || '24'}</span>
                   <span className="text-[11px] md:text-[13px] uppercase font-extrabold tracking-wider">
-                    {selectedDate?.monthShort || 'OCT'}
+                    {selectedDate?.monthShort || '-'}
                   </span>
                 </div>
 
@@ -238,7 +235,7 @@ export function Step7SuccessScreen({
                           className="w-3.5 h-3.5 object-contain shrink-0"
                         />
                         <span>
-                          {child?.firstName || (idx === 1 ? 'Mia' : 'Leo')} · {getChildTime(child, idx)}
+                          {(child?.firstName || child?.studentFirstName || 'Child')} · {getChildTime(child, idx)}
                         </span>
                       </div>
                     ))}

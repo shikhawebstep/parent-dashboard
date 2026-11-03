@@ -18,43 +18,43 @@ export function MembershipSidebar({
   currentStep = '',
   totalToday = null
 }) {
-  const venueTitle = venue?.venueName || venue?.name || 'Wimbledon';
+  const venueTitle = venue?.venueName || venue?.name || 'NA';
   const classDay = selectedClass?.day
     ? selectedClass.day.charAt(0).toUpperCase() + selectedClass.day.slice(1)
-    : 'Tuesday';
-  const classDayPlural = classDay.endsWith('s') ? classDay : `${classDay}s`;
-  const classTime = selectedClass?.time || (selectedClass?.startTime ? `${selectedClass.startTime} – ${selectedClass.endTime}` : '4:00 – 5:00pm');
-  const classAge = selectedClass?.className || selectedClass?.ageGroup || '4–5 Years';
-  const classLevel = selectedClass?.level || 'Beginners';
+    : '-';
+  const classDayPlural = classDay !== '-' ? (classDay.endsWith('s') ? classDay : `${classDay}s`) : '-';
+  const classTime = selectedClass?.time || (selectedClass?.startTime && selectedClass?.endTime ? `${selectedClass.startTime} – ${selectedClass.endTime}` : '-');
+  const classAge = selectedClass?.className || selectedClass?.ageGroup || 'NA';
+  const classLevel = selectedClass?.level || 'NA';
 
   // Format short top pill label e.g. "Membership · Wimbledon · Tue 4:00pm"
-  const shortDay = classDay.slice(0, 3);
-  const startTimeSimple = selectedClass?.startTime || (classTime ? classTime.split('–')[0].trim() : '4:00pm');
-  const topPillText = `Membership · ${venueTitle} · ${shortDay} ${startTimeSimple}`;
+  const shortDay = classDay !== '-' ? classDay.slice(0, 3) : '-';
+  const startTimeSimple = selectedClass?.startTime || (classTime && classTime !== '-' ? classTime.split('–')[0].trim() : '-');
+  const topPillText = `Membership${venueTitle !== 'NA' ? ` · ${venueTitle}` : ''}${shortDay !== '-' ? ` · ${shortDay}` : ''}${startTimeSimple !== '-' ? ` ${startTimeSimple}` : ''}`;
 
   // Plan row label
-  const planDuration = selectedPlan?.duration || 12;
+  const planDuration = selectedPlan?.duration || '-';
   const singleMonthlyPrice = Number(
     selectedPlan?.monthlyPrice ||
-    (selectedPlan?.price ? (selectedPlan.price / planDuration) : 51.99)
+    (selectedPlan?.price && planDuration !== '-' ? (selectedPlan.price / planDuration) : 0)
   );
-  const totalMonthlyPrice = (singleMonthlyPrice * childrenCount).toFixed(2);
+  const totalMonthlyPrice = singleMonthlyPrice > 0 ? (singleMonthlyPrice * childrenCount).toFixed(2) : '-';
 
   const planLabel = selectedPlan
-    ? `${planDuration} months · £${singleMonthlyPrice.toFixed(2)}/mo`
+    ? `${planDuration !== '-' ? `${planDuration} months · ` : ''}£${singleMonthlyPrice.toFixed(2)}/mo`
     : 'Choose a plan';
 
   // Starts row label
-  const startsLabel = selectedDate?.displayShort || selectedDate?.formattedDate || (selectedDate?.date ? `${shortDay} ${selectedDate.date}` : 'Pick a date');
+  const startsLabel = selectedDate?.displayShort || selectedDate?.formattedDate || (selectedDate?.date ? `${shortDay !== '-' ? `${shortDay} ` : ''}${selectedDate.date}` : 'Pick a date');
 
   // Next direct debit date label
-  const nextMonthName = paymentBreakdown?.nextMonthDirectDebit || '1st of next month';
+  const nextMonthName = paymentBreakdown?.nextMonthDirectDebit || 'NA';
 
   // Dynamic Today calculation if not explicitly provided
   const computedTotalToday = useMemo(() => {
     if (totalToday) return totalToday;
-    const sessions = Number(paymentBreakdown?.sessionsLeft) || 2;
-    const perSession = Number(paymentBreakdown?.perSession) || (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 16.42);
+    const sessions = Number(paymentBreakdown?.sessionsLeft) || 0;
+    const perSession = Number(paymentBreakdown?.perSession) || (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0);
     const sessionsCost = sessions * perSession * childrenCount;
     const kitPrice = isTransfer ? 0 : (89.99 - (isTrialOffer ? 40.0 : 0));
     const kitsCost = kitPrice * childrenCount;
@@ -166,7 +166,9 @@ export function MembershipSidebar({
                   Today
                 </span>
                 <span className="text-[#0B2A8A] font-black text-[16px] sm:text-[18px]">
-                  £{computedTotalToday}
+                  {currentStep === 'monthly-payments'
+                    ? `£${computedTotalToday} paid`
+                    : `£${computedTotalToday}`}
                 </span>
               </div>
 
@@ -175,7 +177,7 @@ export function MembershipSidebar({
                   Monthly from {nextMonthName}
                 </span>
                 <span className="text-[#0B2A8A] font-bold">
-                  £{totalMonthlyPrice}/mo
+                  £{totalMonthlyPrice}
                 </span>
               </div>
 
@@ -213,9 +215,7 @@ export function MembershipSidebar({
         rel="noopener noreferrer"
         className="flex items-center gap-2 text-[#00A3E0] hover:text-[#0088ba] text-[13px] font-bold px-2 py-1 transition-colors group cursor-pointer"
       >
-        <span className="w-5 h-5 rounded-full bg-[#E8FAF0] flex items-center justify-center text-[#10B981] group-hover:scale-110 transition-transform">
-          <MessageCircle className="w-3.5 h-3.5 fill-[#10B981] text-white" />
-        </span>
+                <img src="https://webstepdev.com/demo/syncoWebsiteImages/waitinglist/chat.png" className="w-5 h-5" alt="" />
         <span className="text-[#0B2A8A] font-bold group-hover:underline">
           Questions? WhatsApp us
         </span>

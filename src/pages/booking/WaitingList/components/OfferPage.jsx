@@ -65,15 +65,15 @@ export function OfferPage({ data: propData, onLogin, onKeep, onRemove, onForgot 
   const navigate = useNavigate();
 
   // Extract from URL query params or fallback
-  const childName = searchParams.get('child') || searchParams.get('childName') || propData?.childName || "Leo";
-  const emailParam = searchParams.get('email') || propData?.email || "sarah@email.com";
-  const venueName = searchParams.get('venue') || propData?.venue?.name || "Wimbledon";
-  const venueAddress = searchParams.get('address') || propData?.venue?.address || "Pelham Road, London SW19 1NX";
-  const timeParam = searchParams.get('time') || propData?.time || "4:00 – 5:00pm";
-  const ageGroupParam = searchParams.get('ageGroup') || propData?.ageGroup || "4–5 Years";
-  const levelParam = searchParams.get('level') || propData?.level || "Beginner";
-  const venueId = searchParams.get('venueId') || "5";
-  const classId = searchParams.get('classId') || "12";
+  const childName = searchParams.get('child') || searchParams.get('childName') || propData?.childName || "";
+  const emailParam = searchParams.get('email') || propData?.email || "NA";
+  const venueName = searchParams.get('venue') || propData?.venue?.name || "NA";
+  const venueAddress = searchParams.get('address') || propData?.venue?.address || "NA";
+  const timeParam = searchParams.get('time') || propData?.time || "-";
+  const ageGroupParam = searchParams.get('ageGroup') || propData?.ageGroup || "NA";
+  const levelParam = searchParams.get('level') || propData?.level || "NA";
+  const venueId = searchParams.get('venueId') || "";
+  const classId = searchParams.get('classId') || "";
 
   // Transfer check: transfer offers last 24 hours; new family waiting list offers last 3 hours
   const isTransfer = searchParams.get('type') === 'transfer' || propData?.type === 'transfer';

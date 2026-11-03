@@ -1,7 +1,15 @@
 import React from 'react';
+import { useProfile } from '../../../context/ProfileContext';
 import { showSuccess } from '../../../../utils/swalHelper';
 
-const BookedCampDetails = () => (
+const BookedCampDetails = ({ selectedChild, selectedCamp }) => {
+    const { profile } = useProfile();
+    const student = profile?.adminMeta?.students?.[0] || profile?.students?.[0];
+    const childName = (typeof selectedChild === 'string' && selectedChild) || student?.studentFirstName || student?.firstName || '';
+    const campVenue = selectedCamp?.name || 'NA';
+    const campDays = selectedCamp?.days || '-';
+
+    return (
     <div>
         <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#D9DEEF] shadow-[0_2px_12px_rgba(0,0,0,0.04)] space-y-5">
             <div className="flex items-start gap-4 sm:gap-5">
@@ -26,7 +34,7 @@ const BookedCampDetails = () => (
                         Easter Skills Accelerator
                     </h3>
                     <p className="text-xs text-[#797A88] font-medium">
-                        Wimbledon · Mon 6 – Thu 9 Apr
+                        {campVenue} · {campDays}
                     </p>
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[#042C89] pt-0.5">
                         <img
@@ -34,7 +42,7 @@ const BookedCampDetails = () => (
                             alt="Time"
                             className="w-3.5 h-3.5 object-contain shrink-0"
                         />
-                        <span>Leo · Mini Samba · 10:00am – 2:00pm</span>
+                        <span>{childName ? `${childName} · ` : ''}Mini Samba · 10:00am – 2:00pm</span>
                     </div>
                 </div>
             </div>
@@ -54,7 +62,7 @@ const BookedCampDetails = () => (
                     <span>Add to calendar</span>
                 </button>
                 <a
-                    href="https://maps.google.com/?q=Pelham+Road+London+SW19+1NX"
+                    href={selectedCamp?.mapQuery ? `https://maps.google.com/?q=${selectedCamp.mapQuery}` : (selectedCamp?.address ? `https://maps.google.com/?q=${encodeURIComponent(selectedCamp.address)}` : "#")}
                     target="_blank"
                     rel="noreferrer"
                     className="h-11 rounded-full bg-[#E8F4FC] hover:bg-[#d8ecf9] text-[#042C89] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
@@ -74,6 +82,7 @@ const BookedCampDetails = () => (
             £79.00 paid · £20 camp credit used · receipt emailed
         </p>
     </div>
-);
+    );
+};
 
 export default BookedCampDetails;

@@ -1215,7 +1215,7 @@ const HolidayWaitingList = () => {
                         <div className="border border-[#e2e8f0] rounded-[20px] overflow-hidden text-left mb-6.5">
                             <div className="bg-[#2f5aa0] text-white px-5 py-4 font-bold text-[14.5px] flex items-center gap-2">
                                 <MapPin size={15} />
-                                {selectedVenue?.label || "Trinity Sports Centre"}
+                                {selectedVenue?.label || "NA"}
                             </div>
                             <div className="p-5 divide-y divide-gray-100 bg-[#fcfdfd]">
                                 {activeStudents.map((s, i) => (

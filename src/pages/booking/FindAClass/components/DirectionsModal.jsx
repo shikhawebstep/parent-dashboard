@@ -9,7 +9,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { ModalShell } from './ModalShell';
-import { fetchDirections } from '../../../../services/venueService';
+import { fetchDirections, fetchHolidayDirections } from '../../../../services/venueService';
 
 const locate = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/locate.png';
 const busBlue = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/bus-blue.png';
@@ -107,7 +107,7 @@ function decodePolyline(encoded) {
   return array;
 }
 
-export function DirectionsModal({ isOpen, onClose, venue, userPostcode }) {
+export function DirectionsModal({ isOpen, onClose, venue, userPostcode, isHoliday = false }) {
   const [mode, setMode] = useState('transit');
   const [from, setFrom] = useState(userPostcode || venue?.postal_code || venue?.postcode || 'SW10');
   const [editing, setEditing] = useState(false);
@@ -144,7 +144,19 @@ export function DirectionsModal({ isOpen, onClose, venue, userPostcode }) {
     setApiError(null);
 
     try {
-      const data = await fetchDirections(vId, pCode);
+      const isHolidayTarget = Boolean(venue?.isHoliday || isHoliday);
+      let data = null;
+      if (isHolidayTarget) {
+        try {
+          data = await fetchHolidayDirections(vId, pCode);
+        } catch (hErr) {
+          console.warn('Holiday directions failed, falling back to standard directions:', hErr);
+          data = await fetchDirections(vId, pCode);
+        }
+      } else {
+        data = await fetchDirections(vId, pCode);
+      }
+
       if (data) {
         setDirectionData(data);
       }
@@ -154,7 +166,7 @@ export function DirectionsModal({ isOpen, onClose, venue, userPostcode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [venue?.isHoliday, isHoliday]);
 
   // Trigger API on modal open or when from/venue changes
   useEffect(() => {

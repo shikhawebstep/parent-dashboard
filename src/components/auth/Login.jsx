@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Eye, EyeOff, Check } from 'lucide-react';
 import { Link, useNavigate } from "react-router-dom";
+import TextLoginCodeModal from "./TextLoginCodeModal";
 import { showError, ThemeSwal } from "../../../utils/swalHelper";
 import {
   setPendingRedirectUrl,
@@ -21,6 +22,7 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const [isTextCodeModalOpen, setIsTextCodeModalOpen] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -310,14 +312,7 @@ const Login = () => {
       {/* Text me a login code */}
       <button
         type="button"
-        onClick={() => {
-          ThemeSwal.fire({
-            title: "Text Login Code",
-            text: "Please enter your registered mobile number to receive a one-time login code.",
-            icon: "info",
-            confirmButtonText: "Okay",
-          });
-        }}
+        onClick={() => setIsTextCodeModalOpen(true)}
         className="w-full py-3 min-h-[60px] px-6 rounded-full border-2 border-[#042C89] text-[#042C89] bg-white hover:bg-gray-50 font-bold text-[16px] sm:text-[18px] flex items-center justify-center gap-2.5 transition cursor-pointer"
       >
         <img
@@ -327,6 +322,12 @@ const Login = () => {
         />
         <span>Text me a login code</span>
       </button>
+
+      {/* Text Login Code Modal */}
+      <TextLoginCodeModal
+        isOpen={isTextCodeModalOpen}
+        onClose={() => setIsTextCodeModalOpen(false)}
+      />
 
       {/* New to Samba */}
       <div className="mt-10 text-center text-[16px] text-[#797A88]">

@@ -161,12 +161,17 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
       });
       setTimeout(() => {
         if (onLoginSuccess) {
+          let savedParent = {};
+          try {
+            savedParent = JSON.parse(localStorage.getItem('parentData') || '{}');
+          } catch (_) {}
+          const list = savedParent?.adminMeta?.students || savedParent?.students || savedParent?.children || [];
           onLoginSuccess({
-            email: email || 'returning.member@gmail.com',
-            firstName: 'Sarah',
-            lastName: 'Smith',
-            phone: phone || '07700900123',
-            children: [{ firstName: 'Leo', lastName: 'Smith', age: 5 }]
+            email: email || savedParent?.email || localStorage.getItem('parentEmail') || '',
+            firstName: savedParent?.firstName || savedParent?.first_name || '',
+            lastName: savedParent?.lastName || savedParent?.last_name || '',
+            phone: phone || savedParent?.phoneNumber || savedParent?.phone || '',
+            children: Array.isArray(list) ? list : []
           });
         }
         onClose();
@@ -448,7 +453,7 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
                 type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. sarah@email.com or 07700..."
+                placeholder="e.g. name@email.com or 07700..."
                 className="w-full h-11 px-3.5 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#042C89]"
               />
             </div>

@@ -59,7 +59,7 @@ const chat = `${IMG_BASE}/chat.png`;
           </div>
 
           <h3 className="text-[18px] sm:text-[20px] font-bold text-white  leading-tight">
-            {venue?.name || 'Chelsea Academy'}
+            {venue?.name || 'NA'}
           </h3>
 
           <div className="flex items-center gap-1.5 text-[#C9D3F0] text-[13px] mt-2">

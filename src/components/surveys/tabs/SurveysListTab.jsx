@@ -3,9 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { Check, ArrowRight } from "lucide-react";
 import ImageIcon from "../../common/ImageIcon";
 import { COMPLETED_SURVEYS } from "../constants/surveyData";
+import { useSavedStudents } from "../../booking/SavedChildrenSelector";
 
 const SurveysListTab = () => {
   const navigate = useNavigate();
+  const savedStudents = useSavedStudents();
+  const childName = (savedStudents?.[0]?.firstName || savedStudents?.[0]?.studentFirstName || "").trim();
+  const surveyTitle = childName ? `${childName}'s first month` : "First month survey";
 
   return (
     <div className="space-y-6 pt-4">
@@ -20,7 +24,7 @@ const SurveysListTab = () => {
           </div>
           <div>
             <h3 className="text-[16px] sm:text-[19px] font-bold text-[#042C89] leading-tight">
-              Leo&apos;s first month
+              {surveyTitle}
             </h3>
             <p className="text-[13px] text-[#797A88] font-normal mt-0.5 mb-2.5">
               Sent 23 Oct 2026 · 4 questions · about 2 minutes
@@ -53,7 +57,12 @@ const SurveysListTab = () => {
         <h4 className="text-[15px] font-bold text-[#797A88]">Completed</h4>
 
         <div className="space-y-3">
-          {COMPLETED_SURVEYS.map((s) => (
+          {COMPLETED_SURVEYS.length === 0 ? (
+            <div className="bg-white border-[#042C89]/10 rounded-[20px] p-6 text-center text-[13px] text-[#797A88] border shadow-xs">
+              No completed surveys yet.
+            </div>
+          ) : (
+            COMPLETED_SURVEYS.map((s) => (
             <div
               key={s.id}
               className="bg-white border-[#042C89]/10 rounded-[20px] px-5 py-4 border min-h-[96px] shadow-xs flex items-center justify-between gap-4"
@@ -73,7 +82,8 @@ const SurveysListTab = () => {
                 <span>Completed</span>
               </span>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Clock, Check } from 'lucide-react';
 import { Container } from '../../../components/common/Container';
 import { VENUES_DATA } from '../../../data/findAClassData';
@@ -19,8 +19,10 @@ import { Step4ChildDetails } from './Step4ChildDetails';
 import { Step5ParentDetails } from './Step5ParentDetails';
 import { Step6StarterPack } from './Step6StarterPack';
 import { Step7CheckAndPay } from './Step7CheckAndPay';
+import { StepMonthlyPayments } from './StepMonthlyPayments';
 import { Step8Success } from './Step8Success';
 import { SambaLoginModal } from './SambaLoginModal';
+import { useProfile } from '../../../context/ProfileContext';
 
 const pad = (n) => String(Math.max(0, n)).padStart(2, '0');
 
@@ -45,17 +47,30 @@ function useOfferCountdown(deadlineMs) {
 export function MembershipPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const venueParam = searchParams.get('venue') || searchParams.get('venueId') || '5';
-  const classIdParam = searchParams.get('classId');
+  const bookingIdParam = searchParams.get('bookingId') || location.state?.bookingId || location.state?.booking?.id;
+  const isWaitingListConversion =
+    searchParams.get('isWaitingListConversion') === 'true' ||
+    Boolean(location.state?.isWaitingListConversion) ||
+    Boolean(location.state?.booking?.bookingType?.toLowerCase()?.includes('waiting'));
+  const isTrialConversion =
+    !isWaitingListConversion &&
+    (searchParams.get('isTrialConversion') === 'true' ||
+      Boolean(location.state?.isTrialConversion) ||
+      Boolean(bookingIdParam));
+
+  const venueParam = searchParams.get('venue') || searchParams.get('venueId') || location.state?.booking?.venueId || '';
+  const classIdParam = searchParams.get('classId') || location.state?.booking?.classScheduleId;
 
   const initialVenue = useMemo(() => {
+    if (!venueParam) return null;
     return (
       VENUES_DATA.find(
         (v) =>
           String(v.id) === String(venueParam) ||
           (v.name && v.name.toLowerCase().includes(venueParam.toLowerCase()))
-      ) || VENUES_DATA[0]
+      ) || null
     );
   }, [venueParam]);
 
@@ -82,12 +97,40 @@ export function MembershipPage() {
     medicalDetails: ''
   });
 
-  const [childrenData, setChildrenData] = useState([
-    createEmptyChild(),
-    createEmptyChild(),
-    createEmptyChild(),
-    createEmptyChild()
-  ]);
+  const [childrenData, setChildrenData] = useState(() => {
+    let initialFirst = createEmptyChild();
+    try {
+      const raw = localStorage.getItem("parentData");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const list = parsed?.adminMeta?.students || parsed?.students || parsed?.children || [];
+        if (Array.isArray(list) && list.length > 0) {
+          const s = list[0];
+          const firstName = s.studentFirstName || s.firstName || s.first_name || (s.name ? s.name.split(' ')[0] : '');
+          const lastName = s.studentLastName || s.lastName || s.last_name || (s.name && s.name.split(' ').length > 1 ? s.name.split(' ').slice(1).join(' ') : '');
+          initialFirst = {
+            id: s.id || s._tmpId,
+            firstName,
+            lastName,
+            dobYear: s.dobYear || '',
+            dobMonth: s.dobMonth || '',
+            dobDay: s.dobDay || '',
+            age: Number(s.age) || null,
+            gender: s.gender || 'Boy',
+            hasMedical: s.hasMedical || 'No',
+            medicalDetails: s.medicalDetails || s.medicalInfo || ''
+          };
+        }
+      }
+    } catch (_) {}
+
+    return [
+      initialFirst,
+      createEmptyChild(),
+      createEmptyChild(),
+      createEmptyChild()
+    ];
+  });
 
   const [parentData, setParentData] = useState(() => {
     let saved = null;
@@ -107,6 +150,49 @@ export function MembershipPage() {
       password: ''
     };
   });
+
+  const { profile } = useProfile?.() || {};
+
+  // Auto-sync profile to childrenData & parentData when profile loads from API
+  useEffect(() => {
+    if (!profile) return;
+
+    // Sync child 1 if not populated
+    const list = profile?.adminMeta?.students || profile?.students || [];
+    if (Array.isArray(list) && list.length > 0) {
+      setChildrenData((prev) => {
+        if (prev[0]?.firstName) return prev;
+        const s = list[0];
+        const firstName = s.studentFirstName || s.firstName || s.first_name || (s.name ? s.name.split(' ')[0] : '');
+        const lastName = s.studentLastName || s.lastName || s.last_name || (s.name && s.name.split(' ').length > 1 ? s.name.split(' ').slice(1).join(' ') : '');
+        const updated = [...prev];
+        updated[0] = {
+          ...updated[0],
+          id: s.id || s._tmpId,
+          firstName,
+          lastName,
+          dobYear: s.dobYear || '',
+          dobMonth: s.dobMonth || '',
+          dobDay: s.dobDay || '',
+          age: Number(s.age) || null,
+          gender: s.gender || 'Boy',
+          hasMedical: s.hasMedical || 'No',
+          medicalDetails: s.medicalDetails || s.medicalInfo || ''
+        };
+        return updated;
+      });
+    }
+
+    // Sync parentData if empty
+    const admin = profile?.accountInfo || profile?.admin || profile;
+    setParentData((prev) => ({
+      ...prev,
+      firstName: prev.firstName || admin?.firstName || admin?.first_name || '',
+      lastName: prev.lastName || admin?.lastName || admin?.last_name || '',
+      email: prev.email || admin?.email || localStorage.getItem('parentEmail') || '',
+      phone: prev.phone || admin?.phoneNumber || admin?.phone || admin?.mobile || ''
+    }));
+  }, [profile]);
 
   // Starter pack & delivery state (null until user selects in Starter Pack step)
   const [kitSize, setKitSize] = useState(null);
@@ -290,6 +376,7 @@ export function MembershipPage() {
       'start-date',
       'starter-pack',
       'check-and-pay',
+      'monthly-payments',
       'success'
     ];
   }, []);
@@ -336,10 +423,12 @@ export function MembershipPage() {
       case 'pick-plan':
         return 40;
       case 'start-date':
-        return 60;
+        return 55;
       case 'starter-pack':
-        return 80;
+        return 70;
       case 'check-and-pay':
+        return 85;
+      case 'monthly-payments':
         return 95;
       default:
         return 20;
@@ -359,6 +448,8 @@ export function MembershipPage() {
         return { text: 'About 1 min', type: 'clock' };
       case 'check-and-pay':
         return { text: 'Nearly there', type: 'check' };
+      case 'monthly-payments':
+        return { text: 'Last step', type: 'check' };
       default:
         return null;
     }
@@ -370,21 +461,33 @@ export function MembershipPage() {
     goToNextStep();
   };
 
-  // Final Submit Handler (from PaymentModal in Step 7)
-  const handleFinalPaymentSubmit = async (paymentDetails) => {
+  // Card payment completion from Step 7 (transitions to direct debit step)
+  const [cardPaymentDetails, setCardPaymentDetails] = useState(null);
+  const [todayPaidAmount, setTodayPaidAmount] = useState('127.82');
+
+  const handleCardPaymentSuccess = (paymentData) => {
+    setCardPaymentDetails(paymentData);
+    if (paymentData?.totalPaid) {
+      setTodayPaidAmount(paymentData.totalPaid);
+    }
+    goToNextStep();
+  };
+
+  // Final Submit Handler (from StepMonthlyPayments)
+  const handleFinalPaymentSubmit = async (directDebitData) => {
     setIsSubmitting(true);
     setSubmitError('');
 
     try {
-      const venueId = Number(venue?.venueId || venue?.id) || 5;
-      const trialDate = selectedDate?.isoDate || '2026-11-17';
+      const venueId = Number(venue?.venueId || venue?.id) || 0;
+      const trialDate = selectedDate?.isoDate || '';
       const totalStudents = childrenCount || 1;
 
       const students = childrenData.slice(0, childrenCount).map((c, idx) => {
-        const y = c.dobYear || '2021';
-        const m = String(c.dobMonth || '03').padStart(2, '0');
-        const d = String(c.dobDay || '14').padStart(2, '0');
-        const dateOfBirth = `${y}-${m}-${d}`;
+        const y = c.dobYear || '';
+        const m = c.dobMonth ? String(c.dobMonth).padStart(2, '0') : '';
+        const d = c.dobDay ? String(c.dobDay).padStart(2, '0') : '';
+        const dateOfBirth = y && m && d ? `${y}-${m}-${d}` : '';
 
         let gender = 'male';
         if (c.gender) {
@@ -395,14 +498,14 @@ export function MembershipPage() {
         const medicalInformation =
           c.hasMedical === 'Yes' && c.medicalDetails ? c.medicalDetails : 'NA';
         const classScheduleId = Number(
-          selectedClass?.id || selectedClass?.classScheduleId || venue?.schedule?.classes?.[0]?.classId || 12
+          selectedClass?.id || selectedClass?.classScheduleId || venue?.schedule?.classes?.[0]?.classId || 0
         );
 
         return {
           studentFirstName: c.firstName || `Child ${idx + 1}`,
-          studentLastName: c.lastName || parentData.lastName || 'Student',
+          studentLastName: c.lastName || parentData.lastName || '',
           dateOfBirth,
-          age: Number(c.age) || 5,
+          age: Number(c.age) || undefined,
           gender,
           medicalInformation,
           classScheduleId
@@ -421,7 +524,7 @@ export function MembershipPage() {
         }
       }
 
-      let relation = (parentData.relationship || 'mother').toLowerCase();
+      let relation = (parentData.relationship || '').toLowerCase();
       if (relation.includes('mum') || relation.includes('mom')) relation = 'mother';
       else if (relation.includes('dad')) relation = 'father';
       else if (!['mother', 'father', 'guardian'].includes(relation)) relation = 'guardian';
@@ -432,44 +535,80 @@ export function MembershipPage() {
         friends: 'To make new friends',
         active: 'To get active and exercise'
       };
-      const interestReason = REASON_MAP[parentData.goal] || 'To build their confidence';
+      const interestReason = REASON_MAP[parentData.goal] || 'NA';
 
       const parents = [
         {
-          parentFirstName: parentData.firstName,
-          parentLastName: parentData.lastName,
-          parentEmail: parentData.email,
-          parentPhoneNumber: phone || '07700900123',
+          parentFirstName: parentData.firstName || '',
+          parentLastName: parentData.lastName || '',
+          parentEmail: parentData.email || '',
+          parentPhoneNumber: phone || '',
           dialCode,
           relationToChild: relation,
-          howDidYouHear: parentData.hearAbout || 'Friend or family',
+          howDidYouHear: parentData.hearAbout || 'NA',
           interestReason,
           interestReasonOther: 'NA',
-          password: parentData.password || '123456'
+          password: parentData.password || ''
         }
       ];
 
       const emergency = {
         sameAsAbove: true,
-        emergencyFirstName: parentData.firstName || 'Parent',
-        emergencyLastName: parentData.lastName || 'Guardian',
-        emergencyPhoneNumber: phone || '07700900123',
+        emergencyFirstName: parentData.firstName || '',
+        emergencyLastName: parentData.lastName || '',
+        emergencyPhoneNumber: phone || '',
         emergencyRelation: relation
       };
 
+      const holderParts = (directDebitData?.accountHolderName || '').trim().split(' ').filter(Boolean);
+      const ddFirstName = holderParts[0] || parentData.firstName || '';
+      const ddLastName = holderParts.slice(1).join(' ') || parentData.lastName || '';
+
+      const combinedPaymentDetails = {
+        ...cardPaymentDetails,
+        paymentType: 'bank',
+        firstName: ddFirstName,
+        lastName: ddLastName,
+        account_holder_name: directDebitData?.accountHolderName || `${parentData.firstName || ''} ${parentData.lastName || ''}`.trim(),
+        account_number: directDebitData?.accountNumber || '',
+        branch_code: (directDebitData?.sortCode || '').replace(/\D/g, ''),
+        authorise: directDebitData?.authorise ?? true,
+        totalPaid: todayPaidAmount,
+        price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0))
+      };
+
       const payload = {
+        id: bookingIdParam ? Number(bookingIdParam) : undefined,
+        bookingId: bookingIdParam ? Number(bookingIdParam) : undefined,
+        isTrialConversion,
+        isWaitingListConversion,
         venueId,
         startDate: trialDate,
         totalStudents,
         students,
-        password: parentData.password || '123456',
+        password: parentData.password || '',
         parents,
         emergency,
-        paymentPlanId: Number(selectedPlan?.id) || 1,
+        paymentPlanId: Number(selectedPlan?.id) || undefined,
         kitSize,
         kitsData: kitsData.slice(0, childrenCount),
         deliveryAddress,
-        paymentDetails,
+        paymentDetails: combinedPaymentDetails,
+        payment: {
+          paymentType: 'bank',
+          firstName: ddFirstName,
+          lastName: ddLastName,
+          account_number: directDebitData?.accountNumber || '',
+          branch_code: (directDebitData?.sortCode || '').replace(/\D/g, ''),
+          account_holder_name: directDebitData?.accountHolderName || `${parentData.firstName || ''} ${parentData.lastName || ''}`.trim(),
+          authorise: directDebitData?.authorise ?? true,
+          price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0)),
+          proRataAmount: Number(paymentBreakdown?.proRataAmount ?? 0),
+          line1: deliveryAddress?.street || '',
+          city: deliveryAddress?.city || '',
+          postalCode: deliveryAddress?.postcode || '',
+          country: 'United Kingdom'
+        },
         selectedPlan: {
           id: selectedPlan?.id,
           duration: selectedPlan?.duration,
@@ -486,12 +625,8 @@ export function MembershipPage() {
       goToNextStep();
     } catch (err) {
       console.error('Error booking membership:', err);
-      // Fallback: Proceed to success screen if network fails in local dev
-      setBookingResult({
-        status: true,
-        message: 'Membership registered successfully'
-      });
-      goToNextStep();
+      const errorMsg = err?.message || 'Membership booking failed. Please check your bank details and try again.';
+      setSubmitError(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -531,9 +666,9 @@ export function MembershipPage() {
                 Find another class
               </button>
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="flex justify-between items-start">
               {/* Left Column: Progress Bar + Step Content */}
-              <div className="lg:col-span-8">
+              <div className="lg:w-[60%]">
                 {/* Progress bar + Back + Estimate */}
                 <div className="mb-6 sm:mb-8">
                   <div className="flex items-center justify-between mb-3.5 text-xs font-bold">
@@ -613,6 +748,7 @@ export function MembershipPage() {
                     selectedPlan={selectedPlan}
                     selectedDate={selectedDate}
                     setSelectedDate={setSelectedDate}
+                    childrenCount={childrenCount}
                     onContinue={goToNextStep}
                     onBack={goToPrevStep}
                     onBreakdownChange={setPaymentBreakdown}
@@ -646,14 +782,30 @@ export function MembershipPage() {
                     isTransfer={isTransfer}
                     kitsData={kitsData}
                     onBack={goToPrevStep}
-                    onFinalSubmit={handleFinalPaymentSubmit}
+                    onFinalSubmit={handleCardPaymentSuccess}
                     isSubmitting={isSubmitting}
+                  />
+                )}
+
+                {/* Last Step: Monthly payments (Direct Debit) */}
+                {currentStep === 'monthly-payments' && (
+                  <StepMonthlyPayments
+                    selectedPlan={selectedPlan}
+                    selectedDate={selectedDate}
+                    childrenCount={childrenCount}
+                    paymentBreakdown={paymentBreakdown}
+                    parentData={parentData}
+                    paidTodayAmount={todayPaidAmount}
+                    onBack={goToPrevStep}
+                    onConfirm={handleFinalPaymentSubmit}
+                    isSubmitting={isSubmitting}
+                    submitError={submitError}
                   />
                 )}
               </div>
 
               {/* Right Column: Sticky Summary Sidebar */}
-              <div className="lg:col-span-4 lg:sticky lg:top-8">
+              <div className="lg:w-[35%] lg:sticky lg:top-8">
                 <MembershipSidebar
                   venue={venue}
                   selectedClass={selectedClass}
@@ -667,7 +819,11 @@ export function MembershipPage() {
                   isTrialOffer={isTrialOffer}
                   isTransfer={isTransfer}
                   currentStep={currentStep}
-                  showPaymentSummary={currentStep === 'starter-pack' || currentStep === 'check-and-pay'}
+                  showPaymentSummary={
+                    currentStep === 'starter-pack' ||
+                    currentStep === 'check-and-pay' ||
+                    currentStep === 'monthly-payments'
+                  }
                 />
               </div>
             </div>

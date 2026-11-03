@@ -2,6 +2,7 @@ import React from 'react';
 import { Map as MapIcon } from 'lucide-react';
 import { showSuccess } from '../../../utils/swalHelper';
 import Icon from '../../components/common/ImageIcon';
+import { useProfile } from '../../context/ProfileContext';
 
 // ─────────────────────────────────────────────────────────────
 // Data
@@ -24,6 +25,10 @@ const highlights = [
 // HOLIDAY CAMPS: no camps open
 // ─────────────────────────────────────────────────────────────
 const NoCampsOpen = () => {
+    const { profile } = useProfile();
+    const student = profile?.adminMeta?.students?.[0] || profile?.students?.[0];
+    const childName = student?.studentFirstName || student?.firstName || '';
+
     const handleNotify = () => {
         showSuccess('You’re on the list', 'We’ll text and email you when booking opens.');
     };
@@ -110,7 +115,7 @@ const NoCampsOpen = () => {
                             </div>
                             <div>
                                 <h3 className="text-[16px] font-bold text-[#08784A]">
-                                    Leo has £20 camp credit
+                                    {childName ? `${childName} has £20 camp credit` : 'You have £20 camp credit'}
                                 </h3>
                                 <p className="text-[13px] text-[#08784A] font-normal">
                                     Ready for Christmas camps
@@ -124,11 +129,11 @@ const NoCampsOpen = () => {
 
                     {/* Past camps */}
                     <div className="bg-white rounded-3xl border border-[#D5DBF0] shadow-xs px-5 py-5">
-                        <h3 className="text-[16px] font-bold text-[#042C89]">Leo’s past camps</h3>
-                        <p className="text-[13px] text-[#797A88] mt-1">October half term · Wimbledon</p>
+                        <h3 className="text-[16px] font-bold text-[#042C89]">{childName ? `${childName}’s past camps` : 'Your past camps'}</h3>
+                        <p className="text-[13px] text-[#797A88] mt-1">{student?.venueName ? `Past session · ${student.venueName}` : '-'}</p>
                         <span className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-[#E6FAF2] text-[#00A368] text-[12px] font-bold">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#00D084]" />
-                            Completed · 4 skills earned
+                            Completed
                         </span>
                     </div>
                 </div>

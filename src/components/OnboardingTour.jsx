@@ -61,11 +61,11 @@ const OnboardingTour = () => {
         setCurrentStep((prev) => prev - 1);
     };
 
-    const userName = parentData?.firstName || "Sarah";
+    const userName = parentData?.firstName || "NA";
 
     const steps = [
         {
-            title: `Welcome to Samba Connect, ${userName}!`,
+            title: userName && userName !== "NA" ? `Welcome to Samba Connect, ${userName}!` : "Welcome to Samba Connect!",
             description: "A quick tour of everything in one place.",
             icon: '/Samba-connect-images/icon-home-white.png',
             route: null,
@@ -80,7 +80,7 @@ const OnboardingTour = () => {
         },
         {
             title: "Skills tracker",
-            description: "Watch the videos and tick off each skill Leo learns.",
+            description: "Watch the videos and tick off each skill your child learns.",
             icon: '/Samba-connect-images/icon-skills-bar-chart-white.png',
             route: '/skills',
             isGreenBadge: false,

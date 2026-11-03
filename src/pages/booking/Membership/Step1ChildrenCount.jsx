@@ -32,12 +32,22 @@ export function Step1ChildrenCount({
     return list;
   }, [savedStudents, customStudents]);
 
-  // Selected children IDs
+  // Selected children IDs: default to existing child from childrenData or first student in allStudents
   const [selectedChildIds, setSelectedChildIds] = useState(() => {
+    const existingIds = (childrenData || [])
+      .slice(0, childrenCount || 1)
+      .map((c) => c?.id)
+      .filter(Boolean);
+    const validExisting = existingIds.filter((id) =>
+      allStudents.some((s) => String(s.id) === String(id))
+    );
+    if (validExisting.length > 0) {
+      return validExisting;
+    }
     if (allStudents.length > 0) {
       return [allStudents[0].id];
     }
-    return ['1'];
+    return [];
   });
 
   // Modal states
@@ -72,7 +82,9 @@ export function Step1ChildrenCount({
   // Sync selected children to parent booking state
   const syncSelectedChildrenToData = (ids, studentList = allStudents) => {
     if (!updateChildData) return;
-    const selectedObjs = studentList.filter((s) => ids.includes(s.id));
+    const selectedObjs = studentList.filter((s) =>
+      ids.some((id) => String(id) === String(s.id))
+    );
     selectedObjs.forEach((child, index) => {
       updateChildData(index, {
         id: child.id,
@@ -91,22 +103,55 @@ export function Step1ChildrenCount({
 
   // Sync on initial mount or when allStudents changes
   useEffect(() => {
-    if (allStudents.length > 0 && selectedChildIds.length > 0) {
-      syncSelectedChildrenToData(selectedChildIds, allStudents);
+    if (allStudents.length > 0) {
+      // Find IDs from current selectedChildIds that exist in allStudents
+      const validSelected = selectedChildIds.filter((id) =>
+        allStudents.some((s) => String(s.id) === String(id))
+      );
+
+      let finalIds = validSelected;
+      if (validSelected.length === 0) {
+        // Auto-select the first real student
+        finalIds = [allStudents[0].id];
+        setSelectedChildIds(finalIds);
+      }
+
+      if (setChildrenCount) {
+        setChildrenCount(finalIds.length);
+      }
+      syncSelectedChildrenToData(finalIds, allStudents);
     }
   }, [allStudents]);
 
+  const handleContinueClick = () => {
+    if (allStudents.length === 0) {
+      setIsAddChildOpen(true);
+      return;
+    }
+    if (selectedChildIds.length === 0 && allStudents.length > 0) {
+      const defaultIds = [allStudents[0].id];
+      setSelectedChildIds(defaultIds);
+      if (setChildrenCount) setChildrenCount(1);
+      syncSelectedChildrenToData(defaultIds, allStudents);
+    }
+    onContinue?.();
+  };
+
   // Toggle child selection
   const handleToggleChild = (child) => {
+    const currentValidIds = selectedChildIds.filter((id) =>
+      allStudents.some((s) => String(s.id) === String(id))
+    );
+
     let nextIds;
-    if (selectedChildIds.includes(child.id)) {
-      if (selectedChildIds.length === 1) {
+    if (currentValidIds.some((id) => String(id) === String(child.id))) {
+      if (currentValidIds.length === 1) {
         // Keep at least 1 child selected
         return;
       }
-      nextIds = selectedChildIds.filter((id) => id !== child.id);
+      nextIds = currentValidIds.filter((id) => String(id) !== String(child.id));
     } else {
-      nextIds = [...selectedChildIds, child.id];
+      nextIds = [...currentValidIds, child.id];
     }
     setSelectedChildIds(nextIds);
     if (setChildrenCount) {
@@ -116,7 +161,10 @@ export function Step1ChildrenCount({
   };
 
   // Primary selected child for medical card info
-  const primaryStudent = allStudents.find((s) => s.id === selectedChildIds[0]) || allStudents[0] || {};
+  const primaryStudent =
+    allStudents.find((s) => selectedChildIds.some((id) => String(id) === String(s.id))) ||
+    allStudents[0] ||
+    {};
   const primaryChildData = childrenData?.[0] || {};
   const currentMedicalText = primaryChildData.medicalDetails || primaryStudent?.medicalDetails || '';
   const hasMedicalCondition =
@@ -126,12 +174,16 @@ export function Step1ChildrenCount({
   const primaryChildName = primaryStudent.firstName || primaryChildData.firstName || 'your child';
 
   // Parent emergency info
-  const emergencyContactName = `${parentData?.firstName || 'Parent'} ${parentData?.lastName || 'Guardian'}`.trim();
+  const emergencyContactName =
+    [parentData?.firstName, parentData?.lastName].filter(Boolean).join(' ') ||
+    'Emergency Contact';
   const emergencyRelationship = parentData?.relationship || 'Parent';
-  const emergencyPhone = parentData?.phone || '07700 900458';
+  const emergencyPhone = parentData?.phone || 'Not provided';
 
   // Sibling discount note
-  const unselectedChild = allStudents.find((s) => !selectedChildIds.includes(s.id));
+  const unselectedChild = allStudents.find(
+    (s) => !selectedChildIds.some((id) => String(id) === String(s.id))
+  );
 
   // Handle adding new child
   const handleSaveNewChild = (e) => {
@@ -321,13 +373,26 @@ export function Step1ChildrenCount({
 
       {/* Children Cards List: Matches Screenshot pixel-perfect */}
       <div className="space-y-3.5">
+        {allStudents.length === 0 && (
+          <div className="p-6 rounded-[24px] border-2 border-dashed border-[#D9DEEF] text-center bg-slate-50/50">
+            <p className="text-[15px] font-bold text-[#042C89] mb-1">No children added yet</p>
+            <p className="text-[13px] text-[#797A88] mb-4">Add your child to continue with membership</p>
+            <button
+              type="button"
+              onClick={() => setIsAddChildOpen(true)}
+              className="px-5 py-2.5 rounded-full bg-[#042C89] text-white text-[13px] font-bold hover:bg-[#032066] transition-colors cursor-pointer"
+            >
+              + Add child
+            </button>
+          </div>
+        )}
         {allStudents.map((child) => {
-          const isSelected = selectedChildIds.includes(child.id);
+          const isSelected = selectedChildIds.some((id) => String(id) === String(child.id));
           const classSubtitle =
             child.group ||
             (selectedClass
-              ? `${selectedClass.className || selectedClass.ageGroup || 'Weekly Class'} · ${selectedClass.level || 'Mini Samba'}`
-              : '4–7 years · Mini Samba');
+              ? `${selectedClass.className || selectedClass.ageGroup || 'NA'} · ${selectedClass.level || 'NA'}`
+              : 'NA');
 
           return (
             <div
@@ -347,7 +412,7 @@ export function Step1ChildrenCount({
                 </span>
                 <div className="min-w-0">
                   <h4 className="text-[16px] font-bold text-[#042C89] truncate">
-                    {child.name || `${child.firstName} ${child.lastName || ''}`.trim()} · age {child.age || 5}
+                    {child.name || `${child.firstName} ${child.lastName || ''}`.trim()}{child.age ? ` · age ${child.age}` : ''}
                   </h4>
                   <span className="text-[13px] text-[#797A88] font-medium block mt-0.5 truncate">
                     {classSubtitle}
@@ -462,7 +527,7 @@ export function Step1ChildrenCount({
 
         <button
           type="button"
-          onClick={onContinue}
+          onClick={handleContinueClick}
           className="w-[240px] sm:w-[280px] min-h-[56px] sm:min-h-[60px] inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[16px] sm:text-[17px] font-bold transition-all shadow-xs cursor-pointer active:scale-95"
         >
           <span>Continue</span>
@@ -521,7 +586,7 @@ export function Step1ChildrenCount({
                     type="text"
                     value={newChild.lastName}
                     onChange={(e) => setNewChild({ ...newChild, lastName: e.target.value })}
-                    placeholder="Smith"
+                    placeholder={parentData?.lastName || "Last name"}
                     className="w-full h-11 px-3 rounded-xl border border-[#D9DEEF] text-sm focus:outline-none focus:border-[#042C89]"
                   />
                 </div>

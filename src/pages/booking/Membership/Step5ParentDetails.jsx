@@ -41,9 +41,9 @@ export function Step5ParentDetails({
   const [lastName, setLastName] = useState(parentData?.lastName || '');
   const [email, setEmail] = useState(parentData?.email || '');
   const [phone, setPhone] = useState(parentData?.phone || '');
-  const [relationship, setRelationship] = useState(parentData?.relationship || 'Mum');
-  const [hearAbout, setHearAbout] = useState(parentData?.hearAbout || 'Friend or family');
-  const [goal, setGoal] = useState(parentData?.goal || 'confidence');
+  const [relationship, setRelationship] = useState(parentData?.relationship || '');
+  const [hearAbout, setHearAbout] = useState(parentData?.hearAbout || '');
+  const [goal, setGoal] = useState(parentData?.goal || '');
   const [password, setPassword] = useState(parentData?.password || '');
   const [showPassword, setShowPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -110,7 +110,7 @@ export function Step5ParentDetails({
           <input
             type="text"
             value={firstName}
-            placeholder="e.g. Sarah"
+            placeholder="First name"
             onChange={(e) => setFirstName(e.target.value)}
             className={`${inputBase} ${
               submitted && errors.firstName
@@ -128,7 +128,7 @@ export function Step5ParentDetails({
           <input
             type="text"
             value={lastName}
-            placeholder="e.g. Smith"
+            placeholder="Last name"
             onChange={(e) => setLastName(e.target.value)}
             className={`${inputBase} ${
               submitted && errors.lastName
@@ -149,7 +149,7 @@ export function Step5ParentDetails({
           <input
             type="email"
             value={email}
-            placeholder="e.g. sarah@email.com"
+            placeholder="name@email.com"
             onChange={(e) => setEmail(e.target.value)}
             className={`${inputBase} ${
               submitted && errors.email

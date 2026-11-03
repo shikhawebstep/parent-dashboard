@@ -8,6 +8,8 @@ import RenewPackage from "../../modals/RenewPackage";
 import ChangePlanModal from "../../modals/ChangePlanModal";
 import TransferClassModal from "../../modals/TransferClassModal";
 import FreezeMembershipModal from "../../modals/FreezeMembershipModal";
+import RebookTrialModal from "../../modals/RebookTrialModal";
+import RemoveWaitingListModal from "../../modals/RemoveWaitingListModal";
 import Loader from "../../Loader";
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -91,6 +93,8 @@ export default function General({ booking: propBooking, details, loading: mainLo
     const [changePlanModal, setChangePlanModal] = useState({ open: false, booking: null });
     const [transferModal, setTransferModal] = useState({ open: false, booking: null });
     const [freezeModal, setFreezeModal] = useState({ open: false, booking: null });
+    const [rebookModal, setRebookModal] = useState({ open: false, booking: null });
+    const [removeWaitingModal, setRemoveWaitingModal] = useState({ open: false, booking: null });
 
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
@@ -225,7 +229,7 @@ export default function General({ booking: propBooking, details, loading: mainLo
             const token = localStorage.getItem("parentToken");
             const API_URL = import.meta.env.VITE_API_BASE_URL;
 
-            const response = await fetch(`${API_URL}api/parent/booking-update/cancel-trial`, {
+            const response = await fetch(`${API_URL}api/parent/actions/weekly-classes/trial/cancel-trial`, {
                 method: "POST",
                 headers: {
                     "Authorization": `Bearer ${token}`,
@@ -729,15 +733,22 @@ export default function General({ booking: propBooking, details, loading: mainLo
                                     <PillButton color="red" onClick={() => setCancelModal({ open: true, booking })}>
                                         Cancel Trial
                                     </PillButton>
-                                    <PillButton color="green" onClick={() => navigate("/book-membership", { state: { booking } })}>
-                                        Book Membership
+                                    <PillButton
+                                        color="green"
+                                        onClick={() => {
+                                            const vId = booking.venueId || booking.venue?.id || '';
+                                            const cId = booking.classScheduleId || booking.classSchedule?.id || '';
+                                            navigate(`/book-membership?bookingId=${booking.id}&venueId=${vId}&classId=${cId}&isTrialConversion=true`, {
+                                                state: { booking, bookingId: booking.id, isTrialConversion: true }
+                                            });
+                                        }}
+                                    >
+                                        Start Membership
                                     </PillButton>
                                     {booking?.status === "not attended" && (
                                         <PillButton
                                             color="blue"
-                                            onClick={() =>
-                                                navigate("/book-free-trial?bookingId=" + booking.id, { state: { booking } })
-                                            }
+                                            onClick={() => setRebookModal({ open: true, booking })}
                                         >
                                             Rebook Trial
                                         </PillButton>
@@ -762,13 +773,31 @@ export default function General({ booking: propBooking, details, loading: mainLo
 
                             {(serviceType === "weekly class trial" && booking?.bookingType === "waiting list") && (
                                 <>
-                                    <PillButton color="red" onClick={() => handleRemoveWaitingList(booking)}>
+                                    <PillButton color="red" onClick={() => setRemoveWaitingModal({ open: true, booking })}>
                                         Remove Waiting List
                                     </PillButton>
-                                    <PillButton color="blue" onClick={() => navigate("/book-a-trial", { state: { booking } })}>
+                                    <PillButton
+                                        color="blue"
+                                        onClick={() => {
+                                            const vId = booking.venueId || booking.venue?.id || '';
+                                            const cId = booking.classScheduleId || booking.classSchedule?.id || '';
+                                            navigate(`/book-free-trial?bookingId=${booking.id}&venueId=${vId}&classId=${cId}&isWaitingListConversion=true`, {
+                                                state: { booking, bookingId: booking.id, isWaitingListConversion: true }
+                                            });
+                                        }}
+                                    >
                                         Book a Free Trial
                                     </PillButton>
-                                    <PillButton color="green" onClick={() => navigate("/book-membership", { state: { booking } })}>
+                                    <PillButton
+                                        color="green"
+                                        onClick={() => {
+                                            const vId = booking.venueId || booking.venue?.id || '';
+                                            const cId = booking.classScheduleId || booking.classSchedule?.id || '';
+                                            navigate(`/book-membership?bookingId=${booking.id}&venueId=${vId}&classId=${cId}&isWaitingListConversion=true`, {
+                                                state: { booking, bookingId: booking.id, isWaitingListConversion: true }
+                                            });
+                                        }}
+                                    >
                                         Book a Membership
                                     </PillButton>
                                 </>
@@ -818,6 +847,18 @@ export default function General({ booking: propBooking, details, loading: mainLo
                 isOpen={freezeModal.open}
                 onClose={() => setFreezeModal({ open: false, booking: null })}
                 booking={freezeModal.booking}
+                onSuccess={fetchDetails}
+            />
+            <RebookTrialModal
+                isOpen={rebookModal.open}
+                onClose={() => setRebookModal({ open: false, booking: null })}
+                booking={rebookModal.booking}
+                onSuccess={fetchDetails}
+            />
+            <RemoveWaitingListModal
+                isOpen={removeWaitingModal.open}
+                onClose={() => setRemoveWaitingModal({ open: false, booking: null })}
+                booking={removeWaitingModal.booking}
                 onSuccess={fetchDetails}
             />
         </div>

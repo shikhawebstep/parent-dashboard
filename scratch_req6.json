@@ -1,0 +1,1617 @@
+<USER_REQUEST>
+[
+    {
+        "venueId": 1,
+        "venueName": "Stamford Bridge Community Sports Complex",
+        "area": "North London",
+        "address": "Fulham Road, London",
+        "postal_code": "SW6 1HS",
+        "facility": "Indoor",
+        "hasParking": true,
+        "parkingNote": "Free parking available on site in designated visitor bays 1 to 10.",
+        "howToEnterFacility": "Enter through the main reception gate, register at the front desk, and follow signs to the indoor sports hall.",
+        "latitude": 51.4816,
+        "longitude": -0.191,
+        "distanceMiles": 3.3,
+        "directions": {
+            "googleMapsUrl": "https://www.google.com/maps/dir/?api=1&origin=51.5074%2C-0.1278&destination=51.4816%2C-0.191&travelmode=transit",
+            "appleMapsUrl": "http://maps.apple.com/?saddr=51.5074%2C-0.1278&daddr=51.4816%2C-0.191&dirflg=r"
+        },
+        "classes": [
+            {
+                "id": 1,
+                "className": "Morning Kickers (Ages 4-7)",
+                "startTime": "9:00 AM",
+                "endTime": "12:00 PM",
+                "time": "9:00 AM - 12:00 PM",
+                "capacity": 17,
+                "totalCapacity": 20,
+                "status": "Spaces",
+                "isFull": false,
+                "minAge": 4,
+                "maxAge": 7
+            },
+            {
+                "id": 2,
+                "className": "Afternoon Pro Skills (Ages 8-12)",
+                "startTime": "1:00 PM",
+                "endTime": "4:00 PM",
+                "time": "1:00 PM - 4:00 PM",
+                "capacity": 20,
+                "totalCapacity": 20,
+                "status": "Spaces",
+                "isFull": false,
+                "minAge": 8,
+                "maxAge": 12
+            },
+            {
+                "id": 3,
+                "className": "Full Day Football Camp (Ages 6-12)",
+                "startTime": "9:30 AM",
+                "endTime": "3:30 PM",
+                "time": "9:30 AM - 3:30 PM",
+                "capacity": 24,
+                "totalCapacity": 24,
+                "status": "Spaces",
+                "isFull": false,
+                "minAge": 6,
+                "maxAge": 12
+            },
+            {
+                "id": 4,
+                "className": "Evening Striker & GK Masterclass (Ages 9-14)",
+                "startTime": "4:30 PM",
+                "endTime": "6:30 PM",
+                "time": "4:30 PM - 6:30 PM",
+                "capacity": 18,
+                "totalCapacity": 18,
+                "status": "Spaces",
+                "isFull": false,
+                "minAge": 9,
+                "maxAge": 14
+            }
+        ],
+        "holidayCamps": [
+            {
+                "id": 1,
+                "name": "Autumn Elite Football Camp 2026"
+            },
+            {
+                "id": 2,
+                "name": "Christmas Winter Holiday Camp 2026"
+            }
+        ],
+        "holidayCampDates": [
+            {
+                "id": 1,
+                "startDate": "2026-10-19",
+                "endDate": "2026-10-25",
+                "holidayCampId": 1,
+                "totalDays": 7,
+                "sessionsMap": [
+                    {
+                        "sessionDate": "2026-10-19",
+                        "sessionPlanId": "8",
+                        "sessionPlan": {
+                            "id": 8,
+                            "groupName": "Holiday Camp - Day 1: Ball Mastery & Warm-Up",
+                            "player": "Head Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day1_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Agility Ladder & Coordination",
+                                        "description": "Footwork fundamentals and dynamic ladder drills.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Close Control & Sole Touches",
+                                        "description": "Close ball control and sole rolls around markers.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Rapid Change of Direction",
+                                        "description": "High-intensity slalom dribbling with sudden accelerations.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Tactical Ball Mastery Under Pressure",
+                                        "description": "Tight space ball retention drill against active defender.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 1,
+                            "pinned": true,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-20",
+                        "sessionPlanId": "9",
+                        "sessionPlan": {
+                            "id": 9,
+                            "groupName": "Holiday Camp - Day 2: Dribbling & 1v1 Domination",
+                            "player": "Lead Technical Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day2_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Step-Over & Body Feints",
+                                        "description": "Introduction to fake movements and stepping past static cones.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Cone Slalom & Exit Speed",
+                                        "description": "Cone dribbling with inside and outside foot turns.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "1v1 Isolation & Attack",
+                                        "description": "Driving at passive defender and creating shooting angles.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Dynamic 1v1 In The Box",
+                                        "description": "High pressure 1v1 attacking duel with rapid finishing.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 2,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-21",
+                        "sessionPlanId": "10",
+                        "sessionPlan": {
+                            "id": 10,
+                            "groupName": "Holiday Camp - Day 3: Precision Passing & Possession",
+                            "player": "Camp Head Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day3_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Inside-Foot Push Pass",
+                                        "description": "Accurate short passing technique with proper body shape.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Give & Go Wall Passes",
+                                        "description": "One-two combinations and moving into open space.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Triangle Possession Rondo",
+                                        "description": "3v1 and 4v2 rondo keeping possession with quick two-touch play.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Switching Play Under Pressure",
+                                        "description": "Drawing opponent to one flank and rapidly switching channels.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 3,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-22",
+                        "sessionPlanId": "11",
+                        "sessionPlan": {
+                            "id": 11,
+                            "groupName": "Holiday Camp - Day 4: Finishing & Target Shooting",
+                            "player": "Striking Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day4_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Laces Shooting Mechanics",
+                                        "description": "Striking the center of the ball with locked ankle.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Placed Finishing Into Corners",
+                                        "description": "Curled side-foot finishes aiming for low corner targets.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Volleys & Half-Volleys",
+                                        "description": "Controlling bounce and executing technique out of the air.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Shooting Off The Turn In The Box",
+                                        "description": "Spinning off the defender with one touch and instant strike.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 4,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-23",
+                        "sessionPlanId": "12",
+                        "sessionPlan": {
+                            "id": 12,
+                            "groupName": "Holiday Camp - Day 5: Defensive Shape & Interceptions",
+                            "player": "Defensive Specialist Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day5_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Defensive Stance & Jockeying",
+                                        "description": "Proper balance, low center of gravity, and side-stepping.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Timing The Block Tackle",
+                                        "description": "Anticipating the touch to make clean, firm block challenges.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Cutting Passing Lanes",
+                                        "description": "Positional awareness to intercept forward passes.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "High Press & Defensive Traps",
+                                        "description": "Triggered team pressing in the final third to force turnovers.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 5,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-24",
+                        "sessionPlanId": "13",
+                        "sessionPlan": {
+                            "id": 13,
+                            "groupName": "Holiday Camp - Day 6: Speed, Agility & Counter-Attack",
+                            "player": "Fitness & Performance Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day6_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day6_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day6_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day6_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day6_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Sprint Mechanics & Shuttle Runs",
+                                        "description": "Explosive acceleration and controlled decelerations.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Speed Dribble In Open Space",
+                                        "description": "Pushing the ball ahead and sprinting at maximum pace.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "3v2 Fast Break Transition",
+                                        "description": "Overload counter-attack with rapid forward combination passes.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "High Intensity Counter-Pressing",
+                                        "description": "Immediate reaction after losing possession to win ball back.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 6,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-25",
+                        "sessionPlanId": "14",
+                        "sessionPlan": {
+                            "id": 14,
+                            "groupName": "Holiday Camp - Day 7: Camp Cup Tournament & Grand Finale",
+                            "player": "Camp Director",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day7_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day7_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day7_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day7_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day7_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Fair Play & Team Warm-Up",
+                                        "description": "Pre-game activation, team huddle, and fun warm-up challenges.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Positioning in Small Sided Game",
+                                        "description": "Understanding roles and spacing in 3v3 mini tournament.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Set Piece Execution & Penalties",
+                                        "description": "Corner kick routines and composed penalty shootouts.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Championship Final Match Play",
+                                        "description": "Full competitive camp championship match applying all weekly skills.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 7,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    }
+                ]
+            },
+            {
+                "id": 2,
+                "startDate": "2026-12-21",
+                "endDate": "2026-12-25",
+                "holidayCampId": 2,
+                "totalDays": 5,
+                "sessionsMap": [
+                    {
+                        "sessionDate": "2026-12-21",
+                        "sessionPlanId": "8",
+                        "sessionPlan": {
+                            "id": 8,
+                            "groupName": "Holiday Camp - Day 1: Ball Mastery & Warm-Up",
+                            "player": "Head Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day1_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Agility Ladder & Coordination",
+                                        "description": "Footwork fundamentals and dynamic ladder drills.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Close Control & Sole Touches",
+                                        "description": "Close ball control and sole rolls around markers.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Rapid Change of Direction",
+                                        "description": "High-intensity slalom dribbling with sudden accelerations.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Tactical Ball Mastery Under Pressure",
+                                        "description": "Tight space ball retention drill against active defender.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 1,
+                            "pinned": true,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-12-22",
+                        "sessionPlanId": "9",
+                        "sessionPlan": {
+                            "id": 9,
+                            "groupName": "Holiday Camp - Day 2: Dribbling & 1v1 Domination",
+                            "player": "Lead Technical Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day2_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Step-Over & Body Feints",
+                                        "description": "Introduction to fake movements and stepping past static cones.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Cone Slalom & Exit Speed",
+                                        "description": "Cone dribbling with inside and outside foot turns.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "1v1 Isolation & Attack",
+                                        "description": "Driving at passive defender and creating shooting angles.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Dynamic 1v1 In The Box",
+                                        "description": "High pressure 1v1 attacking duel with rapid finishing.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 2,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-12-23",
+                        "sessionPlanId": "10",
+                        "sessionPlan": {
+                            "id": 10,
+                            "groupName": "Holiday Camp - Day 3: Precision Passing & Possession",
+                            "player": "Camp Head Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day3_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Inside-Foot Push Pass",
+                                        "description": "Accurate short passing technique with proper body shape.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Give & Go Wall Passes",
+                                        "description": "One-two combinations and moving into open space.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Triangle Possession Rondo",
+                                        "description": "3v1 and 4v2 rondo keeping possession with quick two-touch play.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Switching Play Under Pressure",
+                                        "description": "Drawing opponent to one flank and rapidly switching channels.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 3,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-12-24",
+                        "sessionPlanId": "11",
+                        "sessionPlan": {
+                            "id": 11,
+                            "groupName": "Holiday Camp - Day 4: Finishing & Target Shooting",
+                            "player": "Striking Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day4_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Laces Shooting Mechanics",
+                                        "description": "Striking the center of the ball with locked ankle.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Placed Finishing Into Corners",
+                                        "description": "Curled side-foot finishes aiming for low corner targets.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Volleys & Half-Volleys",
+                                        "description": "Controlling bounce and executing technique out of the air.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Shooting Off The Turn In The Box",
+                                        "description": "Spinning off the defender with one touch and instant strike.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 4,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-12-25",
+                        "sessionPlanId": "12",
+                        "sessionPlan": {
+                            "id": 12,
+                            "groupName": "Holiday Camp - Day 5: Defensive Shape & Interceptions",
+                            "player": "Defensive Specialist Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day5_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Defensive Stance & Jockeying",
+                                        "description": "Proper balance, low center of gravity, and side-stepping.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Timing The Block Tackle",
+                                        "description": "Anticipating the touch to make clean, firm block challenges.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Cutting Passing Lanes",
+                                        "description": "Positional awareness to intercept forward passes.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "High Press & Defensive Traps",
+                                        "description": "Triggered team pressing in the final third to force turnovers.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 5,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    }
+                ]
+            }
+        ],
+        "paymentGroups": [
+            {
+                "id": 1,
+                "name": "Holiday Camp Standard Group",
+                "description": "Payment group for Holiday Camp covering 1, 2, and 3 students",
+                "holidayPaymentPlans": [
+                    {
+                        "id": 1,
+                        "title": "Holiday Camp - 1 Student",
+                        "price": 35,
+                        "interval": "Day",
+                        "duration": 1,
+                        "students": 1,
+                        "joiningFee": 0,
+                        "holidayCampPackage": "Single Child Daily Pass",
+                        "termsAndCondition": "Standard camp terms apply. Non-refundable within 48h."
+                    },
+                    {
+                        "id": 2,
+                        "title": "Holiday Camp - 2 Students (Sibling)",
+                        "price": 65,
+                        "interval": "Day",
+                        "duration": 1,
+                        "students": 2,
+                        "joiningFee": 0,
+                        "holidayCampPackage": "Two Children / Sibling Pass",
+                        "termsAndCondition": "Standard camp terms apply. Non-refundable within 48h."
+                    },
+                    {
+                        "id": 3,
+                        "title": "Holiday Camp - 3 Students (Family)",
+                        "price": 90,
+                        "interval": "Day",
+                        "duration": 1,
+                        "students": 3,
+                        "joiningFee": 0,
+                        "holidayCampPackage": "Three Children / Family Pass",
+                        "termsAndCondition": "Standard camp terms apply. Non-refundable within 48h."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "venueId": 2,
+        "venueName": "Wembley Elite Multi-Sports Arena",
+        "area": "South London",
+        "address": "Bridge Road, Wembley, London",
+        "postal_code": "HA9 0WS",
+        "facility": "Outdoor",
+        "hasParking": true,
+        "parkingNote": "Pay and display parking available in car park B next to the pavilion.",
+        "howToEnterFacility": "Follow the perimeter pathway from the main car park directly to the 3G all-weather pitch entrance gate.",
+        "latitude": 51.556,
+        "longitude": -0.2795,
+        "distanceMiles": 7.3,
+        "directions": {
+            "googleMapsUrl": "https://www.google.com/maps/dir/?api=1&origin=51.5074%2C-0.1278&destination=51.556%2C-0.2795&travelmode=transit",
+            "appleMapsUrl": "http://maps.apple.com/?saddr=51.5074%2C-0.1278&daddr=51.556%2C-0.2795&dirflg=r"
+        },
+        "classes": [
+            {
+                "id": 5,
+                "className": "Morning Mini Champions (Ages 4-7)",
+                "startTime": "9:00 AM",
+                "endTime": "12:00 PM",
+                "time": "9:00 AM - 12:00 PM",
+                "capacity": 16,
+                "totalCapacity": 16,
+                "status": "Spaces",
+                "isFull": false,
+                "minAge": 4,
+                "maxAge": 7
+            },
+            {
+                "id": 6,
+                "className": "Morning Youth Academy (Ages 8-12)",
+                "startTime": "9:30 AM",
+                "endTime": "12:30 PM",
+                "time": "9:30 AM - 12:30 PM",
+                "capacity": 20,
+                "totalCapacity": 20,
+                "status": "Spaces",
+                "isFull": false,
+                "minAge": 8,
+                "maxAge": 12
+            },
+            {
+                "id": 7,
+                "className": "Afternoon Ball Mastery & 1v1 Skills (Ages 7-11)",
+                "startTime": "1:00 PM",
+                "endTime": "4:00 PM",
+                "time": "1:00 PM - 4:00 PM",
+                "capacity": 20,
+                "totalCapacity": 20,
+                "status": "Spaces",
+                "isFull": false,
+                "minAge": 7,
+                "maxAge": 11
+            },
+            {
+                "id": 8,
+                "className": "Full Day Elite Multi-Sport Camp (Ages 6-12)",
+                "startTime": "9:00 AM",
+                "endTime": "3:45 PM",
+                "time": "9:00 AM - 3:45 PM",
+                "capacity": 24,
+                "totalCapacity": 24,
+                "status": "Spaces",
+                "isFull": false,
+                "minAge": 6,
+                "maxAge": 12
+            }
+        ],
+        "holidayCamps": [
+            {
+                "id": 1,
+                "name": "Autumn Elite Football Camp 2026"
+            },
+            {
+                "id": 2,
+                "name": "Christmas Winter Holiday Camp 2026"
+            }
+        ],
+        "holidayCampDates": [
+            {
+                "id": 1,
+                "startDate": "2026-10-19",
+                "endDate": "2026-10-25",
+                "holidayCampId": 1,
+                "totalDays": 7,
+                "sessionsMap": [
+                    {
+                        "sessionDate": "2026-10-19",
+                        "sessionPlanId": "8",
+                        "sessionPlan": {
+                            "id": 8,
+                            "groupName": "Holiday Camp - Day 1: Ball Mastery & Warm-Up",
+                            "player": "Head Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day1_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Agility Ladder & Coordination",
+                                        "description": "Footwork fundamentals and dynamic ladder drills.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Close Control & Sole Touches",
+                                        "description": "Close ball control and sole rolls around markers.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Rapid Change of Direction",
+                                        "description": "High-intensity slalom dribbling with sudden accelerations.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Tactical Ball Mastery Under Pressure",
+                                        "description": "Tight space ball retention drill against active defender.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 1,
+                            "pinned": true,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-20",
+                        "sessionPlanId": "9",
+                        "sessionPlan": {
+                            "id": 9,
+                            "groupName": "Holiday Camp - Day 2: Dribbling & 1v1 Domination",
+                            "player": "Lead Technical Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day2_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Step-Over & Body Feints",
+                                        "description": "Introduction to fake movements and stepping past static cones.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Cone Slalom & Exit Speed",
+                                        "description": "Cone dribbling with inside and outside foot turns.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "1v1 Isolation & Attack",
+                                        "description": "Driving at passive defender and creating shooting angles.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Dynamic 1v1 In The Box",
+                                        "description": "High pressure 1v1 attacking duel with rapid finishing.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 2,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-21",
+                        "sessionPlanId": "10",
+                        "sessionPlan": {
+                            "id": 10,
+                            "groupName": "Holiday Camp - Day 3: Precision Passing & Possession",
+                            "player": "Camp Head Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day3_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Inside-Foot Push Pass",
+                                        "description": "Accurate short passing technique with proper body shape.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Give & Go Wall Passes",
+                                        "description": "One-two combinations and moving into open space.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Triangle Possession Rondo",
+                                        "description": "3v1 and 4v2 rondo keeping possession with quick two-touch play.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Switching Play Under Pressure",
+                                        "description": "Drawing opponent to one flank and rapidly switching channels.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 3,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-22",
+                        "sessionPlanId": "11",
+                        "sessionPlan": {
+                            "id": 11,
+                            "groupName": "Holiday Camp - Day 4: Finishing & Target Shooting",
+                            "player": "Striking Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day4_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Laces Shooting Mechanics",
+                                        "description": "Striking the center of the ball with locked ankle.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Placed Finishing Into Corners",
+                                        "description": "Curled side-foot finishes aiming for low corner targets.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Volleys & Half-Volleys",
+                                        "description": "Controlling bounce and executing technique out of the air.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Shooting Off The Turn In The Box",
+                                        "description": "Spinning off the defender with one touch and instant strike.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 4,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-23",
+                        "sessionPlanId": "12",
+                        "sessionPlan": {
+                            "id": 12,
+                            "groupName": "Holiday Camp - Day 5: Defensive Shape & Interceptions",
+                            "player": "Defensive Specialist Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day5_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Defensive Stance & Jockeying",
+                                        "description": "Proper balance, low center of gravity, and side-stepping.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Timing The Block Tackle",
+                                        "description": "Anticipating the touch to make clean, firm block challenges.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Cutting Passing Lanes",
+                                        "description": "Positional awareness to intercept forward passes.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "High Press & Defensive Traps",
+                                        "description": "Triggered team pressing in the final third to force turnovers.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 5,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-24",
+                        "sessionPlanId": "13",
+                        "sessionPlan": {
+                            "id": 13,
+                            "groupName": "Holiday Camp - Day 6: Speed, Agility & Counter-Attack",
+                            "player": "Fitness & Performance Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day6_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day6_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day6_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day6_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day6_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Sprint Mechanics & Shuttle Runs",
+                                        "description": "Explosive acceleration and controlled decelerations.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Speed Dribble In Open Space",
+                                        "description": "Pushing the ball ahead and sprinting at maximum pace.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "3v2 Fast Break Transition",
+                                        "description": "Overload counter-attack with rapid forward combination passes.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "High Intensity Counter-Pressing",
+                                        "description": "Immediate reaction after losing possession to win ball back.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 6,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-10-25",
+                        "sessionPlanId": "14",
+                        "sessionPlan": {
+                            "id": 14,
+                            "groupName": "Holiday Camp - Day 7: Camp Cup Tournament & Grand Finale",
+                            "player": "Camp Director",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day7_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day7_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day7_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day7_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day7_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Fair Play & Team Warm-Up",
+                                        "description": "Pre-game activation, team huddle, and fun warm-up challenges.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Positioning in Small Sided Game",
+                                        "description": "Understanding roles and spacing in 3v3 mini tournament.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Set Piece Execution & Penalties",
+                                        "description": "Corner kick routines and composed penalty shootouts.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Championship Final Match Play",
+                                        "description": "Full competitive camp championship match applying all weekly skills.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 7,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    }
+                ]
+            },
+            {
+                "id": 2,
+                "startDate": "2026-12-21",
+                "endDate": "2026-12-25",
+                "holidayCampId": 2,
+                "totalDays": 5,
+                "sessionsMap": [
+                    {
+                        "sessionDate": "2026-12-21",
+                        "sessionPlanId": "8",
+                        "sessionPlan": {
+                            "id": 8,
+                            "groupName": "Holiday Camp - Day 1: Ball Mastery & Warm-Up",
+                            "player": "Head Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day1_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day1_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Agility Ladder & Coordination",
+                                        "description": "Footwork fundamentals and dynamic ladder drills.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Close Control & Sole Touches",
+                                        "description": "Close ball control and sole rolls around markers.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Rapid Change of Direction",
+                                        "description": "High-intensity slalom dribbling with sudden accelerations.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Tactical Ball Mastery Under Pressure",
+                                        "description": "Tight space ball retention drill against active defender.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 1,
+                            "pinned": true,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-12-22",
+                        "sessionPlanId": "9",
+                        "sessionPlan": {
+                            "id": 9,
+                            "groupName": "Holiday Camp - Day 2: Dribbling & 1v1 Domination",
+                            "player": "Lead Technical Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day2_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day2_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Step-Over & Body Feints",
+                                        "description": "Introduction to fake movements and stepping past static cones.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Cone Slalom & Exit Speed",
+                                        "description": "Cone dribbling with inside and outside foot turns.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "1v1 Isolation & Attack",
+                                        "description": "Driving at passive defender and creating shooting angles.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Dynamic 1v1 In The Box",
+                                        "description": "High pressure 1v1 attacking duel with rapid finishing.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 2,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-12-23",
+                        "sessionPlanId": "10",
+                        "sessionPlan": {
+                            "id": 10,
+                            "groupName": "Holiday Camp - Day 3: Precision Passing & Possession",
+                            "player": "Camp Head Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day3_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day3_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Inside-Foot Push Pass",
+                                        "description": "Accurate short passing technique with proper body shape.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Give & Go Wall Passes",
+                                        "description": "One-two combinations and moving into open space.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Triangle Possession Rondo",
+                                        "description": "3v1 and 4v2 rondo keeping possession with quick two-touch play.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Switching Play Under Pressure",
+                                        "description": "Drawing opponent to one flank and rapidly switching channels.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 3,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-12-24",
+                        "sessionPlanId": "11",
+                        "sessionPlan": {
+                            "id": 11,
+                            "groupName": "Holiday Camp - Day 4: Finishing & Target Shooting",
+                            "player": "Striking Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day4_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day4_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Laces Shooting Mechanics",
+                                        "description": "Striking the center of the ball with locked ankle.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Placed Finishing Into Corners",
+                                        "description": "Curled side-foot finishes aiming for low corner targets.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Volleys & Half-Volleys",
+                                        "description": "Controlling bounce and executing technique out of the air.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "Shooting Off The Turn In The Box",
+                                        "description": "Spinning off the defender with one touch and instant strike.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 4,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    },
+                    {
+                        "sessionDate": "2026-12-25",
+                        "sessionPlanId": "12",
+                        "sessionPlan": {
+                            "id": 12,
+                            "groupName": "Holiday Camp - Day 5: Defensive Shape & Interceptions",
+                            "player": "Defensive Specialist Coach",
+                            "banner": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/banner/day5_banner.jpg",
+                            "beginner_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_beg_video.mp4",
+                            "advanced_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_adv_video.mp4",
+                            "pro_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_pro_video.mp4",
+                            "intermediate_video": "https://uploads.grabbite.com/temp/admin/1/holiday-session-plan-group/video/day5_int_video.mp4",
+                            "levels": {
+                                "beginner": [
+                                    {
+                                        "skillOfTheDay": "Defensive Stance & Jockeying",
+                                        "description": "Proper balance, low center of gravity, and side-stepping.",
+                                        "sessionExerciseId": [
+                                            1
+                                        ]
+                                    }
+                                ],
+                                "intermediate": [
+                                    {
+                                        "skillOfTheDay": "Timing The Block Tackle",
+                                        "description": "Anticipating the touch to make clean, firm block challenges.",
+                                        "sessionExerciseId": [
+                                            2
+                                        ]
+                                    }
+                                ],
+                                "advanced": [
+                                    {
+                                        "skillOfTheDay": "Cutting Passing Lanes",
+                                        "description": "Positional awareness to intercept forward passes.",
+                                        "sessionExerciseId": [
+                                            3
+                                        ]
+                                    }
+                                ],
+                                "pro": [
+                                    {
+                                        "skillOfTheDay": "High Press & Defensive Traps",
+                                        "description": "Triggered team pressing in the final third to force turnovers.",
+                                        "sessionExerciseId": [
+                                            4
+                                        ]
+                                    }
+                                ]
+                            },
+                            "sortOrder": 5,
+                            "pinned": false,
+                            "type": "holiday_camp"
+                        }
+                    }
+                ]
+            }
+        ],
+        "paymentGroups": [
+            {
+                "id": 1,
+                "name": "Holiday Camp Standard Group",
+                "description": "Payment group for Holiday Camp covering 1, 2, and 3 students",
+                "holidayPaymentPlans": [
+                    {
+                        "id": 1,
+                        "title": "Holiday Camp - 1 Student",
+                        "price": 35,
+                        "interval": "Day",
+                        "duration": 1,
+                        "students": 1,
+                        "joiningFee": 0,
+                        "holidayCampPackage": "Single Child Daily Pass",
+                        "termsAndCondition": "Standard camp terms apply. Non-refundable within 48h."
+                    },
+                    {
+                        "id": 2,
+                        "title": "Holiday Camp - 2 Students (Sibling)",
+                        "price": 65,
+                        "interval": "Day",
+                        "duration": 1,
+                        "students": 2,
+                        "joiningFee": 0,
+                        "holidayCampPackage": "Two Children / Sibling Pass",
+                        "termsAndCondition": "Standard camp terms apply. Non-refundable within 48h."
+                    },
+                    {
+                        "id": 3,
+                        "title": "Holiday Camp - 3 Students (Family)",
+                        "price": 90,
+                        "interval": "Day",
+                        "duration": 1,
+                        "students": 3,
+                        "joiningFee": 0,
+                        "holidayCampPackage": "Three Children / Family Pass",
+                        "termsAndCondition": "Standard camp terms apply. Non-refundable within 48h."
+                    }
+                ]
+            }
+        ]
+    }
+
+]
+This is the response of find a camp API - 
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-11-03T16:51:18+05:30.
+</ADDITIONAL_METADATA>

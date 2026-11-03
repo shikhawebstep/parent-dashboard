@@ -10,8 +10,8 @@ function normalizeVenue(apiVenue, selectedClass) {
   if (!apiVenue) return null;
 
   const vId = Number(apiVenue.venueId || apiVenue.id) || 5;
-  const vName = apiVenue.venueName || apiVenue.name || "Samba Venue";
-  const address = apiVenue.address || `${apiVenue.area || 'London'}, UK`;
+  const vName = apiVenue.venueName || apiVenue.name || "NA";
+  const address = apiVenue.address || (apiVenue.area ? `${apiVenue.area}, UK` : "NA");
   const phone = apiVenue.phone || "020 7205 2723";
 
   // Build slots from classes if available

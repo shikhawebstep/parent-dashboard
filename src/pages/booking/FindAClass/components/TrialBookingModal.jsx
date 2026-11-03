@@ -213,7 +213,7 @@ export function TrialBookingModal({ isOpen, onClose, venue, selectedClass }) {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Leo Silva"
+                  placeholder="Enter student's full name"
                   value={formData.childName}
                   onChange={(e) => setFormData({ ...formData, childName: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#061838] focus:border-[#00A3E0] focus:bg-white outline-none"

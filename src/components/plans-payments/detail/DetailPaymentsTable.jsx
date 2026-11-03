@@ -37,7 +37,7 @@ const DetailPaymentsTable = ({ paymentsList = [], planTitle, paymentMethod }) =>
                   : row.paymentCategory === 'pro_rata'
                   ? 'Pro-rata session fee'
                   : row.paymentCategory === 'recurring'
-                  ? planTitle || 'Monthly membership'
+                  ? planTitle || '-'
                   : 'Lesson Fee');
 
               const isPaid = /paid/i.test(row.paymentStatus || '');

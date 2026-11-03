@@ -34,18 +34,18 @@ export function Step7CheckAndPay({
   // Monthly single child price
   const baseMonthlyPrice = Number(
     selectedPlan?.monthlyPrice ||
-    (selectedPlan?.price ? (selectedPlan.price / planDuration) : 51.99)
+    (selectedPlan?.price && planDuration ? (selectedPlan.price / planDuration) : 0)
   );
 
   // Total monthly direct debit across all children
   const totalMonthlyDirectDebit = (baseMonthlyPrice * totalChildren).toFixed(2);
 
   // Dynamic pro-rata session calculations
-  const startMonthName = paymentBreakdown?.monthName || selectedDate?.monthFull || 'November';
-  const sessionsCount = Number(paymentBreakdown?.sessionsLeft) || 2;
+  const startMonthName = paymentBreakdown?.monthName || selectedDate?.monthFull || 'NA';
+  const sessionsCount = Number(paymentBreakdown?.sessionsLeft) || 0;
   const pricePerSession = Number(
     paymentBreakdown?.perSession ||
-    (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 16.42)
+    (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0)
   );
   const sessionsTotal = sessionsCount * pricePerSession * totalChildren;
 
@@ -59,7 +59,7 @@ export function Step7CheckAndPay({
   const deliveryFee = isTransfer ? 0.0 : (totalChildren === 1 ? 4.99 : 4.99 + (totalChildren - 1) * 2.0);
 
   // Next direct debit date
-  const nextDebitDate = paymentBreakdown?.nextMonthDirectDebit || '1st of next month';
+  const nextDebitDate = paymentBreakdown?.nextMonthDirectDebit || 'NA';
 
   // Total Today calculation
   const totalTodayNum = Math.max(0, sessionsTotal + starterPackTotal + deliveryFee - appliedDiscount);
@@ -89,6 +89,7 @@ export function Step7CheckAndPay({
   };
 
   const handleProcessPayment = (paymentData) => {
+    setIsPaymentOpen(false);
     if (onFinalSubmit) {
       onFinalSubmit({
         ...paymentData,
@@ -133,7 +134,7 @@ export function Step7CheckAndPay({
               <ChildAvatar firstName={child.firstName || `Child ${i + 1}`} lastName={child.lastName} size="xs" />
               <span>{child.firstName || `Child ${i + 1}`}</span>
               <span className="text-[#64748B] font-medium text-[11px]">
-                (Kit: {kitsData?.[i]?.kitSize || 'S'})
+                (Kit: {kitsData?.[i]?.kitSize || 'NA'})
               </span>
             </div>
           ))}
@@ -170,7 +171,7 @@ export function Step7CheckAndPay({
 
         <div className="space-y-2.5 text-[14px] sm:text-[15px]">
           {/* Pro-rata sessions */}
-          <div className="flex items-center justify-between text-[#334155]">
+          <div className="flex items-center justify-between text-[#34353B]">
             <span>
               {startMonthName} sessions ({sessionsCount} × £{pricePerSession.toFixed(2)}
               {totalChildren > 1 ? ` × ${totalChildren} children` : ''})
@@ -181,7 +182,7 @@ export function Step7CheckAndPay({
           </div>
 
           {/* Starter Pack */}
-          <div className="flex items-center justify-between text-[#334155]">
+          <div className="flex items-center justify-between text-[#34353B]">
             <div>
               <span>
                 Starter pack
@@ -208,7 +209,7 @@ export function Step7CheckAndPay({
           </div>
 
           {/* Delivery fee */}
-          <div className="flex items-center justify-between text-[#334155]">
+          <div className="flex items-center justify-between text-[#34353B]">
             <div>
               <span>Delivery by Royal Mail</span>
               {totalChildren > 1 && !isTransfer && (
@@ -290,8 +291,8 @@ export function Step7CheckAndPay({
       {/* Card 3: Terms and Conditions */}
       <div className="bg-white rounded-[24px] border border-[#E2E8F0] p-5 sm:p-7 shadow-2xs space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-[#E8F3FA] flex items-center justify-center shrink-0 text-[#00A3E0]">
-            <List className="w-4 h-4 stroke-[2.5]" />
+          <div className="w-9 h-9 rounded-full bg-[#E8F3FA] flex items-center justify-center shrink-0 text-[#042C89]">
+            <List className="w-4 h-4 stroke-[3]" />
           </div>
           <div>
             <h4 className="text-[15px] sm:text-[16px] font-bold text-[#042C89] leading-tight">
@@ -306,21 +307,21 @@ export function Step7CheckAndPay({
         <div className="border-t border-[#E2E8F0] pt-3 divide-y divide-[#F1F5F9] text-[13px] sm:text-[14px]">
           <div className="grid grid-cols-12 py-2.5">
             <span className="col-span-4 sm:col-span-3 font-bold text-[#042C89]">Length</span>
-            <span className="col-span-8 sm:col-span-9 text-[#334155]">
+            <span className="col-span-8 sm:col-span-9 text-[#34353B]">
               {planDuration} months from {nextDebitDate}, then rolling monthly
             </span>
           </div>
 
           <div className="grid grid-cols-12 py-2.5">
             <span className="col-span-4 sm:col-span-3 font-bold text-[#042C89]">Leaving early</span>
-            <span className="col-span-8 sm:col-span-9 text-[#334155]">
+            <span className="col-span-8 sm:col-span-9 text-[#34353B]">
               Remaining balance of the plan is due
             </span>
           </div>
 
           <div className="grid grid-cols-12 py-2.5">
             <span className="col-span-4 sm:col-span-3 font-bold text-[#042C89]">Auto Renewal</span>
-            <span className="col-span-8 sm:col-span-9 text-[#334155]">
+            <span className="col-span-8 sm:col-span-9 text-[#34353B]">
               Give 1 month’s notice before your {planDuration} months end to stop renewal.
             </span>
           </div>
@@ -347,7 +348,7 @@ export function Step7CheckAndPay({
             className="sr-only"
           />
           <div
-            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 transition-all ${
+            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all ${
               agreedToTerms
                 ? 'bg-[#00D084] text-white shadow-xs'
                 : 'border-2 border-[#CBD5E1] bg-white'
@@ -355,7 +356,7 @@ export function Step7CheckAndPay({
           >
             {agreedToTerms && <Check className="w-3.5 h-3.5 stroke-[3.5]" />}
           </div>
-          <span className="text-[13px] sm:text-[14px] text-[#334155] font-medium leading-snug">
+          <span className="text-[13px] sm:text-[14px] text-[#34353B] font-bold leading-snug">
             I agree to the{' '}
             <button
               type="button"
@@ -363,7 +364,7 @@ export function Step7CheckAndPay({
                 e.preventDefault();
                 setIsTermsOpen(true);
               }}
-              className="text-[#00A3E0] hover:underline font-bold"
+              className="text-[#00A6E3] underline font-bold"
             >
               {planDuration}-month plan Terms and Conditions
             </button>
@@ -371,7 +372,7 @@ export function Step7CheckAndPay({
         </label>
 
         {/* Optional media consent checkbox */}
-        <label className="flex items-start gap-3 cursor-pointer select-none">
+        <label className="flex items-start gap-3 cursor-pointer select-none pt-1.5">
           <input
             type="checkbox"
             checked={mediaConsent}
@@ -379,7 +380,7 @@ export function Step7CheckAndPay({
             className="sr-only"
           />
           <div
-            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 transition-all ${
+            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all ${
               mediaConsent
                 ? 'bg-[#00D084] text-white shadow-xs'
                 : 'border-2 border-[#CBD5E1] bg-white'
@@ -387,7 +388,7 @@ export function Step7CheckAndPay({
           >
             {mediaConsent && <Check className="w-3.5 h-3.5 stroke-[3.5]" />}
           </div>
-          <span className="text-[13px] sm:text-[14px] text-[#64748B] font-medium leading-snug">
+          <span className="text-[13px] sm:text-[14px] text-[#34353B] font-bold leading-snug">
             I’m happy for {totalChildren > 1 ? 'my children' : childName} to appear in Samba photos and videos (optional)
           </span>
         </label>
@@ -399,7 +400,7 @@ export function Step7CheckAndPay({
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-2 text-[#002B9A] hover:underline font-bold text-xs sm:text-[13px] cursor-pointer"
+            className="flex items-center gap-2 text-[#002B9A] hover:underline font-bold text-xs sm:text-[15px] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back</span>
@@ -409,7 +410,7 @@ export function Step7CheckAndPay({
             type="button"
             onClick={handleOpenPayment}
             disabled={!agreedToTerms || isSubmitting}
-            className="bg-[#00D084] hover:bg-[#00b875] disabled:opacity-50 text-white font-bold text-xs sm:text-[14px] px-8 sm:px-9 py-3.5 rounded-full flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95"
+            className="bg-[#00D084] hover:bg-[#00b875] disabled:opacity-50 text-[#042C89] min-h-[60px] font-bold text-xs sm:text-[17px] px-8 sm:px-9 py-3.5 rounded-full flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95"
           >
             <span>Pay £{totalTodayFormatted} by card</span>
             <ArrowRight className="w-4 h-4 stroke-[2.5]" />

@@ -1251,7 +1251,7 @@ const BookMembership = () => {
           code: discountCode,
         }),
       });
-      const result = await res.json();
+      const result = await res.json().catch(() => ({}));
       if (res.ok && result?.status) {
         setAppliedDiscount(result);
         setIsApplied(true);
@@ -1260,10 +1260,12 @@ const BookMembership = () => {
         setAppliedDiscount(null);
         setIsApplied(false);
         setDiscountSource(null);
+        showErrorToast("Discount Error", result?.message || result?.error || "Invalid discount code");
       }
-    } catch {
+    } catch (err) {
       setIsApplied(false);
       setDiscountSource(null);
+      showErrorToast("Discount Error", err?.message || "Network error while applying discount");
     } finally {
       setIsDiscountLoading(false);
     }
@@ -3426,7 +3428,7 @@ const BookMembership = () => {
               <div className="max-w-[560px] mx-auto border border-[#e7ebf1] rounded-[16px] overflow-hidden">
                 <div className="bg-[#3b7df6] text-white px-4 py-3.5 font-semibold text-[14px] flex items-center gap-2">
                   <MapPin size={16} />{" "}
-                  {selectedVenue?.label || "Trinity Sports Centre"}
+                  {selectedVenue?.label || "NA"}
                 </div>
                 <div className="p-4">
                   {activeStudents.map((s, i) => (
@@ -3436,7 +3438,7 @@ const BookMembership = () => {
                     >
                       <User size={16} className="text-[#3b7df6]" />{" "}
                       {s.studentFirstName} {s.studentLastName} —{" "}
-                      {s.selectedClassData?.className || " (Beginner)"}{" "}
+                      {s.selectedClassData?.className || "-"}{" "}
                       {showStarterPack
                         ? `· kit ${studentSizes[s._tmpId] || ""}`
                         : ""}

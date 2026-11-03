@@ -28,7 +28,7 @@ const DEFAULT_VENUE = {
     "10–12s": "7:00 – 8:00pm",
   },
 };
-const DEFAULT_KIDS = [{ firstName: "Leo", group: "4–5s" }];
+const DEFAULT_KIDS = [];
 
 /* ---------- Helpers ---------- */
 function calcAge(d, m, y) {
@@ -59,7 +59,7 @@ function groupFor(age) {
 
 const groupToYears = (g) => (g ? `${g.replace(/s$/, "")} Years` : "");
 
-// ["Leo"] -> "Leo" | ["Leo","Mia"] -> "Leo & Mia" | 3+ -> "Leo, Mia & Zoe"
+// Names formatter
 const joinNames = (names) => {
   if (names.length <= 1) return names[0] || "";
   return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
@@ -112,7 +112,7 @@ const WaitingPill = () => (
 */
 const WaitingListConfirmed = ({
   venue = DEFAULT_VENUE,
-  kids = DEFAULT_KIDS,
+  kids = [],
   parent,
   email,
   nearby,
@@ -122,7 +122,7 @@ const WaitingListConfirmed = ({
   whatsappUrl = "https://wa.me/442072052723",
 }) => {
   /* ----- children ----- */
-  const kidList = (kids.length ? kids : DEFAULT_KIDS).map((c) => {
+  const kidList = kids.map((c) => {
     const group = c.group || groupFor(calcAge(c.dd, c.mm, c.yyyy));
     return {
       name: (c.firstName || "").trim(),

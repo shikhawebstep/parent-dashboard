@@ -144,7 +144,7 @@ const AddStudentModal = ({ isOpen, onClose, selectedBooking }) => {
             }
         );
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.message || "Failed to add student");
+        if (!res.ok || data?.status === false) throw new Error(data?.message || data?.error || `Failed to add student (${res.status})`);
 
         showSuccess("Success", data?.message || "Student added successfully");
         await fetchProfileData();

@@ -104,11 +104,11 @@ export function Step4ChildDetails({
   const nameDisplay = firstName.trim() || `Child ${childIndex + 1}`;
   const pronoun = gender === 'Girl' ? 'she' : 'he';
 
-  const classTime = selectedClass?.time || (selectedClass?.startTime ? `${selectedClass.startTime} – ${selectedClass.endTime}` : '4:00 – 5:00pm');
-  const classAge = selectedClass?.className || selectedClass?.ageGroup || '4–5 Years';
-  const classLevel = selectedClass?.level || 'Beginners';
-  const classDay = selectedClass?.day ? selectedClass.day.charAt(0).toUpperCase() + selectedClass.day.slice(1).slice(0, 3) : 'Tue';
-  const classStartTime = selectedClass?.startTime || '4:00pm';
+  const classTime = selectedClass?.time || (selectedClass?.startTime && selectedClass?.endTime ? `${selectedClass.startTime} – ${selectedClass.endTime}` : '-');
+  const classAge = selectedClass?.className || selectedClass?.ageGroup || 'NA';
+  const classLevel = selectedClass?.level || 'NA';
+  const classDay = selectedClass?.day ? selectedClass.day.charAt(0).toUpperCase() + selectedClass.day.slice(1).slice(0, 3) : '-';
+  const classStartTime = selectedClass?.startTime || '-';
 
   const errors = {
     firstName: !firstName.trim() ? 'Please enter first name' : '',
@@ -172,7 +172,7 @@ export function Step4ChildDetails({
             <input
               type="text"
               value={firstName}
-              placeholder="e.g. Leo"
+              placeholder="Child's first name"
               onChange={(e) => setFirstName(e.target.value)}
               className={`w-full h-[52px] px-4 rounded-[16px] bg-white border text-[14px] sm:text-[15px] font-medium outline-none transition-all ${
                 submitted && errors.firstName
@@ -192,7 +192,7 @@ export function Step4ChildDetails({
             <input
               type="text"
               value={lastName}
-              placeholder="e.g. Smith"
+              placeholder="Child's last name"
               onChange={(e) => setLastName(e.target.value)}
               className={`w-full h-[52px] px-4 rounded-[16px] bg-white border text-[14px] sm:text-[15px] font-medium outline-none transition-all ${
                 submitted && errors.lastName

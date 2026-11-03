@@ -118,7 +118,7 @@ export function Step2PickPlan({
     }
   }, [selectedPlan, formattedPlans, setSelectedPlan]);
 
-  const gridColsClass = formattedPlans.length >= 3 ? 'md:grid-cols-3' : '';
+  const gridColsClass = formattedPlans.length >= 3 ? 'md:grid-cols-2' : '';
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-badge-fade-in">
@@ -136,13 +136,13 @@ export function Step2PickPlan({
           </span>
         </h1>
 
-        <p className="text-[#797A88] font-bold text-[13px] sm:text-[14px] mt-4 sm:mt-5">
+        <p className="text-[#797A88] font-bold text-[13px] sm:text-[16px] mt-4 sm:mt-5">
           No joining fee. Terms shown before you pay.
         </p>
       </div>
 
       {/* Plans Grid */}
-      <div className={`grid grid-cols-2 ${gridColsClass} gap-3 items-stretch pt-2`}>
+      <div className={`grid grid-cols-2 ${gridColsClass} gap-4 items-stretch pt-3`}>
         {formattedPlans.map((plan) => {
           const isSelected =
             selectedPlan?.id === plan.id ||
@@ -152,7 +152,7 @@ export function Step2PickPlan({
             <div
               key={plan.id || plan.duration}
               onClick={() => setSelectedPlan(plan)}
-              className={`rounded-[16px] px-4 py-4 relative transition-all cursor-pointer min-w-0 ${
+              className={`rounded-[20px] px-[18px] pt-6 pb-6 relative transition-all cursor-pointer min-w-0 ${
                 isSelected
                   ? 'border-2 border-[#0B2A8A] bg-[#E6F5FC]'
                   : 'border border-[#C9D3F0] bg-white hover:border-slate-300'
@@ -160,7 +160,7 @@ export function Step2PickPlan({
             >
               {/* Badge */}
               {plan.badge && (
-                <div className="absolute -top-[9px] left-4 bg-[#FFE600] text-[#0B2A8A] font-extrabold text-[8px] leading-none px-2 py-[4px] rounded-full uppercase tracking-wide">
+                <div className="absolute -top-[10px] left-[18px] bg-[#FFE600] text-[#0B2A8A] font-extrabold text-[8px] leading-none px-2.5 py-[5px] rounded-full uppercase ">
                   {plan.badge}
                 </div>
               )}
@@ -168,11 +168,11 @@ export function Step2PickPlan({
               {/* Title + Radio */}
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="text-[14px] sm:text-[15px] font-bold text-[#0B2A8A] leading-tight">
+                  <h3 className="poppins text-[16px] sm:text-[20px] font-bold text-[#0B2A8A] leading-tight">
                     {plan.title}
                   </h3>
                   <div
-                    className={`text-[10px] sm:text-[11px] mt-1 leading-none ${
+                    className={`text-[10px] sm:text-[13px] mt-1.5 leading-none ${
                       plan.isBestValue
                         ? 'font-bold text-[#0A9460]'
                         : 'font-medium text-[#797A88]'
@@ -194,21 +194,21 @@ export function Step2PickPlan({
               </div>
 
               {/* Price */}
-              <div className="mt-3 mb-4 flex items-baseline gap-1">
-                <span className="text-[28px] sm:text-[32px] font-black text-[#0B2A8A] leading-none tracking-tight">
+              <div className="mt-4 pb-4 border-b border-[#D9DEEF] flex items-baseline gap-1.5">
+                <span className="gasoek text-[28px] sm:text-[36px] font-normal text-[#0B2A8A] leading-none">
                   £{plan.monthlyPrice}
                 </span>
-                <span className="text-[#797A88] font-medium text-[10px] sm:text-[11px] leading-none">
+                <span className="text-[#797A88] font-bold text-[10px] sm:text-[13px] leading-none">
                   /month
                 </span>
               </div>
 
               {/* Features */}
-              <ul className="space-y-2">
+              <ul className="mt-4 space-y-2">
                 {plan.features.map((feat, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-2 text-[10px] sm:text-[11px] text-[#1E1E2E] font-semibold leading-snug"
+                    className="flex items-start gap-2 text-[10px] sm:text-[14px] text-[#34353B] font-bold leading-snug"
                   >
                     <Check className="w-3 h-3 text-[#0DD180] stroke-[3.5] shrink-0 mt-px" />
                     <span>{feat}</span>
@@ -221,25 +221,25 @@ export function Step2PickPlan({
       </div>
 
       {/* Navigation Footer */}
-      <div className="flex items-center justify-between pt-7 mt-2 border-t border-[#E2E4EC]">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-1.5 text-[#002B9A] hover:underline font-bold text-[11px] sm:text-[12px] cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onContinue}
-          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[14px] w-[200px] sm:w-[205px] h-[42px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
-        >
-          <span>Continue</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
+        <div className="flex items-center justify-between pt-7 mt-2 border-t border-[#E2E4EC]">
+             <button
+               type="button"
+               onClick={onBack}
+               className="flex items-center gap-1.5 text-[#002B9A] hover:underline font-bold text-[11px] sm:text-[15px] cursor-pointer"
+             >
+               <ArrowLeft className="w-3.5 h-3.5" />
+               <span>Back</span>
+             </button>
+     
+             <button
+               type="button"
+               onClick={onContinue}
+               className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[17px] w-[200px] sm:w-[260px] h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+             >
+               <span>Continue</span>
+               <ArrowRight className="w-3.5 h-3.5" />
+             </button>
+           </div>
     </div>
   );
 }

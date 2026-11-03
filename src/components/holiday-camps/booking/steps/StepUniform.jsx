@@ -4,18 +4,20 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 const StepUniform = ({
     uniformChoice = 'existing',
     setUniformChoice,
+    selectedChild = '',
     onContinue,
     onBack,
 }) => {
     const isNew = uniformChoice === 'new';
     const isExisting = uniformChoice === 'existing';
+    const childName = (typeof selectedChild === 'string' && selectedChild) || selectedChild?.firstName || '';
 
     return (
         <div className="pt-10">
             {/* Heading */}
             <div>
                 <h1 className="text-[34px] sm:text-[40px] font-recline font-bold text-[#042C89] leading-[0.6] block">
-                    Leo&apos;s camp
+                    {childName ? `${childName}'s camp` : 'Camp'}
                 </h1>
                 <div className="text-[38px] sm:text-[44px] font-gasoek font-normal text-[#00D084] highlight-line leading-none block mt-1">
                     uniform.
@@ -99,7 +101,7 @@ const StepUniform = ({
                                 I already have a Samba uniform
                             </h4>
                             <p className="text-[13px] text-[#797A88] font-medium mt-0.5">
-                                Leo wears his own kit to camp
+                                {childName ? `${childName} wears their own kit to camp` : 'Campers wear their own kit to camp'}
                             </p>
                         </div>
                     </div>
@@ -122,7 +124,7 @@ const StepUniform = ({
                     <Check size={14} strokeWidth={3} className="text-white" />
                 </div>
                 <div className="text-[13px] font-bold text-[#067A4B] leading-snug">
-                    <div>Leo got his Samba kit with his membership,</div>
+                    <div>{childName ? `${childName} got their Samba kit with their membership,` : 'Samba kit included with membership,'}</div>
                     <div className='font-normal'>so we&apos;ve selected this for you.</div>
                 </div>
             </div>

@@ -111,9 +111,9 @@ const AccountInformation = () => {
     if (homeData?.parent?.firstName) return homeData.parent.firstName;
     try {
       const stored = JSON.parse(localStorage.getItem("parentData") || "{}");
-      return stored?.firstName || "Parent";
+      return stored?.firstName || "NA";
     } catch {
-      return "Parent";
+      return "NA";
     }
   }, [homeData]);
 
@@ -135,12 +135,12 @@ const AccountInformation = () => {
   const handleAddToCalendar = () => {
     if (!homeData?.nextSession) return;
     const session = homeData.nextSession;
-    const child = session.childName || "Child";
-    const summary = session.title || `${child}'s Samba Session`;
+    const child = session.childName || "NA";
+    const summary = session.title || (child !== 'NA' ? `${child}'s Samba Session` : 'Samba Session');
     const venueName = session.venue?.name || "";
     const venueAddr = session.venue?.address || "";
     const location = [venueName, venueAddr].filter(Boolean).join(", ");
-    const description = `${session.title || "Weekly class"}${
+    const description = `${session.title || "NA"}${
       session.detailsLine ? ` · ${session.detailsLine}` : ""
     } at ${location}`;
 
@@ -449,7 +449,7 @@ const AccountInformation = () => {
 
               <div className="flex items-center justify-between ">
                 <span className="text-[14px] text-[#34353B] font-normal">
-                  {membership.nextPaymentDate || "Next payment"}
+                  {membership.nextPaymentDate || "-"}
                 </span>
                 {membership.amount && (
                   <span className="text-[14px] font-bold text-[#042C89]">
@@ -762,8 +762,10 @@ const AccountInformation = () => {
             day: nextSession.sessionDate?.dayOfWeek,
             date: nextSession.sessionDate?.dayOfMonth,
             month: nextSession.sessionDate?.month,
-            bookingId: nextSession.bookingId,
+            bookingId: nextSession.bookingId || nextSession.id,
             classScheduleId: nextSession.classScheduleId,
+            bookingStudentId: nextSession.bookingStudentId || nextSession.studentId || nextSession.childId,
+            sessionDate: nextSession.sessionDate?.fullDate || nextSession.date || nextSession.sessionDate,
           }}
           onSuccess={(result) => {
             if (result?.creditIssued) {

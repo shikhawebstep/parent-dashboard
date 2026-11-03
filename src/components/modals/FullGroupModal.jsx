@@ -1,15 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, ArrowRight, Info, Check } from 'lucide-react';
-import { showSuccess } from '../../../utils/swalHelper';
+import { showSuccess, showError } from '../../../utils/swalHelper';
+import { useSavedStudents } from '../booking/SavedChildrenSelector';
 
 const FullGroupModal = ({ isOpen, onClose, campName = "Easter Skills Accelerator", group = "Mini Samba · 4-7 years" }) => {
-    const [selectedChild, setSelectedChild] = useState('Leo');
+    const savedStudents = useSavedStudents();
+    const [selectedChild, setSelectedChild] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (!selectedChild && savedStudents.length > 0) {
+            setSelectedChild(savedStudents[0].name || savedStudents[0].firstName || '');
+        }
+    }, [selectedChild, savedStudents]);
 
     if (!isOpen) return null;
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        if (!selectedChild.trim()) {
+            showError('Child Name Required', 'Please select or enter a child to join the waiting list.');
+            return;
+        }
+
         setSubmitting(true);
         setTimeout(() => {
             setSubmitting(false);
@@ -45,61 +58,54 @@ const FullGroupModal = ({ isOpen, onClose, campName = "Easter Skills Accelerator
                 <form onSubmit={handleSubmit} className="space-y-5">
                     {/* Child Selector */}
                     <div className="space-y-2.5">
-                        <label
-                            onClick={() => setSelectedChild('Leo')}
-                            className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                                selectedChild === 'Leo'
-                                    ? 'bg-[#EBF7FD] border-[#042C89] shadow-xs'
-                                    : 'bg-white border-gray-200 hover:border-gray-300'
-                            }`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <span className="w-8 h-8 rounded-full bg-[#00A6E3] text-white flex items-center justify-center text-xs font-bold">
-                                    L
-                                </span>
-                                <div>
-                                    <div className="text-xs sm:text-sm font-bold text-[#042C89]">
-                                        Leo Smith · age 5
-                                    </div>
-                                    <span className="text-[11px] text-[#797A88] font-medium">
-                                        4-7 years · Mini Samba
-                                    </span>
-                                </div>
+                        {savedStudents.length > 0 ? (
+                            savedStudents.map((child) => {
+                                const childKey = child.name || child.firstName;
+                                const isSelected = selectedChild === childKey || selectedChild === child.id;
+                                return (
+                                    <label
+                                        key={child.id}
+                                        onClick={() => setSelectedChild(childKey)}
+                                        className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                                            isSelected
+                                                ? 'bg-[#EBF7FD] border-[#042C89] shadow-xs'
+                                                : 'bg-white border-gray-200 hover:border-gray-300'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <span className={`w-8 h-8 rounded-full ${child.avatarBg || 'bg-[#00A6E3]'} text-white flex items-center justify-center text-xs font-bold`}>
+                                                {child.initial || 'C'}
+                                            </span>
+                                            <div>
+                                                <div className="text-xs sm:text-sm font-bold text-[#042C89]">
+                                                    {child.name || child.firstName} {child.age ? `· age ${child.age}` : ''}
+                                                </div>
+                                                <span className="text-[11px] text-[#797A88] font-medium">
+                                                    {child.group || group}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {isSelected && (
+                                            <div className="w-6 h-6 rounded-full bg-[#042C89] text-white flex items-center justify-center">
+                                                <Check size={14} strokeWidth={3} />
+                                            </div>
+                                        )}
+                                    </label>
+                                );
+                            })
+                        ) : (
+                            <div>
+                                <label className="block text-xs font-bold text-[#042C89] mb-1.5">Child Name</label>
+                                <input
+                                    type="text"
+                                    value={selectedChild}
+                                    onChange={(e) => setSelectedChild(e.target.value)}
+                                    placeholder="Enter child's full name"
+                                    className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-xs sm:text-sm text-[#042C89] focus:outline-none focus:border-[#042C89]"
+                                    required
+                                />
                             </div>
-                            {selectedChild === 'Leo' && (
-                                <div className="w-6 h-6 rounded-full bg-[#042C89] text-white flex items-center justify-center">
-                                    <Check size={14} strokeWidth={3} />
-                                </div>
-                            )}
-                        </label>
-
-                        <label
-                            onClick={() => setSelectedChild('Mia')}
-                            className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                                selectedChild === 'Mia'
-                                    ? 'bg-[#EBF7FD] border-[#042C89] shadow-xs'
-                                    : 'bg-white border-gray-200 hover:border-gray-300'
-                            }`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <span className="w-8 h-8 rounded-full bg-[#00D084] text-white flex items-center justify-center text-xs font-bold">
-                                    M
-                                </span>
-                                <div>
-                                    <div className="text-xs sm:text-sm font-bold text-[#042C89]">
-                                        Mia Smith · age 7
-                                    </div>
-                                    <span className="text-[11px] text-[#797A88] font-medium">
-                                        4-7 years · Mini Samba
-                                    </span>
-                                </div>
-                            </div>
-                            {selectedChild === 'Mia' && (
-                                <div className="w-6 h-6 rounded-full bg-[#042C89] text-white flex items-center justify-center">
-                                    <Check size={14} strokeWidth={3} />
-                                </div>
-                            )}
-                        </label>
+                        )}
                     </div>
 
                     {/* Notice */}

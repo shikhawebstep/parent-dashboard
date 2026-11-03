@@ -42,11 +42,11 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, o
     booking?.students?.[0]?.firstName ||
     booking?.childName ||
     'your child';
-  const displayEmail = parentData?.email || 'your registered email';
+  const displayEmail = parentData?.email || 'NA';
   const venue =
     (typeof booking?.venue === 'object' ? booking?.venue?.name : booking?.venue) ||
-    'Wimbledon';
-  const planName = booking?.plan?.title || booking?.planName || booking?.serviceType || '12-month plan';
+    'NA';
+  const planName = booking?.plan?.title || booking?.planName || booking?.serviceType || 'NA';
 
   const handleResetAndClose = () => {
     setStep(1);

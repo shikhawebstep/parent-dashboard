@@ -13,9 +13,14 @@ const StepCheckAndPay = ({
     setAgreedTerms,
     photoConsent = false,
     setPhotoConsent,
+    selectedChild = '',
+    selectedCamp,
     onConfirmPayment,
     onBack,
-}) => (
+}) => {
+    const childName = (typeof selectedChild === 'string' && selectedChild) || selectedChild?.firstName || 'your child';
+
+    return (
     <div className="pt-10">
         {/* Heading */}
         <div>
@@ -35,12 +40,12 @@ const StepCheckAndPay = ({
 
             <div className="space-y-3 text-xs sm:text-[14px]">
                 <div className="flex justify-between items-center text-[#34353B]">
-                    <span className="font-normal">Easter camp · Leo (4 days)</span>
-                    <span className="font-bold text-[#042C89]">£99.00</span>
+                    <span className="font-normal">{selectedCamp?.category || 'Holiday camp'} · {childName} ({selectedCamp?.totalDays || 4} days)</span>
+                    <span className="font-bold text-[#042C89]">£{(selectedCamp?.price != null ? Number(selectedCamp.price) : 35).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between items-center text-[#34353B]">
                     <span className="font-normal">
-                        Uniform: {uniformChoice === 'new' ? 'added' : 'has his own'}
+                        Uniform: {uniformChoice === 'new' ? 'added' : 'has own kit'}
                     </span>
                     <span className="font-bold text-[#042C89]">
                         £{uniformPrice.toFixed(2)}
@@ -172,7 +177,7 @@ const StepCheckAndPay = ({
                     {photoConsent && <Check size={14} strokeWidth={3} />}
                 </div>
                 <span className="text-[14px] font-bold text-[#042C89]">
-                    I&apos;m happy for Leo to appear in Samba photos and videos (optional)
+                    I&apos;m happy for {childName} to appear in Samba photos and videos (optional)
                 </span>
             </div>
         </div>
@@ -204,6 +209,7 @@ const StepCheckAndPay = ({
             </div>
         </div>
     </div>
-);
+    );
+};
 
 export default StepCheckAndPay;

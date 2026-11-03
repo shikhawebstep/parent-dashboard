@@ -98,13 +98,48 @@ const PlanDetails = () => {
     (actionName, targetBooking) => {
       const act = (actionName || '').trim().toLowerCase();
 
-      // Reactivate membership -> navigate to /book-membership
+      // Reactivate membership -> open reactivate modal
       if (act.includes('reactivate')) {
         return {
           title: 'Reactivate Membership',
-          desc: 'Reactivate and book your weekly membership',
+          desc: 'Reactivate and resume your weekly membership',
           icon: <RotateCcw size={15} className="text-[#00D084]" />,
-          onClick: () => navigate('/book-membership'),
+          onClick: () => {
+            setModalBooking(targetBooking);
+            setActiveModal('reactivate');
+          },
+        };
+      }
+
+      // Convert waiting list to membership
+      if (act.includes('convert') && act.includes('membership')) {
+        return {
+          title: 'Convert to Membership',
+          desc: 'Convert your waiting list spot to a membership',
+          icon: <Star size={15} className="text-[#00D084]" />,
+          onClick: () => {
+            const vId = targetBooking?.venueId || targetBooking?.venue?.id || '';
+            const cId = targetBooking?.classScheduleId || targetBooking?.classSchedule?.id || '';
+            navigate(`/book-membership?bookingId=${targetBooking?.id}&venueId=${vId}&classId=${cId}&isWaitingListConversion=true`, {
+              state: { booking: targetBooking, bookingId: targetBooking?.id, isWaitingListConversion: true },
+            });
+          },
+        };
+      }
+
+      // Convert waiting list to trial
+      if (act.includes('convert') && act.includes('trial')) {
+        return {
+          title: 'Convert to Trial',
+          desc: 'Convert your waiting list spot to a free trial',
+          icon: <RotateCcw size={15} className="text-[#00A6E3]" />,
+          onClick: () => {
+            const vId = targetBooking?.venueId || targetBooking?.venue?.id || '';
+            const cId = targetBooking?.classScheduleId || targetBooking?.classSchedule?.id || '';
+            navigate(`/book-free-trial?bookingId=${targetBooking?.id}&venueId=${vId}&classId=${cId}&isWaitingListConversion=true`, {
+              state: { booking: targetBooking, bookingId: targetBooking?.id, isWaitingListConversion: true },
+            });
+          },
         };
       }
 
@@ -114,7 +149,40 @@ const PlanDetails = () => {
           title: 'Start Membership',
           desc: 'Convert your trial to a full membership',
           icon: <Star size={15} className="text-[#00D084]" />,
-          onClick: () => navigate('/book-membership'),
+          onClick: () => {
+            const vId = targetBooking?.venueId || targetBooking?.venue?.id || '';
+            const cId = targetBooking?.classScheduleId || targetBooking?.classSchedule?.id || '';
+            navigate(`/book-membership?bookingId=${targetBooking?.id}&venueId=${vId}&classId=${cId}&isTrialConversion=true`, {
+              state: { booking: targetBooking, bookingId: targetBooking?.id, isTrialConversion: true },
+            });
+          },
+        };
+      }
+
+      // Rebook trial
+      if (act.includes('rebook')) {
+        return {
+          title: 'Rebook trial',
+          desc: 'Pick a new date for your free trial session',
+          icon: <RotateCcw size={15} className="text-[#00A6E3]" />,
+          onClick: () => {
+            setModalBooking(targetBooking);
+            setActiveModal('rebook-trial');
+          },
+        };
+      }
+
+      // Remove from waiting list
+      if ((act.includes('remove') || act.includes('leave')) && act.includes('waiting')) {
+        return {
+          title: 'Remove from waiting list',
+          desc: 'Remove booking from the waiting list',
+          icon: <XCircle size={15} className="text-[#FF5C5C]" />,
+          titleColor: 'text-[#FF5C5C]',
+          onClick: () => {
+            setModalBooking(targetBooking);
+            setActiveModal('remove-waiting-list');
+          },
         };
       }
 
@@ -154,8 +222,25 @@ const PlanDetails = () => {
         };
       }
 
-      // Cancel membership -> open cancel modal
+      // Cancel trial or Cancel membership
       if (act.includes('cancel')) {
+        const isTrial =
+          targetBooking?.bookingType?.toLowerCase() === 'trial' ||
+          targetBooking?.serviceType?.toLowerCase()?.includes('trial');
+
+        if (act.includes('trial') || isTrial) {
+          return {
+            title: 'Cancel trial',
+            desc: 'Cancel your free trial session',
+            icon: <XCircle size={15} className="text-[#FF5C5C]" />,
+            titleColor: 'text-[#FF5C5C]',
+            onClick: () => {
+              setModalBooking(targetBooking);
+              setActiveModal('cancel-trial');
+            },
+          };
+        }
+
         return {
           title: 'Cancel membership',
           desc: 'Cancel membership immediately or at end of plan',

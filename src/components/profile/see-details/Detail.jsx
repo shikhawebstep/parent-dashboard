@@ -11,6 +11,7 @@ const Detail = () => {
     const navigate = useNavigate()
     const [details, setDetails] = useState(null)
     const [loading, setLoading] = useState(false)
+    const [error, setError] = useState(null)
 
     const booking = location.state?.booking;
 
@@ -37,6 +38,7 @@ const Detail = () => {
         if (!booking?.serviceType || !booking?.id) return;
 
         setLoading(true);
+        setError(null);
         try {
             const token = localStorage.getItem("parentToken");
             const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
@@ -56,15 +58,18 @@ const Detail = () => {
                 }
             );
 
-            const data = await response.json();
-            if (response.ok) {
+            const data = await response.json().catch(() => ({}));
+            if (response.ok && data?.status !== false) {
                 setDetails(data?.data || data);
-          
+                setError(null);
             } else {
+                const msg = data?.message || data?.error || `Failed to fetch details (${response.status})`;
+                setError(msg);
                 console.error("Failed to fetch details:", data);
             }
-        } catch (error) {
-            console.error("Error fetching details:", error);
+        } catch (err) {
+            setError(err?.message || "Error fetching details");
+            console.error("Error fetching details:", err);
         } finally {
             setLoading(false);
         }
@@ -75,9 +80,17 @@ const Detail = () => {
     }, [fetchDetails]);
 
     const renderContent = () => {
+        if (error) {
+            return (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-2xl my-4 text-center text-sm font-medium">
+                    {error}
+                </div>
+            );
+        }
+
         switch (activeTab) {
-            case 'general': return <General booking={booking} details={details} loading={loading}  fetchDetails={fetchDetails}/>
-            case 'payments': return <Payment booking={booking} details={details} loading={loading}  fetchDetails={fetchDetails}/>
+            case 'general': return <General booking={booking} details={details} loading={loading} fetchDetails={fetchDetails}/>
+            case 'payments': return <Payment booking={booking} details={details} loading={loading} fetchDetails={fetchDetails}/>
             case 'credits': return <Credits booking={booking} details={details} loading={loading} fetchDetails={fetchDetails}/>
             case 'attendance': return <Attendance booking={booking} details={details} loading={loading} fetchDetails={fetchDetails} />
             default: return null
@@ -88,17 +101,14 @@ const Detail = () => {
         <div className="min-h-screen lg:p-8 md:p-6 p-3 sm:p-4">
 
             {/* Tab Bar */}
-
             <div className="flex flex-wrap sm:flex-nowrap relative mb-4 sm:mb-5 items-center gap-2">
                 <button
                     onClick={() => navigate(-1)}
                     className="p-1.5 text-gray-600 hover:text-gray-900 transition-colors mr-1 shrink-0"
                 >
                     <img src="/assets/ArrowLeft.png" className='w-5 h-5 sm:w-6 sm:h-6' alt="Back" />
-
                 </button>
                 <div className="bg-white border max-w-full rounded-[14px] sm:rounded-[19px] overflow-x-auto border-[#E2E1E5] px-2 sm:px-4 py-1.5 sm:py-2 flex items-center gap-1 sm:gap-2">
-
                     {availableTabs.map((tab) => (
                         <button
                             key={tab.id}

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Clock, Check, MapPin } from 'lucide-react';
 import { Container } from '../../../components/common/Container';
 import { VENUES_DATA } from '../../../data/findAClassData';
@@ -16,6 +16,14 @@ import { Step7SuccessScreen } from './components/Step7SuccessScreen';
 export function FreeTrialPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const bookingIdParam = searchParams.get('bookingId') || location.state?.bookingId || location.state?.booking?.id;
+  const isWaitingListConversion =
+    searchParams.get('isWaitingListConversion') === 'true' ||
+    Boolean(location.state?.isWaitingListConversion) ||
+    Boolean(location.state?.booking?.bookingType?.toLowerCase()?.includes('waiting'));
+  const isRebook = !isWaitingListConversion && Boolean(bookingIdParam);
 
   // Find initial venue from URL or default to Chelsea Academy
   const venueParam = searchParams.get('venue') || searchParams.get('venueId') || '5';
@@ -342,6 +350,10 @@ export function FreeTrialPage() {
       };
 
       const payload = {
+        id: bookingIdParam ? Number(bookingIdParam) : undefined,
+        bookingId: bookingIdParam ? Number(bookingIdParam) : undefined,
+        isRebook,
+        isWaitingListConversion,
         venueId,
         trialDate,
         totalStudents,
@@ -447,7 +459,7 @@ export function FreeTrialPage() {
                 <div className="lg:hidden mb-4">
                   <div className="inline-flex items-center gap-2 border border-[#CFE3F5] rounded-full px-3.5 py-1.5 bg-white text-xs font-bold text-[#042C89] shadow-2xs">
                     <MapPin className="w-3.5 h-3.5 text-[#00A3E0] shrink-0 stroke-[2.5]" />
-                    <span>{venue?.name || 'Chelsea Academy'} · {venueDay} from {venueTime}</span>
+                    <span>{venue?.name || 'NA'} · {venueDay} from {venueTime}</span>
                   </div>
                 </div>
 

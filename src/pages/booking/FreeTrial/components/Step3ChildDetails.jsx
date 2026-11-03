@@ -204,7 +204,7 @@ export function Step3ChildDetails({
             id={`child-${childIndex}-first`}
             type="text"
             autoComplete="off"
-            placeholder={childIndex === 0 ? 'Leo' : 'Mia'}
+            placeholder="Enter first name"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             className={inputCls(show('firstName'))}

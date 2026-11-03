@@ -369,14 +369,14 @@ const MyBookings = () => {
             const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/";
             const API_URL = rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`;
 
-            const response = await fetch(`${API_URL}api/parent/booking-update/cancel-trial`, {
+            const response = await fetch(`${API_URL}api/parent/actions/weekly-classes/trial/cancel-trial`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    bookingId: booking.id,
+                    bookingId: Number(booking.id),
                     cancelReason: reason,
                     additionalNote: notes,
                     studentIds: studentIds || [],
@@ -525,8 +525,26 @@ const MyBookings = () => {
             booking?.badge === "Today" ||
             (index === 0 && activeTab === "Upcoming");
 
+        const bookingId = booking?.bookingId || booking?.id;
+        const bookingStudentId =
+            booking?.bookingStudentId ||
+            booking?.studentId ||
+            studentObj?.bookingStudentId ||
+            studentObj?.id ||
+            studentId;
+        const classScheduleId =
+            booking?.classScheduleId ||
+            booking?.classSchedule?.id ||
+            studentObj?.classScheduleId ||
+            studentObj?.classSchedule?.id;
+
         return {
             id: booking?.id || booking?.bookingId || `booking-${index}`,
+            bookingId,
+            bookingStudentId,
+            classScheduleId,
+            sessionDate: booking?.sessionDate ,
+            rawSessionDate: booking?.sessionDate || booking?.nextSessionDate || booking?.startDate || booking?.date,
             day,
             date,
             month,
@@ -706,7 +724,7 @@ const MyBookings = () => {
                                             alt=""
                                             className="w-4 h-4 object-contain"
                                         />
-                                        <span>{item.fullMonth || "Holiday Camp"} · Holiday camp</span>
+                                        <span>{item.fullMonth ? `${item.fullMonth} · Holiday camp` : 'Holiday camp'}</span>
                                     </div>
                                 )}
 
@@ -812,7 +830,14 @@ const MyBookings = () => {
                                                             onClick={() =>
                                                                 setCantMakeItModal({
                                                                     open: true,
-                                                                    booking: item.bookingRaw || item,
+                                                                    booking: {
+                                                                        ...item,
+                                                                        ...(item.bookingRaw || {}),
+                                                                        bookingId: item.bookingRaw?.bookingId || item.bookingRaw?.id || item.bookingId || item.id,
+                                                                        bookingStudentId: item.bookingRaw?.bookingStudentId || item.bookingRaw?.studentId || item.bookingStudentId || item.studentId,
+                                                                        classScheduleId: item.bookingRaw?.classScheduleId || item.bookingRaw?.classSchedule?.id || item.classScheduleId,
+                                                                        sessionDate: item.sessionDate || item.rawSessionDate || item.bookingRaw?.sessionDate,
+                                                                    },
                                                                 })
                                                             }
                                                             className="h-11 px-6 rounded-full border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"

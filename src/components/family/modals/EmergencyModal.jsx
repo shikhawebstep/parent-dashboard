@@ -26,7 +26,7 @@ const EmergencyModal = ({ isOpen, onClose, contact = null, onSuccess }) => {
         emergencyLastName: contact.emergencyLastName || contact.lastName || "",
         emergencyPhoneNumber:
           contact.emergencyPhoneNumber || contact.phoneNumber || contact.phone || "",
-        emergencyRelation: contact.emergencyRelation || contact.relationship || "Grandmother",
+        emergencyRelation: contact.emergencyRelation || contact.relationship || "",
       });
       setErrors({});
     }

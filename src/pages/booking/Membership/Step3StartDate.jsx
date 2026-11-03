@@ -18,6 +18,7 @@ export function Step3StartDate({
   selectedPlan,
   selectedDate,
   setSelectedDate,
+  childrenCount = 1,
   onContinue,
   onBack,
   onBreakdownChange
@@ -28,24 +29,27 @@ export function Step3StartDate({
   const dayAbbr = dayName.slice(0, 3).toUpperCase();
   const dayPlural = dayName.endsWith('s') ? dayName : `${dayName}s`;
 
-  // Compute the next 4 dates dynamically from API terms or upcoming dates
-  const availableDates = useMemo(() => {
-    // 1. Try to find session dates from API terms
-    const termDates = [];
+  // Parse term dates from API
+  const termDatesList = useMemo(() => {
+    const list = [];
     if (Array.isArray(terms)) {
-      terms.forEach((term) => {
-        if (Array.isArray(term.sessionsMap)) {
-          term.sessionsMap.forEach((s) => {
+      terms.forEach((t) => {
+        if (Array.isArray(t.sessions)) {
+          t.sessions.forEach((s) => {
             if (s.sessionDate) {
               const d = new Date(s.sessionDate);
-              if (!isNaN(d.getTime())) {
-                termDates.push(d);
-              }
+              if (!isNaN(d.getTime())) list.push(d);
             }
           });
         }
       });
     }
+    return list;
+  }, [terms]);
+
+  // Compute the next 4 dates dynamically from API terms or upcoming dates
+  const availableDates = useMemo(() => {
+    const termDates = [...termDatesList];
 
     // Filter future dates
     const now = new Date();
@@ -111,25 +115,57 @@ export function Step3StartDate({
     }
   }, [selectedDate, availableDates, setSelectedDate]);
 
-  // Calculate payment breakdown based on selected plan and start date
+  // Calculate payment breakdown dynamically based on selected plan, date and children count
   const paymentBreakdown = useMemo(() => {
     const activeDate = selectedDate || availableDates[0];
     if (!activeDate) return null;
 
-    const monthlyPrice = Number(selectedPlan?.monthlyPrice || 51.99);
-    const duration = selectedPlan?.duration || 12;
+    const count = Number(childrenCount) || 1;
+    const duration = Number(selectedPlan?.duration) || 12;
 
-    // Determine how many sessions remain in the starting month
-    const startMonth = activeDate.dateObj.getMonth();
-    const sessionsThisMonth = availableDates.filter(
-      (d) => d.dateObj.getMonth() === startMonth
-    ).length || 2;
-
-    // Session price
-    const perSession = Number(
-      selectedPlan?.priceLesson || (monthlyPrice / 4)
+    // Single child monthly price
+    const baseMonthlyPrice = Number(
+      selectedPlan?.monthlyPrice ||
+      (selectedPlan?.price ? Number(selectedPlan.price) / duration : 50.00)
     );
-    const proratedAmount = (sessionsThisMonth * perSession).toFixed(2);
+    const totalMonthlyPrice = (baseMonthlyPrice * count).toFixed(2);
+
+    // Active start month
+    const startMonth = activeDate.dateObj.getMonth();
+    const monthName = FULL_MONTHS[startMonth];
+
+    // Determine how many sessions remain in the starting month from activeDate onwards
+    let sessionsThisMonth = 0;
+    const cursor = new Date(activeDate.dateObj);
+    cursor.setHours(0, 0, 0, 0);
+
+    // Check if we have term dates in this month on or after activeDate
+    const termDatesInMonth = termDatesList.filter((td) => {
+      const d = new Date(td);
+      d.setHours(0, 0, 0, 0);
+      return d.getMonth() === startMonth && d >= cursor;
+    });
+
+    if (termDatesInMonth.length > 0) {
+      sessionsThisMonth = termDatesInMonth.length;
+    } else {
+      // Calculate remaining weekly session occurrences in this calendar month
+      while (cursor.getMonth() === startMonth) {
+        sessionsThisMonth++;
+        cursor.setDate(cursor.getDate() + 7);
+      }
+    }
+
+    if (sessionsThisMonth === 0) sessionsThisMonth = 1;
+
+    // Single session price (per child)
+    const baseLessonPrice = selectedPlan?.priceLesson
+      ? Number(selectedPlan.priceLesson)
+      : baseMonthlyPrice / 4;
+    const totalLessonPrice = baseLessonPrice * count;
+
+    // Prorated total for today
+    const proratedAmount = (sessionsThisMonth * totalLessonPrice).toFixed(2);
 
     // Next month for 1st direct debit
     const nextMonthIdx = (startMonth + 1) % 12;
@@ -137,14 +173,15 @@ export function Step3StartDate({
 
     return {
       sessionsLeft: sessionsThisMonth,
-      monthName: activeDate.monthFull,
-      perSession: perSession.toFixed(2),
+      monthName,
+      perSession: totalLessonPrice.toFixed(2),
+      singlePerSession: baseLessonPrice.toFixed(2),
       proratedAmount,
       nextMonthDirectDebit: `1 ${nextMonthAbbr}`,
-      monthlyPrice: monthlyPrice.toFixed(2),
+      monthlyPrice: totalMonthlyPrice,
       duration
     };
-  }, [selectedDate, availableDates, selectedPlan]);
+  }, [selectedDate, availableDates, selectedPlan, childrenCount, termDatesList]);
 
   // Sync breakdown with parent
   useEffect(() => {
@@ -154,7 +191,7 @@ export function Step3StartDate({
   }, [paymentBreakdown, onBreakdownChange]);
 
   return (
-    <div className="space-y-5 sm:space-y-6 animate-badge-fade-in">
+    <div className="space-y-5 sm:space-y-6  animate-badge-fade-in">
       {/* Step Heading */}
       <div className="pb-1">
         <h1 className="text-[32px] sm:text-[36px] lg:text-[42px] font-bold text-[#042C89] leading-[1.05] recline">
@@ -169,14 +206,14 @@ export function Step3StartDate({
           </span>
         </h1>
 
-        <p className="text-[#797A88] font-bold text-[13px] sm:text-[14px] mt-4 sm:mt-5">
+        <p className="text-[#797A88] font-bold text-[13px] sm:text-[16px] mt-4 sm:mt-5">
           Pick the first session. {dayPlural} only.
         </p>
       </div>
 
       {/* The next 4 dates you can start */}
       <div>
-        <h4 className="text-[12px] sm:text-[13px] font-bold text-[#042C89] mb-3">
+        <h4 className="text-[12px] sm:text-[15px] font-bold text-[#042C89] mb-3">
           The next 4 dates you can start
         </h4>
 
@@ -189,14 +226,14 @@ export function Step3StartDate({
                 key={item.isoDate}
                 type="button"
                 onClick={() => setSelectedDate(item)}
-                className={`rounded-[16px] px-2 py-3.5 sm:py-4 text-center transition-all cursor-pointer min-w-0 border ${
+                className={`rounded-[16px] px-2 min-h-[124px] py-3.5 sm:py-4 text-center transition-all cursor-pointer min-w-0 border ${
                   isSelected
                     ? 'bg-[#042C89] border-[#042C89]'
                     : 'bg-white border-[#CFD6F3] hover:border-[#9FB0E8]'
                 }`}
               >
                 <div
-                  className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wide leading-none ${
+                  className={`text-[8px] sm:text-[12px] font-bold uppercase tracking-wide leading-none ${
                     isSelected ? 'text-white' : 'text-[#042C89]'
                   }`}
                 >
@@ -204,7 +241,7 @@ export function Step3StartDate({
                 </div>
 
                 <div
-                  className={`gasoek font-normal text-[28px] sm:text-[34px] leading-none my-3 ${
+                  className={`gasoek font-normal text-[28px] sm:text-[36px] leading-none my-3 ${
                     isSelected ? 'text-[#FFE100]' : 'text-[#042C89]'
                   }`}
                 >
@@ -212,7 +249,7 @@ export function Step3StartDate({
                 </div>
 
                 <div
-                  className={`text-[8px] sm:text-[9px] font-bold leading-none ${
+                  className={`text-[8px] sm:text-[12px] font-bold leading-none ${
                     isSelected ? 'text-white' : 'text-[#042C89]'
                   }`}
                 >
@@ -226,60 +263,60 @@ export function Step3StartDate({
 
       {/* How payments work Box */}
       {paymentBreakdown && (
-        <div className="bg-white border border-[#E2E4EC] rounded-[16px] px-4 py-4 sm:px-5">
-          <h4 className="text-[12px] sm:text-[13px] font-bold text-[#042C89] mb-3.5">
+        <div className="bg-white border border-[#E2E8F0] rounded-[24px] sm:rounded-[26px] p-6 sm:p-7 shadow-xs">
+          <h4 className="text-[17px] sm:text-[19px] font-bold text-[#042C89] mb-5 sm:mb-6">
             How payments work
           </h4>
 
           {/* Timeline */}
-          <div className="relative space-y-3.5">
-            {/* Dotted connector */}
-            <div className="absolute left-[7px] top-3 bottom-3 border-l-2 border-dotted border-[#0DD180]" />
+          <div className="relative space-y-5 sm:space-y-6">
+            {/* Continuous green dotted connector line */}
+            <div className="absolute left-[7px] top-[14px] bottom-[14px] w-0 border-l-2 border-dotted border-[#00D084] pointer-events-none" />
 
-            {/* Today */}
-            <div className="flex items-start justify-between gap-4 relative pl-6">
-              <div className="absolute left-0 top-[2px] w-[15px] h-[15px] rounded-full bg-[#0DD180]" />
+            {/* Row 1: Today */}
+            <div className="flex items-start justify-between gap-4 relative pl-7 sm:pl-8">
+              <div className="absolute left-0 top-[3px] w-4 h-4 rounded-full bg-[#00D084] z-10" />
               <div className="min-w-0">
-                <p className="font-bold text-[11px] sm:text-[12px] text-[#042C89] leading-tight">
+                <p className="font-bold text-[15px] sm:text-[16px] text-[#042C89] leading-tight">
                   Today
                 </p>
-                <p className="text-[#797A88] text-[9px] sm:text-[10px] mt-0.5 leading-tight">
-                  {paymentBreakdown.sessionsLeft} sessions left in {paymentBreakdown.monthName} ({paymentBreakdown.sessionsLeft} × £{paymentBreakdown.perSession})
+                <p className="text-[#797A88] text-[13px] sm:text-[14px] mt-1 font-normal leading-normal">
+                  {paymentBreakdown.sessionsLeft} session{paymentBreakdown.sessionsLeft > 1 ? 's' : ''} left in {paymentBreakdown.monthName} ({paymentBreakdown.sessionsLeft} × £{paymentBreakdown.perSession})
                 </p>
               </div>
-              <span className="font-bold text-[11px] sm:text-[12px] text-[#042C89] shrink-0">
+              <span className="font-extrabold text-[16px] sm:text-[17px] text-[#042C89] shrink-0">
                 £{paymentBreakdown.proratedAmount}
               </span>
             </div>
 
-            {/* First Direct Debit */}
-            <div className="flex items-start justify-between gap-4 relative pl-6">
-              <div className="absolute left-0 top-[2px] w-[15px] h-[15px] rounded-full border-2 border-[#0DD180] bg-white" />
+            {/* Row 2: First Direct Debit */}
+            <div className="flex items-start justify-between gap-4 relative pl-7 sm:pl-8">
+              <div className="absolute left-0 top-[3px] w-4 h-4 rounded-full border-2 border-[#00D084] bg-white z-10" />
               <div className="min-w-0">
-                <p className="font-bold text-[11px] sm:text-[12px] text-[#042C89] leading-tight">
+                <p className="font-bold text-[15px] sm:text-[16px] text-[#042C89] leading-tight">
                   {paymentBreakdown.nextMonthDirectDebit}
                 </p>
-                <p className="text-[#797A88] text-[9px] sm:text-[10px] mt-0.5 leading-tight">
+                <p className="text-[#797A88] text-[13px] sm:text-[14px] mt-1 font-normal leading-normal">
                   First monthly Direct Debit
                 </p>
               </div>
-              <span className="font-bold text-[11px] sm:text-[12px] text-[#042C89] shrink-0">
+              <span className="font-extrabold text-[16px] sm:text-[17px] text-[#042C89] shrink-0">
                 £{paymentBreakdown.monthlyPrice}
               </span>
             </div>
 
-            {/* 1st of each month */}
-            <div className="flex items-start justify-between gap-4 relative pl-6">
-              <div className="absolute left-0 top-[2px] w-[15px] h-[15px] rounded-full border-2 border-[#0DD180] bg-white" />
+            {/* Row 3: 1st of each month */}
+            <div className="flex items-start justify-between gap-4 relative pl-7 sm:pl-8">
+              <div className="absolute left-0 top-[3px] w-4 h-4 rounded-full border-2 border-[#00D084] bg-white z-10" />
               <div className="min-w-0">
-                <p className="font-bold text-[11px] sm:text-[12px] text-[#042C89] leading-tight">
+                <p className="font-bold text-[15px] sm:text-[16px] text-[#042C89] leading-tight">
                   1st of each month
                 </p>
-                <p className="text-[#797A88] text-[9px] sm:text-[10px] mt-0.5 leading-tight">
+                <p className="text-[#797A88] text-[13px] sm:text-[14px] mt-1 font-normal leading-normal">
                   Then every month, {paymentBreakdown.duration} months
                 </p>
               </div>
-              <span className="font-bold text-[11px] sm:text-[12px] text-[#042C89] shrink-0">
+              <span className="font-extrabold text-[16px] sm:text-[17px] text-[#042C89] shrink-0">
                 £{paymentBreakdown.monthlyPrice}
               </span>
             </div>
@@ -288,15 +325,15 @@ export function Step3StartDate({
       )}
 
       {/* Starting mid-month Callout */}
-      <div className="bg-[#E6F8EE] rounded-[12px] px-3.5 py-3 flex items-center gap-3 text-left">
-        <div className="w-5 h-5 rounded-full bg-[#0A6B45] text-white flex items-center justify-center shrink-0">
+      <div className="bg-[#E7FAF2] min-h-[66px] rounded-[12px] px-4 py-3 flex items-center gap-3 text-left">
+        <div className="w-[26px] h-[26px] rounded-full bg-[#0A6B45] text-white flex items-center justify-center shrink-0">
           <Check className="w-3 h-3 stroke-[3.5]" />
         </div>
         <div>
-          <p className="font-bold text-[10px] sm:text-[11px] text-[#0A4F34] leading-tight">
+          <p className="font-bold text-[10px] sm:text-[13px] font-bold text-[#067A4B] leading-tight">
             Starting mid-month? No problem.
           </p>
-          <p className="text-[9px] sm:text-[10px] text-[#2F7A5A] mt-0.5 leading-tight">
+          <p className="text-[9px] sm:text-[13px] font-normal text-[#067A4B] mt-0.5 leading-tight">
             You only pay for the sessions left this month.
           </p>
         </div>
@@ -307,7 +344,7 @@ export function Step3StartDate({
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-1.5 text-[#002B9A] hover:underline font-bold text-[11px] sm:text-[12px] cursor-pointer"
+          className="flex items-center gap-1.5 text-[#002B9A] hover:underline font-bold text-[11px] sm:text-[15px] cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>
@@ -316,7 +353,7 @@ export function Step3StartDate({
         <button
           type="button"
           onClick={onContinue}
-          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[14px] w-[200px] sm:w-[205px] h-[42px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[17px] w-[200px] sm:w-[260px] h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
         >
           <span>Continue</span>
           <ArrowRight className="w-3.5 h-3.5" />

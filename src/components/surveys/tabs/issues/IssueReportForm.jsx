@@ -5,6 +5,7 @@ import {
   ISSUE_CATEGORIES,
   REPLY_METHODS,
 } from "../../constants/surveyData";
+import { useSavedStudents } from "../../../booking/SavedChildrenSelector";
 
 const tileBase =
   "py-3 px-2 rounded-xl text-xs font-bold text-[#042C89] border transition cursor-pointer";
@@ -26,7 +27,13 @@ const IssueReportForm = ({
   setReplyMethod,
   onSubmit,
   onAttachmentChange,
-}) => (
+}) => {
+  const savedStudents = useSavedStudents();
+  const dynamicBookings = savedStudents.length > 0
+    ? savedStudents.map((s) => `${s.studentFirstName || s.firstName} · Class Booking`)
+    : BOOKING_OPTIONS;
+
+  return (
   <div className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 border border-[#042C89]/10 shadow-xs space-y-6">
     <h3 className="text-base font-bold text-[#042C89]">What&apos;s the problem?</h3>
 
@@ -42,11 +49,15 @@ const IssueReportForm = ({
             onChange={(e) => setIssueBooking(e.target.value)}
             className={`${fieldBase} appearance-none font-bold cursor-pointer pr-10`}
           >
-            {BOOKING_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
+            {dynamicBookings.length === 0 ? (
+              <option value="">No active bookings</option>
+            ) : (
+              dynamicBookings.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))
+            )}
           </select>
           <ChevronDown
             size={16}
@@ -150,6 +161,7 @@ const IssueReportForm = ({
       </div>
     </form>
   </div>
-);
+  );
+};
 
 export default IssueReportForm;

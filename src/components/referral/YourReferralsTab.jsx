@@ -11,19 +11,13 @@ const statusStyles = {
 const YourReferralsTab = () => {
     const [referrals, setReferrals] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
     const token = localStorage.getItem("parentToken");
     const API_URL = import.meta.env.VITE_API_BASE_URL;
 
-    // Mock data matching Screen 17 as baseline
-    const defaultReferrals = [
-        { id: 1, date: '20 Oct 2026', friend: 'Tom Jones', email: 'tom.jones@email.com', status: 'Joined', reward: 'Free month' },
-        { id: 2, date: '12 Oct 2026', friend: 'Priya Shah', email: 'priya@email.com', status: 'Trial booked', reward: 'Waiting' },
-        { id: 3, date: '5 Oct 2026', friend: 'Ella Brown', email: '—', status: 'Invited', reward: 'Link sent' },
-        { id: 4, date: '28 Sep 2026', friend: 'Sam Lee', email: 'sam.lee@email.com', status: 'Invited', reward: 'Link sent' },
-    ];
-
     const fetchReferrals = async () => {
         setLoading(true);
+        setError(null);
         try {
             const response = await fetch(`${API_URL}api/parent/referral/list`, {
                 method: "GET",
@@ -32,14 +26,20 @@ const YourReferralsTab = () => {
                     Authorization: `Bearer ${token}`,
                 },
             });
-            const data = await response.json();
-            if (response.ok && Array.isArray(data.data?.referrals) && data.data.referrals.length > 0) {
-                setReferrals(data.data.referrals);
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data?.status === false) {
+                const msg = data?.message || data?.error || `Failed to fetch referrals (${response.status})`;
+                setError(msg);
+                setReferrals([]);
             } else {
-                setReferrals(defaultReferrals);
+                const list = Array.isArray(data.data?.referrals)
+                    ? data.data.referrals
+                    : (Array.isArray(data.data) ? data.data : (Array.isArray(data.referrals) ? data.referrals : []));
+                setReferrals(list);
             }
-        } catch {
-            setReferrals(defaultReferrals);
+        } catch (err) {
+            setError(err?.message || "Unable to reach server. Please check your connection.");
+            setReferrals([]);
         } finally {
             setLoading(false);
         }
@@ -53,10 +53,8 @@ const YourReferralsTab = () => {
         return <Loader />;
     }
 
-    const displayList = referrals.length > 0 ? referrals : defaultReferrals;
-
     const getStatus = (row) => row.status || (row.isJoined ? 'Joined' : 'Invited');
-    const joinedCount = displayList.filter((row) => getStatus(row) === 'Joined').length;
+    const joinedCount = referrals.filter((row) => getStatus(row) === 'Joined').length;
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -74,50 +72,64 @@ const YourReferralsTab = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#E6EAF5]">
-                            {displayList.map((row) => {
-                                const status = getStatus(row);
-                                const s = statusStyles[status] || statusStyles.default;
-                                const friendName =
-                                    row.friend || `${row.firstName || ''} ${row.lastName || ''}`.trim() || 'Friend';
-                                const reward = row.reward || (status === 'Joined' ? 'Free month' : 'Waiting');
-                                const rewardIsWin = reward === 'Free month';
+                            {error ? (
+                                <tr>
+                                    <td colSpan="5" className="px-6 py-10 text-center text-[#e53e3e] text-sm font-medium">
+                                        {error}
+                                    </td>
+                                </tr>
+                            ) : referrals.length === 0 ? (
+                                <tr>
+                                    <td colSpan="5" className="px-6 py-12 text-center text-[#797A88] text-sm font-medium">
+                                        No referrals yet. Invite your friends to start earning free months!
+                                    </td>
+                                </tr>
+                            ) : (
+                                referrals.map((row) => {
+                                    const status = getStatus(row);
+                                    const s = statusStyles[status] || statusStyles.default;
+                                    const friendName =
+                                        row.friend || `${row.firstName || ''} ${row.lastName || ''}`.trim() || 'NA';
+                                    const reward = row.reward || (status === 'Joined' ? 'Free month' : '-');
+                                    const rewardIsWin = reward === 'Free month';
 
-                                return (
-                                    <tr key={row.id} className="hover:bg-[#F6F8FC]/60 transition-colors">
-                                        <td className="px-6 py-5 text-xs font-bold text-[#042C89] whitespace-nowrap">
-                                            {row.date ||
-                                                (row.createdAt
-                                                    ? new Date(row.createdAt).toLocaleDateString('en-GB', {
-                                                          day: 'numeric',
-                                                          month: 'short',
-                                                          year: 'numeric',
-                                                      })
-                                                    : '—')}
-                                        </td>
-                                        <td className="px-4 py-5 text-xs font-bold text-[#042C89] whitespace-nowrap">
-                                            {friendName}
-                                        </td>
-                                        <td className="px-4 py-5 text-sm font-normal text-[#2B2D42] whitespace-nowrap">
-                                            {row.email || '—'}
-                                        </td>
-                                        <td className="px-4 py-5 whitespace-nowrap">
-                                            <span
-                                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${s.pill}`}
+                                    return (
+                                        <tr key={row.id || row._id || Math.random()} className="hover:bg-[#F6F8FC]/60 transition-colors">
+                                            <td className="px-6 py-5 text-xs font-bold text-[#042C89] whitespace-nowrap">
+                                                {row.date ||
+                                                    (row.createdAt
+                                                        ? new Date(row.createdAt).toLocaleDateString('en-GB', {
+                                                              day: 'numeric',
+                                                              month: 'short',
+                                                              year: 'numeric',
+                                                          })
+                                                        : '-')}
+                                            </td>
+                                            <td className="px-4 py-5 text-xs font-bold text-[#042C89] whitespace-nowrap">
+                                                {friendName}
+                                            </td>
+                                            <td className="px-4 py-5 text-sm font-normal text-[#2B2D42] whitespace-nowrap">
+                                                {row.email || '-'}
+                                            </td>
+                                            <td className="px-4 py-5 whitespace-nowrap">
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${s.pill}`}
+                                                >
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+                                                    <span>{status}</span>
+                                                </span>
+                                            </td>
+                                            <td
+                                                className={`px-6 py-5 text-xs font-bold whitespace-nowrap ${
+                                                    rewardIsWin ? 'text-[#08784A]' : 'text-[#797A88]'
+                                                }`}
                                             >
-                                                <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-                                                <span>{status}</span>
-                                            </span>
-                                        </td>
-                                        <td
-                                            className={`px-6 py-5 text-xs font-bold whitespace-nowrap ${
-                                                rewardIsWin ? 'text-[#08784A]' : 'text-[#797A88]'
-                                            }`}
-                                        >
-                                            {reward}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
+                                                {reward}
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
                         </tbody>
                     </table>
                 </div>
@@ -150,7 +162,7 @@ const YourReferralsTab = () => {
                             {joinedCount === 1 ? 'Free month earned' : 'Free months earned'}
                         </div>
                         <p className="text-[11px] text-[#797A88] font-medium">
-                            Used on your 1 Nov payment
+                            {joinedCount > 0 ? 'Applied to your upcoming billing' : 'Invite friends to earn rewards'}
                         </p>
                     </div>
                 </div>

@@ -223,7 +223,7 @@ const StudentProfile = () => {
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.message || "Update failed");
+      if (!res.ok || data?.status === false) throw new Error(data?.message || data?.error || `Update failed (${res.status})`);
       showSuccess("Saved", data?.message || "Student updated successfully");
       setEditingIndex(null);
       fetchProfileData();
@@ -488,8 +488,8 @@ const StudentProfile = () => {
               <SidebarRow label="Venue">
                 <span className="px-2.5 py-0.5 rounded-[6px] bg-[#042C89] text-white text-[12px] font-semibold">
                   {displayBooking?.classSchedule?.venue?.name || displayBooking?.venue?.name || displayBooking?.holidayVenue?.name || displayBooking?.location || (typeof sidebarInfo.venue === "object"
-                    ? sidebarInfo.venue?.name || sidebarInfo.venue?.area || "London"
-                    : sidebarInfo.venue || "London")}
+                    ? sidebarInfo.venue?.name || sidebarInfo.venue?.area || "NA"
+                    : sidebarInfo.venue || "NA")}
                 </span>
               </SidebarRow>
 

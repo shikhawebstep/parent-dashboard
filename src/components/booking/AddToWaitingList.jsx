@@ -547,6 +547,8 @@ export default function AddToWaitingList() {
             const payload = {
                 interest: levelOfInterest,
                 venueId: selectedVenue?.venueId,
+                classScheduleId: Number(activeStudents[0]?.selectedClassId || 155),
+                trialDate: toDateOnly(selectedDate) || new Date().toISOString().split('T')[0],
                 totalStudents: activeStudents.length,
                 students: activeStudents.map((s) => ({
                     studentFirstName: s.studentFirstName,
@@ -577,16 +579,36 @@ export default function AddToWaitingList() {
                 },
             };
 
-            const response = await axios.post(
-                `${API_URL}api/parent/booking/waiting-list/create/${parentId}`,
-                payload,
-                {
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
+            const targetUrl = `${API_URL}api/parent/actions/weekly-classes/waiting-list/create/${parentId}`;
+            let response;
+            try {
+                response = await axios.post(
+                    targetUrl,
+                    payload,
+                    {
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`,
+                        },
+                    }
+                );
+            } catch (postErr) {
+                if (postErr?.response?.status === 404) {
+                    const fallbackUrl = `${API_URL}api/parent/booking/waiting-list/create/${parentId}`;
+                    response = await axios.post(
+                        fallbackUrl,
+                        payload,
+                        {
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization: `Bearer ${token}`,
+                            },
+                        }
+                    );
+                } else {
+                    throw postErr;
                 }
-            );
+            }
 
             showSuccess("Success", response?.data?.message || "Successfully added to waiting list.");
             setFlowStep("D");
@@ -1418,7 +1440,7 @@ export default function AddToWaitingList() {
                         <div className="border border-[#e2e8f0] rounded-[20px] overflow-hidden text-left mb-6.5">
                             <div className="bg-gradient-to-r from-[#1e3a6e] to-[#2f5aa0] text-white px-5 py-4 font-bold text-[14.5px] flex items-center gap-2">
                                 <MapPin size={15} />
-                                {selectedVenue?.venueName || "Trinity Sports Centre"}
+                                {selectedVenue?.venueName || "NA"}
                             </div>
                             <div className="p-5 divide-y divide-gray-100 bg-[#fcfdfd]">
                                 {activeStudents.map((s, i) => (
@@ -1426,7 +1448,7 @@ export default function AddToWaitingList() {
                                         <User size={15} className="text-[#3b7df6] mt-0.5 shrink-0" />
                                         <div>
                                             <div className="text-[14px] font-bold text-gray-800">{s.studentFirstName} {s.studentLastName}</div>
-                                            <div className="text-[12px] text-gray-500 font-medium">{s.selectedClassData?.className || "Class (Age Group)"}</div>
+                                            <div className="text-[12px] text-gray-500 font-medium">{s.selectedClassData?.className || "-"}</div>
                                         </div>
                                     </div>
                                 ))}

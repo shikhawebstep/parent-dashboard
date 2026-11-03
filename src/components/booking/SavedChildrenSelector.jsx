@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Check, Info, UserPlus, Users } from 'lucide-react';
 import { useProfile } from '../../context/ProfileContext';
-import { AVAILABLE_CHILDREN } from '../holiday-camps/constants/campData';
 
 /**
  * Normalizes student list from profile context or fallback to AVAILABLE_CHILDREN
@@ -10,11 +9,20 @@ export function useSavedStudents() {
   const { profile } = useProfile();
 
   const students = useMemo(() => {
-    const raw = profile?.adminMeta?.students || profile?.students || [];
+    let raw = profile?.adminMeta?.students || profile?.students || [];
+
+    // Fallback to localStorage parentData if profile isn't populated yet
+    if (!Array.isArray(raw) || raw.length === 0) {
+      try {
+        const local = JSON.parse(localStorage.getItem('parentData') || '{}');
+        raw = local?.adminMeta?.students || local?.students || local?.children || [];
+      } catch (_) {}
+    }
+
     if (Array.isArray(raw) && raw.length > 0) {
       return raw.map((s, idx) => {
         const firstName = s.studentFirstName || s.firstName || s.first_name || (s.name ? s.name.split(' ')[0] : `Child ${idx + 1}`);
-        const lastName = s.studentLastName || s.lastName || s.last_name || (s.name && s.name.split(' ').length > 1 ? s.name.split(' ').slice(1).join(' ') : 'Smith');
+        const lastName = s.studentLastName || s.lastName || s.last_name || (s.name && s.name.split(' ').length > 1 ? s.name.split(' ').slice(1).join(' ') : '');
         const name = s.name || `${firstName} ${lastName}`.trim();
         const age = Number(s.age) || (idx === 0 ? 5 : 7);
         const group = s.group || (age <= 5 ? '4–5 years · Beginners' : age <= 7 ? '6–7 years · Intermediate' : `${age} years`);
@@ -60,7 +68,9 @@ export function useSavedStudents() {
         };
       });
     }
-    return AVAILABLE_CHILDREN;
+
+    // No static fallback: return empty array so real saved children or user inputs are always used
+    return [];
   }, [profile]);
 
   return students;

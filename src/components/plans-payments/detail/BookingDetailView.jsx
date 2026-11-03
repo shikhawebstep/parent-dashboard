@@ -10,6 +10,10 @@ import { formatDate } from '../helpers';
 import CancelMembershipModal from '../../membership/CancelMembershipModal';
 import FreezeMembershipModal from '../../membership/FreezeMembershipModal';
 import TransferClassModal from '../../membership/TransferClassModal';
+import ReactivateMembershipModal from '../../membership/ReactivateMembershipModal';
+import CancelTrial from '../../modals/CancelTrial';
+import RebookTrialModal from '../../modals/RebookTrialModal';
+import RemoveWaitingListModal from '../../modals/RemoveWaitingListModal';
 
 const BookingDetailView = ({
   booking,
@@ -136,6 +140,42 @@ const BookingDetailView = ({
       />
       <TransferClassModal
         isOpen={activeModal === 'transfer'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        booking={modalBooking || booking}
+        onSuccess={onActionSuccess}
+      />
+      <ReactivateMembershipModal
+        isOpen={activeModal === 'reactivate'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        booking={modalBooking || booking}
+        onSuccess={onActionSuccess}
+      />
+      <CancelTrial
+        isOpen={activeModal === 'cancel-trial'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        booking={modalBooking || booking}
+        onSuccess={onActionSuccess}
+      />
+      <RebookTrialModal
+        isOpen={activeModal === 'rebook-trial'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        booking={modalBooking || booking}
+        onSuccess={onActionSuccess}
+      />
+      <RemoveWaitingListModal
+        isOpen={activeModal === 'remove-waiting-list'}
         onClose={() => {
           setActiveModal(null);
           setModalBooking(null);
