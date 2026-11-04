@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Check, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react';
+import { Check, ArrowRight, ArrowLeft } from 'lucide-react';
+import Loader from '../../../../components/Loader';
 import { fetchClassById } from '../../../../services/venueService';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
@@ -273,10 +274,7 @@ export function Step2SelectDate({
 
       {/* Loading indicator */}
       {isLoading && availableDates.length === 0 ? (
-        <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-500">
-          <Loader2 className="w-8 h-8 animate-spin text-[#002B9A]" />
-          <p className="text-sm font-semibold text-[#042C89]">Loading available session dates...</p>
-        </div>
+        <Loader className="py-12" size="w-10 h-10" />
       ) : (
         /* Date Options */
         <div className="space-y-3" role="radiogroup" aria-label="Choose a session date">

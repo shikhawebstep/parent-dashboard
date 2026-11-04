@@ -128,7 +128,7 @@ function StudentCard({ student, index, errors, onChange, total }) {
                 {total > 1 && (
                     <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-semibold">{index + 1}</div>
-                        <p className="text-sm font-semibold text-gray-700">Student {index + 1}</p>
+                        <p className="text-sm font-semibold text-gray-700">{student.firstName ? `${student.firstName} ${student.lastName || ''}`.trim() : `Student ${index + 1}`}</p>
                     </div>
                 )}
                 {total > 1 && (

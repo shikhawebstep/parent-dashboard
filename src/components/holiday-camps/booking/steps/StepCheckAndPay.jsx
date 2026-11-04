@@ -1,5 +1,6 @@
 import React from 'react';
 import { Tag, List, ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import Loader from '../../../Loader';
 import { showSuccess } from '../../../../../utils/swalHelper';
 
 const StepCheckAndPay = ({
@@ -9,6 +10,9 @@ const StepCheckAndPay = ({
     discountCode = '',
     setDiscountCode,
     onApplyDiscount,
+    appliedDiscount = null,
+    isDiscountLoading = false,
+    discountAmount = 0,
     agreedTerms = true,
     setAgreedTerms,
     photoConsent = false,
@@ -17,6 +21,7 @@ const StepCheckAndPay = ({
     selectedCamp,
     onConfirmPayment,
     onBack,
+    isSubmitting = false,
 }) => {
     const childName = (typeof selectedChild === 'string' && selectedChild) || selectedChild?.firstName || 'your child';
 
@@ -197,11 +202,15 @@ const StepCheckAndPay = ({
                 <button
                     type="button"
                     onClick={onConfirmPayment}
-                    disabled={!agreedTerms}
+                    disabled={!agreedTerms || isSubmitting}
                     className="w-[320px] inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#00D084] hover:bg-[#00be78] disabled:opacity-50 text-[#042C89] text-[15px] font-bold transition-all shadow-xs cursor-pointer"
                 >
-                    <span>Pay £{totalToday.toFixed(2)} by card</span>
-                    <ArrowRight size={16} strokeWidth={2.5} />
+                    <span>{isSubmitting ? 'Processing booking...' : `Pay £${totalToday.toFixed(2)} by card`}</span>
+                    {isSubmitting ? (
+                        <Loader inline size="w-4 h-4" />
+                    ) : (
+                        <ArrowRight size={16} strokeWidth={2.5} />
+                    )}
                 </button>
                 <span className="text-[11px] text-[#797A88] font-medium mt-2">
                     Secure card payment by Stripe

@@ -16,7 +16,6 @@ import {
   Mail,
   User,
   PartyPopper,
-  Loader2,
   Zap,
 } from "lucide-react";
 import { showErrorToast } from "../../../utils/swalHelper";
@@ -1240,17 +1239,38 @@ const BookMembership = () => {
     setIsChecked(true);
     setIsDiscountLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}api/open/discount/apply`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          starterPack: starterPackPrice,
-          code: discountCode,
-        }),
-      });
+      const payload = {
+        starterPack: Number(starterPackPrice) || 89.99,
+        code: String(discountCode || "").trim(),
+      };
+      let res;
+      try {
+        res = await fetch(`${API_BASE_URL}api/open/discount/apply`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok && res.status === 404 && !API_BASE_URL.includes("localhost:5000")) {
+          const localRes = await fetch("http://localhost:5000/api/open/discount/apply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }).catch(() => null);
+          if (localRes && localRes.ok) res = localRes;
+        }
+      } catch (netErr) {
+        if (!API_BASE_URL.includes("localhost:5000")) {
+          res = await fetch("http://localhost:5000/api/open/discount/apply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }).catch(() => null);
+        }
+        if (!res) throw netErr;
+      }
       const result = await res.json().catch(() => ({}));
       if (res.ok && result?.status) {
         setAppliedDiscount(result);
@@ -3147,7 +3167,7 @@ const BookMembership = () => {
                   disabled={!isDDValid || isSubmitting}
                   className="sm:w-auto font-semibold text-[15px] rounded-[12px] px-[34px] py-3.5 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0] flex items-center justify-center gap-2"
                 >
-                  {isSubmitting && <Loader2 className="animate-spin w-4 h-4" />}
+                  {isSubmitting && <Loader inline size="w-4 h-4" />}
                   {needsCardPayment
                     ? "Continue to card payment"
                     : isSubmitting
@@ -3405,7 +3425,7 @@ const BookMembership = () => {
                   onClick={handleSubmit}
                   className="sm:w-auto font-semibold text-[15px] rounded-[12px] px-[44px] py-3.5 border border-[#21b573] text-white bg-[#21b573] disabled:opacity-50 hover:bg-[#1a935d] flex items-center justify-center gap-2"
                 >
-                  {isSubmitting && <Loader2 className="animate-spin w-4 h-4" />}
+                  {isSubmitting && <Loader inline size="w-4 h-4" />}
                   {isSubmitting
                     ? "Processing..."
                     : `Pay £${(pricingBreakdown.totalAmountToday || 0).toFixed(2)} & confirm`}
@@ -3848,7 +3868,7 @@ const BookMembership = () => {
                   className="w-full sm:w-auto font-semibold text-[14px] rounded-[12px] px-7 py-3 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0] flex items-center justify-center gap-2"
                 >
                   {isSavingChild && (
-                    <Loader2 className="animate-spin w-4 h-4" />
+                    <Loader inline size="w-4 h-4" />
                   )}
                   Add child
                 </button>

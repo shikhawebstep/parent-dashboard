@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Select from 'react-select';
-import { ChevronLeft, ChevronRight, Loader2, X, Calendar as CalendarIcon, CreditCard, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Calendar as CalendarIcon, CreditCard, CheckCircle2 } from 'lucide-react';
+import Loader from '../Loader';
 import { motion, AnimatePresence } from 'framer-motion';
 import { showError, showSuccess } from '../../../utils/swalHelper';
 
@@ -666,7 +667,7 @@ const ChangePlanModal = ({ isOpen, onClose, booking, onSuccess }) => {
                       >
                         {isSubmitting ? (
                           <>
-                            <Loader2 className="w-5 h-5 animate-spin" />
+                            <Loader inline size="w-4 h-4" />
                             Processing...
                           </>
                         ) : (

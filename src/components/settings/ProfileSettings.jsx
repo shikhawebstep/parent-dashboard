@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { User, Camera, Mail, Phone, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { User, Camera, Mail, Phone, CheckCircle, AlertCircle } from "lucide-react";
+import Loader from "../Loader";
 import { useProfile } from "../../context/ProfileContext";
 
 const ProfileSettings = () => {
@@ -146,7 +147,7 @@ const ProfileSettings = () => {
 
                     {imageUploading && (
                         <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
-                            <Loader2 size={24} className="text-white animate-spin" />
+                            <Loader inline size="w-6 h-6" />
                         </div>
                     )}
 
@@ -280,7 +281,7 @@ const ProfileSettings = () => {
                     disabled={saving}
                     className="flex items-center justify-center gap-2 bg-[#00A6E3] hover:bg-sky-600 disabled:opacity-60 disabled:cursor-not-allowed text-white w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 rounded-[12px] sm:rounded-[14px] font-bold text-[14px] sm:text-base transition-all shadow-md active:scale-95"
                 >
-                    {saving && <Loader2 size={16} className="animate-spin" />}
+                    {saving && <Loader inline size="w-4 h-4" />}
                     {saving ? "Saving…" : "Save Changes"}
                 </button>
             </div>

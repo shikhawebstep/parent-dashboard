@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2 } from 'lucide-react';
+import Loader from '../Loader';
 import { showError, showSuccess } from '../../../utils/swalHelper';
 
 
@@ -161,7 +161,7 @@ const FreezeMembershipModal = ({ isOpen, onClose, booking, onSuccess }) => {
                         >
                             {isSubmitting ? (
                                 <>
-                                    <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                                    <Loader inline size="w-4 h-4" />
                                     Freezing...
                                 </>
                             ) : (

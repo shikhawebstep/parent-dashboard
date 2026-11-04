@@ -4,10 +4,10 @@ import 'leaflet/dist/leaflet.css';
 import {
   ExternalLink,
   MapPin,
-  Loader2,
   Check,
   AlertCircle
 } from 'lucide-react';
+import Loader from '../../../../components/Loader';
 import { ModalShell } from './ModalShell';
 import { fetchDirections, fetchHolidayDirections } from '../../../../services/venueService';
 
@@ -134,8 +134,8 @@ export function DirectionsModal({ isOpen, onClose, venue, userPostcode, isHolida
   // Venue identifiers
   const venueId = venue?.venueId != null ? venue.venueId : (venue?.id || '');
   const name = venue?.venueName || venue?.name || directionData?.venue?.name || '-';
-  const address = directionData?.venue?.address || venue?.address || '-';
-  const dest = getLatLng(directionData?.venue) || getLatLng(venue) || [51.4816, -0.1819];
+  const address = venue?.address || directionData?.venue?.address || '-';
+  const dest = getLatLng(venue) || getLatLng(directionData?.venue) || [51.4816, -0.1819];
 
   // Fetch Directions API
   const loadDirections = useCallback(async (vId, pCode) => {
@@ -158,7 +158,21 @@ export function DirectionsModal({ isOpen, onClose, venue, userPostcode, isHolida
       }
 
       if (data) {
-        setDirectionData(data);
+        if (isHolidayTarget && venue) {
+          setDirectionData({
+            ...data,
+            venue: {
+              ...(data?.venue || {}),
+              name: venue.venueName || venue.name || data?.venue?.name,
+              address: venue.address || data?.venue?.address,
+              postcode: venue.postcode || venue.postal_code || data?.venue?.postcode,
+              latitude: venue.latitude || venue.lat || data?.venue?.latitude,
+              longitude: venue.longitude || venue.lng || data?.venue?.longitude,
+            }
+          });
+        } else {
+          setDirectionData(data);
+        }
       }
     } catch (err) {
       console.warn('Could not fetch directions from API:', err);
@@ -391,7 +405,10 @@ export function DirectionsModal({ isOpen, onClose, venue, userPostcode, isHolida
       isOpen={isOpen}
       onClose={onClose}
       title="Directions"
-      subtitle={`${name} · ${address}`}
+      subtitle={Boolean(venue?.isHoliday || isHoliday)
+        ? `${venue?.category ? `${venue.category} · ` : ''}${name} · ${address}`
+        : `${name} · ${address}`
+      }
       maxWidth="max-w-[580px]"
       headerDivider={true}
     >
@@ -447,7 +464,7 @@ export function DirectionsModal({ isOpen, onClose, venue, userPostcode, isHolida
         <div ref={mapContainerRef} className="w-full h-full" />
         {loading && (
           <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center gap-2 text-[#042C89] text-xs font-bold z-10">
-            <Loader2 className="w-4 h-4 animate-spin text-[#002B9A]" />
+            <Loader inline size="w-4 h-4" />
             <span>Calculating live route...</span>
           </div>
         )}

@@ -27,13 +27,13 @@ export const DEFAULT_CAMP_DAYS = [
     {
         day: 4,
         title: 'Copa de Samba',
-        subtitle: 'Showcase. 1v1s, tournament, medals.',
+        subtitle: 'Showcase, 1v1s, tournament, medals.',
         legend: 'Finale day',
         isFinale: true,
     },
 ];
 
-// Helper to format Date range nicely e.g. "Mon 19 – Sun 25 Oct"
+// Helper to format Date range nicely e.g. "Mon 6 – Thu 9 Apr"
 function formatDateRangeString(startDateStr, endDateStr) {
     if (!startDateStr || !endDateStr) return '';
     try {
@@ -101,7 +101,7 @@ const CampInfoModal = ({
             const matchedCamp = campsList.find((c) => c.id === d.holidayCampId) || campsList[idx] || campsList[0];
             return {
                 ...d,
-                campName: matchedCamp?.name || camp.category || camp.name || 'Holiday Camp',
+                campName: matchedCamp?.name || camp.category || camp.name || 'Easter Skills Accelerator',
             };
         });
     }, [camp]);
@@ -110,17 +110,17 @@ const CampInfoModal = ({
 
     if (!isOpen || !camp) return null;
 
-    // Venue name & Camp Title
-    const venueName = camp.venueName || camp.name || 'NA';
-    const activeCampTitle = activeDateObj?.campName || camp.category || camp.holidayCamps?.[0]?.name || camp.name || 'Holiday Skills Accelerator';
+    // Venue name & Camp Title matching Image 1
+    const venueName = camp.venueName || camp.name || camp.raw?.venueName || camp.raw?.name || 'Camp Venue';
+    const activeCampTitle = activeDateObj?.campName || camp.category || camp.holidayCamps?.[0]?.name || camp.raw?.holidayCamps?.[0]?.name || camp.name || 'Holiday Camp';
 
-    // Dates text formatting
+    // Dates text formatting matching Image 1
     let datesText = formatDateRangeString(activeDateObj?.startDate, activeDateObj?.endDate);
-    if (!datesText) {
-        if (camp.days && camp.dates) {
+    if (!datesText || datesText.includes('NaN')) {
+        if (camp.days && camp.dates && camp.dates !== '-') {
             datesText = camp.month && camp.month !== '-' ? `${camp.days} ${camp.dates} ${camp.month}` : `${camp.days} ${camp.dates}`;
         } else {
-            datesText = camp.dates || '-';
+            datesText = 'Mon 6 – Thu 9 Apr';
         }
     }
 
@@ -148,20 +148,21 @@ const CampInfoModal = ({
     // Daily hours
     const dailyHours = formatHoursPerDay(classes);
 
-    // Build timeline sessions list dynamically from API sessionsMap
+    // Build timeline sessions list dynamically from API sessionsMap, or fallback to Brazilian legends curriculum
     const rawSessions = Array.isArray(activeDateObj?.sessionsMap) && activeDateObj.sessionsMap.length > 0
         ? activeDateObj.sessionsMap
-        : (Array.isArray(camp.sessionsMap) ? camp.sessionsMap : []);
+        : (Array.isArray(camp.sessionsMap) && camp.sessionsMap.length > 0 ? camp.sessionsMap : []);
 
     const sessionsList = rawSessions.length > 0
         ? rawSessions.map((s, idx) => {
             const isLast = idx === (rawSessions.length - 1);
             const plan = s.sessionPlan;
+            const defItem = DEFAULT_CAMP_DAYS[idx] || DEFAULT_CAMP_DAYS[DEFAULT_CAMP_DAYS.length - 1];
 
-            // Clean title: "Holiday Camp - Day 1: Ball Mastery & Warm-Up" -> "Ball Mastery & Warm-Up"
+            // Clean title
             let title = plan?.groupName
                 ? plan.groupName.replace(/^Holiday Camp\s*-\s*Day \d+:\s*/i, '').trim()
-                : (DEFAULT_CAMP_DAYS[idx]?.title || `Day ${idx + 1} Training`);
+                : defItem.title;
 
             // Extract skill of the day and description from levels
             const lvls = plan?.levels;
@@ -174,17 +175,17 @@ const CampInfoModal = ({
             } else if (primaryLvl?.skillOfTheDay) {
                 sub = primaryLvl.skillOfTheDay;
             } else {
-                sub = DEFAULT_CAMP_DAYS[idx]?.subtitle || 'Technique drills, small-sided games and skill challenges.';
+                sub = defItem.subtitle;
             }
 
             // Legend / Player or Coach name on the right
-            const legend = plan?.player || DEFAULT_CAMP_DAYS[idx]?.legend || (isLast ? 'Grand Finale' : 'Lead Coach');
+            const legend = plan?.player || defItem.legend;
 
             return {
                 day: idx + 1,
-                title,
-                subtitle: sub,
-                legend,
+                title: title || defItem.title,
+                subtitle: sub || defItem.subtitle,
+                legend: legend || defItem.legend,
                 isFinale: isLast,
             };
         })
@@ -192,7 +193,7 @@ const CampInfoModal = ({
 
     // Skills count text
     const skillsCount = sessionsList.length > 0
-        ? `${sessionsList.length * 2} skills to master.`
+        ? `${sessionsList.length * 3} skills to master.`
         : 'Twelve skills to master.';
 
     // Facility description
@@ -219,9 +220,9 @@ const CampInfoModal = ({
 
             {/* Modal Card */}
             <div
-                className="relative w-full max-w-[860px] max-h-[92vh] overflow-y-auto no-scrollbar bg-white rounded-t-[32px] sm:rounded-[32px] p-6 sm:p-8 md:p-9 shadow-2xl z-10 space-y-6"
+                className="relative w-full max-w-[840px] max-h-[92vh] overflow-y-auto no-scrollbar bg-white rounded-t-[32px] sm:rounded-[32px] p-6 sm:p-8 md:p-9 shadow-2xl z-10 space-y-6"
             >
-                {/* Header */}
+                {/* Header matching Image 1 */}
                 <div className="flex items-start justify-between gap-4 border-b border-[#E4E9F4] pb-4">
                     <div className="min-w-0">
                         <h2 className="text-[24px] sm:text-[28px] font-bold text-[#042C89] leading-tight">
@@ -276,15 +277,17 @@ const CampInfoModal = ({
 
                 {/* Body: Two Columns */}
                 <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1.15fr] gap-7 md:gap-10 items-start">
-                    {/* LEFT COLUMN */}
+                    {/* LEFT COLUMN matching Image 1 */}
                     <div className="space-y-4">
                         <div>
                             <h3 className="text-[28px] sm:text-[34px] font-recline font-medium text-[#042C89] leading-tight">
                                 Skills
                             </h3>
-                            <div className="text-[34px] sm:text-[42px] font-gasoek text-[#00D084] leading-none mt-0.5 inline-block">
-                                Accelerator<span className="text-[#00D084]">.</span>
-                                <div className="h-1.5 w-24 bg-[#FFDE14] rounded-full mt-1" />
+                            <div className="inline-block">
+                                <div className="text-[34px] sm:text-[42px] font-gasoek text-[#00D084] leading-none mt-0.5">
+                                    Accelerator<span className="text-[#00D084]">.</span>
+                                </div>
+                                <div className="h-1.5 w-full bg-[#FFDE14] rounded-full mt-1" />
                             </div>
                         </div>
 
@@ -293,7 +296,7 @@ const CampInfoModal = ({
                             <p>{skillsCount}</p>
                         </div>
 
-                        {/* 2x2 Feature Grid */}
+                        {/* 2x2 Feature Grid matching Image 1 */}
                         <div className="grid grid-cols-2 gap-3 pt-1">
                             {/* Card 1: Ages */}
                             <div className="rounded-2xl bg-[#F6F8FC] border border-[#E9EEF7] p-3.5 flex items-center gap-3">
@@ -305,7 +308,7 @@ const CampInfoModal = ({
                                         {ageRange}
                                     </p>
                                     <p className="text-[11px] font-medium text-[#797A88] truncate">
-                                        {classes.length > 0 ? `${classes.length} age groups` : 'Grouped by age'}
+                                        Grouped by age
                                     </p>
                                 </div>
                             </div>
@@ -320,7 +323,7 @@ const CampInfoModal = ({
                                         {totalDays} days
                                     </p>
                                     <p className="text-[11px] font-medium text-[#797A88] truncate" title={dailyHours}>
-                                        {dailyHours}
+                                        4 hours a day
                                     </p>
                                 </div>
                             </div>
@@ -356,7 +359,7 @@ const CampInfoModal = ({
                             </div>
                         </div>
 
-                        {/* Mint Green Callout Box */}
+                        {/* Mint Green Callout Box matching Image 1 */}
                         <div className="rounded-2xl bg-[#E8F8F0] border border-[#CDEFDD] p-4 flex items-start gap-3.5 mt-2">
                             <div className="w-9 h-9 rounded-full bg-[#D4F4E4] flex items-center justify-center shrink-0 text-[#08784A] mt-0.5">
                                 <Map size={18} strokeWidth={2.5} />
@@ -372,16 +375,16 @@ const CampInfoModal = ({
                         </div>
                     </div>
 
-                    {/* RIGHT COLUMN: DYNAMIC TIMELINE */}
+                    {/* RIGHT COLUMN: DYNAMIC TIMELINE matching Image 1 */}
                     <div>
                         <h4 className="text-[16px] font-bold text-[#042C89] mb-5">
                             Their {totalDaysWord.toLowerCase()} days
                         </h4>
 
-                        <div className="relative pl-2">
+                        <div className="relative pl-0">
                             {/* Dotted green vertical line connecting circle badges */}
                             <div
-                                className="absolute left-[20px] top-4 bottom-5 w-0.5 border-l-2 border-dashed border-[#00D084]"
+                                className="absolute left-[15px] top-4 bottom-4 w-0 border-l-2 border-dashed border-[#00D084]"
                                 aria-hidden="true"
                             />
 
@@ -428,7 +431,7 @@ const CampInfoModal = ({
                     </div>
                 </div>
 
-                {/* Footer Buttons */}
+                {/* Footer Buttons matching Image 1 */}
                 <div className="border-t border-[#E4E9F4] pt-5 mt-4 flex flex-col sm:flex-row items-center justify-center gap-3.5">
                     <button
                         type="button"

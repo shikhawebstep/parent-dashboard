@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MapPin, List, Map as MapIcon, Loader2, RefreshCw } from 'lucide-react';
+import { MapPin, List, Map as MapIcon, RefreshCw } from 'lucide-react';
+import Loader from '../../../components/Loader';
 import { Container } from '../../../components/common/Container';
 import { VENUES_DATA, AGE_GROUPS } from '../../../data/findAClassData';
 import { fetchDynamicVenues, fetchClassById, searchVenues } from '../../../services/venueService';
@@ -213,7 +214,7 @@ export function FindAClassPage() {
           <span>
             {filteredVenues.length} venue{filteredVenues.length === 1 ? '' : 's'} for {headingAgeLabel}
           </span>
-          {isLoading && <Loader2 className="w-4 h-4 text-[#00A3E0] animate-spin inline-block" />}
+          {isLoading && <Loader inline size="w-4 h-4" className="ml-1" />}
         </h2>
         <p className="text-[#797A88] text-[12px] sm:text-[14px] font-medium md:font-normal mt-0.5">
           Near {postcode} · Nearest first
@@ -340,11 +341,8 @@ export function FindAClassPage() {
 
               {/* Loading State */}
               {isLoading && venues.length === 0 && (
-                <div className="py-16 text-center">
-                  <Loader2 className="w-8 h-8 text-[#00A3E0] animate-spin mx-auto mb-3" />
-                  <p className="text-sm font-bold text-slate-500">
-                    Loading live venues &amp; class schedules...
-                  </p>
+                <div className="py-16">
+                  <Loader className="min-h-[160px]" size="w-10 h-10" />
                 </div>
               )}
 

@@ -406,6 +406,92 @@ const MyBookings = () => {
         const sType = (booking?.serviceType || booking?.type || "").toLowerCase();
         const isCamp = /camp/i.test(sType) || !!booking?.holidayCamp;
 
+        // Child
+        const studentObj =
+            booking?.students?.find((s) => s?.classSchedule || s?.holidayClassSchedules || s?.holidayClassSchedule) ||
+            booking?.students?.[0] ||
+            booking?.student;
+
+        const childName =
+            booking?.childName ||
+            booking?.studentName ||
+            studentObj?.studentFirstName ||
+            studentObj?.firstName ||
+            "";
+
+        const studentId =
+            booking?.childId ||
+            booking?.studentId ||
+            studentObj?.id ||
+            null;
+
+        const schedId =
+            booking?.classScheduleId ||
+            studentObj?.classScheduleId ||
+            studentObj?.classSchedule?.id ||
+            booking?.classSchedule?.id;
+
+        const classSchedule =
+            booking?.classSchedule ||
+            studentObj?.classSchedule ||
+            studentObj?.holidayClassSchedule ||
+            (Array.isArray(studentObj?.holidayClassSchedules) ? studentObj.holidayClassSchedules[0] : null) ||
+            (Array.isArray(booking?.holidayClassSchedules) ? booking.holidayClassSchedules[0] : null) ||
+            (Array.isArray(booking?.classes) && schedId ? booking.classes.find((c) => c.id === schedId) : booking?.classes?.[0]) ||
+            (Array.isArray(booking?.holidayCamp?.classes) && schedId ? booking.holidayCamp.classes.find((c) => c.id === schedId) : booking?.holidayCamp?.classes?.[0]) ||
+            (Array.isArray(booking?.venue?.classes) && schedId ? booking.venue.classes.find((c) => c.id === schedId) : booking?.venue?.classes?.[0]) ||
+            null;
+
+        const campDateObj =
+            booking?.holidayCampDate ||
+            (Array.isArray(booking?.holidayCampDates) ? booking.holidayCampDates[0] : null) ||
+            (Array.isArray(booking?.holidayCamp?.holidayCampDates) ? booking.holidayCamp.holidayCampDates[0] : null) ||
+            null;
+
+        // Camp dates / duration
+        const startDateStr =
+            campDateObj?.startDate ||
+            booking?.startDate ||
+            booking?.sessionDate?.fullDate ||
+            (typeof booking?.sessionDate === "string" ? booking.sessionDate : null) ||
+            booking?.nextSessionDate ||
+            classSchedule?.startDate ||
+            booking?.date ||
+            booking?.createdAt;
+
+        const endDateStr =
+            campDateObj?.endDate ||
+            booking?.endDate ||
+            classSchedule?.endDate ||
+            null;
+
+        const totalDays =
+            campDateObj?.totalDays ||
+            campDateObj?.sessionsMap?.length ||
+            booking?.totalDays ||
+            booking?.holidayCamp?.totalDays ||
+            (startDateStr && endDateStr ? Math.max(1, Math.round((new Date(endDateStr) - new Date(startDateStr)) / (1000 * 60 * 60 * 24)) + 1) : null);
+
+        let durationText = "";
+        if (isCamp && totalDays) {
+            durationText = `${totalDays} days of camp`;
+        }
+
+        let dateRangeStr = "";
+        if (startDateStr && endDateStr) {
+            try {
+                const dStart = new Date(startDateStr);
+                const dEnd = new Date(endDateStr);
+                if (!isNaN(dStart.getTime()) && !isNaN(dEnd.getTime()) && dStart.getTime() !== dEnd.getTime()) {
+                    const mStart = MONTHS[dStart.getMonth()] || "";
+                    const mEnd = MONTHS[dEnd.getMonth()] || "";
+                    dateRangeStr = mStart === mEnd
+                        ? `${dStart.getDate()} – ${dEnd.getDate()} ${mStart}`
+                        : `${dStart.getDate()} ${mStart} – ${dEnd.getDate()} ${mEnd}`;
+                }
+            } catch (_) {}
+        }
+
         // Extract Date
         let day = "";
         let date = "";
@@ -424,24 +510,21 @@ const MyBookings = () => {
                     year = d.getFullYear();
                 }
             }
-        } else {
-            const rawDate =
-                booking?.nextSessionDate ||
-                booking?.sessionDate ||
-                booking?.startDate ||
-                booking?.holidayCamp?.holidayCampDates?.[0]?.startDate ||
-                booking?.classSchedule?.startDate ||
-                booking?.date ||
-                booking?.createdAt;
+        } else if (startDateStr) {
+            const d = new Date(startDateStr);
+            if (!isNaN(d.getTime())) {
+                day = DAYS[d.getDay()] || "";
+                date = String(d.getDate()).padStart(2, "0");
+                month = MONTHS[d.getMonth()] || "";
+                fullMonth = d.toLocaleDateString("en-US", { month: "long" });
+                year = d.getFullYear();
 
-            if (rawDate) {
-                const d = new Date(rawDate);
-                if (!isNaN(d.getTime())) {
-                    day = DAYS[d.getDay()] || "";
-                    date = String(d.getDate()).padStart(2, "0");
-                    month = MONTHS[d.getMonth()] || "";
-                    fullMonth = d.toLocaleDateString("en-US", { month: "long" });
-                    year = d.getFullYear();
+                if (isCamp && endDateStr) {
+                    const dEnd = new Date(endDateStr);
+                    if (!isNaN(dEnd.getTime()) && dEnd.getTime() !== d.getTime()) {
+                        date = `${d.getDate()}-${dEnd.getDate()}`;
+                        day = `${DAYS[d.getDay()]}-${DAYS[dEnd.getDay()]}`;
+                    }
                 }
             }
         }
@@ -452,6 +535,7 @@ const MyBookings = () => {
             booking?.venueName ||
             booking?.classSchedule?.venue?.name ||
             booking?.holidayVenue?.name ||
+            booking?.holidayCamp?.venue?.name ||
             (typeof booking?.venue === "string" ? booking.venue : "");
 
         const address =
@@ -459,56 +543,80 @@ const MyBookings = () => {
             booking?.venueAddress ||
             booking?.classSchedule?.venue?.address ||
             booking?.holidayVenue?.address ||
+            booking?.holidayCamp?.venue?.address ||
             booking?.address ||
             "";
 
         const fullAddress = [venueName, address].filter(Boolean).join(" · ") || address || venueName;
 
         // Time & Details
-        const time =
+        let time =
             booking?.detailsLine ||
             booking?.time ||
             booking?.scheduleTime ||
-            booking?.classSchedule?.time ||
+            classSchedule?.time ||
             "";
+
+        if (!time && (classSchedule?.startTime || booking?.startTime)) {
+            const start = classSchedule?.startTime || booking?.startTime;
+            const end = classSchedule?.endTime || booking?.endTime;
+            time = end ? `${start} – ${end}` : start;
+        }
+
+        if (!time && booking?.sessionTime) {
+            time = booking.sessionTime;
+        }
 
         // Class / Service Title
         const classType =
             booking?.title ||
+            booking?.holidayCamp?.name ||
             booking?.className ||
             booking?.classType ||
-            booking?.holidayCamp?.name ||
             booking?.planTitle ||
             booking?.serviceType ||
             "Class Booking";
 
-        // Child
-        const studentObj =
-            booking?.students?.find((s) => s?.classSchedule || s?.holidayClassSchedules) ||
-            booking?.students?.[0] ||
-            booking?.student;
-
-        const childName =
-            booking?.childName ||
-            booking?.studentName ||
-            studentObj?.studentFirstName ||
-            studentObj?.firstName ||
+        const groupName =
+            classSchedule?.className ||
+            classSchedule?.name ||
+            (booking?.className && booking?.className !== classType ? booking.className : "") ||
+            studentObj?.className ||
+            classSchedule?.groupName ||
+            booking?.groupName ||
             "";
-
-        const studentId =
-            booking?.childId ||
-            booking?.studentId ||
-            studentObj?.id ||
-            null;
 
         // Coach
         let coachName = "";
-        if (booking?.coachName) {
-            coachName = booking.coachName;
-        } else if (booking?.coach?.firstName) {
-            coachName = `${booking.coach.firstName} ${booking.coach.lastName || ""}`.trim();
-        } else if (typeof booking?.coach === "string") {
-            coachName = booking.coach;
+        const rawCoach =
+            booking?.coach ||
+            booking?.coachName ||
+            booking?.coach_name ||
+            classSchedule?.coach ||
+            classSchedule?.coachName ||
+            classSchedule?.coach_name ||
+            studentObj?.classSchedule?.coach ||
+            studentObj?.classSchedule?.coachName ||
+            studentObj?.holidayClassSchedules?.[0]?.coach ||
+            studentObj?.holidayClassSchedules?.[0]?.coachName ||
+            studentObj?.holidayClassSchedule?.coach ||
+            studentObj?.coach ||
+            studentObj?.coachName ||
+            booking?.holidayCamp?.coach ||
+            booking?.holidayCamp?.leadCoach ||
+            booking?.holidayCamp?.coachName ||
+            booking?.leadCoach ||
+            booking?.headCoach ||
+            booking?.instructor ||
+            booking?.venue?.coach ||
+            booking?.venue?.coachName ||
+            booking?.venue?.leadCoach ||
+            null;
+
+        if (typeof rawCoach === "string") {
+            coachName = rawCoach.trim();
+        } else if (rawCoach && typeof rawCoach === "object") {
+            coachName = `${rawCoach.firstName || rawCoach.first_name || ""} ${rawCoach.lastName || rawCoach.last_name || ""}`.trim() || rawCoach.name || rawCoach.fullName || "";
         }
 
         // Status
@@ -536,21 +644,25 @@ const MyBookings = () => {
             booking?.classScheduleId ||
             booking?.classSchedule?.id ||
             studentObj?.classScheduleId ||
-            studentObj?.classSchedule?.id;
+            studentObj?.classSchedule?.id ||
+            schedId;
 
         return {
             id: booking?.id || booking?.bookingId || `booking-${index}`,
             bookingId,
             bookingStudentId,
             classScheduleId,
-            sessionDate: booking?.sessionDate ,
-            rawSessionDate: booking?.sessionDate || booking?.nextSessionDate || booking?.startDate || booking?.date,
+            sessionDate: booking?.sessionDate,
+            rawSessionDate: booking?.sessionDate || booking?.nextSessionDate || startDateStr || booking?.date,
             day,
             date,
             month,
             fullMonth: fullMonth || month,
             year,
             classType,
+            groupName,
+            durationText,
+            dateRangeStr,
             venue: venueName,
             address: fullAddress,
             time,
@@ -736,14 +848,20 @@ const MyBookings = () => {
                                         </span>
                                     )}
 
-                                    <div className="flex flex-col lg:flex-row lg:items-center gap-5">
-                                        {/* Date & Title */}
-                                        <div className="flex items-center gap-5 flex-1 min-w-0">
+                                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_110px_170px_270px] lg:items-center gap-4 lg:gap-6">
+                                        {/* 1. Date & Title */}
+                                        <div className="flex items-center gap-5 min-w-0">
                                             {(item.day || item.date || item.month) ? (
-                                                <div className="w-[76px] h-[84px] bg-[#FFDE14] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0">
-                                                    <span className="text-[12px] uppercase font-extrabold ">{item.day}</span>
-                                                    <span className="text-[28px] font-gasoek font-normal leading-none my-0.5">{item.date}</span>
-                                                    <span className="text-[12px] uppercase font-extrabold ">{item.month}</span>
+                                                <div className="w-[76px] h-[84px] bg-[#FFDE14] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0 p-1 shadow-xs">
+                                                    <span className={`uppercase font-extrabold truncate ${item.day?.length > 4 ? 'text-[10px]' : 'text-[12px]'}`}>
+                                                        {item.day}
+                                                    </span>
+                                                    <span className={`font-gasoek font-normal leading-none my-0.5 truncate ${item.date?.length > 2 ? 'text-[20px]' : 'text-[28px]'}`}>
+                                                        {item.date}
+                                                    </span>
+                                                    <span className="text-[12px] uppercase font-extrabold truncate">
+                                                        {item.month}
+                                                    </span>
                                                 </div>
                                             ) : (
                                                 <div className="w-[76px] h-[84px] bg-[#EAF2FB] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0">
@@ -751,61 +869,83 @@ const MyBookings = () => {
                                                 </div>
                                             )}
 
-                                            <div className="min-w-0">
-                                                <h3 className="text-[17px] font-poppins font-bold text-[#042C89]">
-                                                    {item.classType}
-                                                </h3>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h3 className="text-[17px] font-poppins font-bold text-[#042C89]">
+                                                        {item.classType}
+                                                    </h3>
+                                                    {item.isCamp && (
+                                                        <span className="bg-[#ECFDF5] text-[#059669] font-bold text-[11px] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 shrink-0">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
+                                                            Booked
+                                                        </span>
+                                                    )}
+                                                    {item.groupName && item.groupName !== item.classType && (
+                                                        <span className="px-2.5 py-0.5 rounded-full bg-[#EBF7FD] text-[#00A6E3] text-[11px] font-bold whitespace-nowrap">
+                                                            {item.groupName}
+                                                        </span>
+                                                    )}
+                                                </div>
+
                                                 {item.address && (
-                                                    <p className="text-[13px] text-[#797A88] font-normal mt-1 truncate">
+                                                    <p className="text-[13px] text-[#797A88] font-normal mt-1 truncate" title={item.address}>
                                                         {item.address}
                                                     </p>
                                                 )}
-                                                {item.time && (
-                                                    <p className="text-[13px] font-bold text-[#34353B] mt-2 flex items-center gap-2">
-                                                        <ClockIcon />
-                                                        <span>{item.time}</span>
-                                                    </p>
-                                                )}
+
+                                                {/* Timing & Duration strip */}
+                                                <div className="flex flex-wrap items-center gap-3.5 mt-2 text-[13px] font-bold text-[#34353B]">
+                                                    {item.time && (
+                                                        <p className="flex items-center gap-1.5 text-[#34353B]">
+                                                            <ClockIcon />
+                                                            <span>{item.time}</span>
+                                                        </p>
+                                                    )}
+                                                    {item.durationText && (
+                                                        <p className="flex items-center gap-1.5 text-[#042C89]">
+                                                            <Calendar size={14} className="text-[#00A6E3] shrink-0" />
+                                                            <span>{item.durationText}</span>
+                                                        </p>
+                                                    )}
+                                                    {item.dateRangeStr && !item.durationText && (
+                                                        <p className="flex items-center gap-1.5 text-[#797A88] font-medium text-[12px]">
+                                                            <span>({item.dateRangeStr})</span>
+                                                        </p>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
 
-                                        {/* Child & Coach */}
-                                        <div className="flex items-center gap-10 lg:gap-0">
-                                            {item.childName && (
-                                                <div className="lg:w-24">
-                                                    <p className="text-[12px] font-bold text-[#797A88]">Child</p>
-                                                    <p className="font-bold text-[15px] text-[#042C89] mt-1 truncate">
-                                                        {item.childName}
-                                                    </p>
-                                                </div>
-                                            )}
+                                        {/* Child & Coach container (on lg: screens, lg:contents makes children direct grid items) */}
+                                        <div className="flex items-center gap-8 lg:contents">
+                                            {/* 2. Child Column */}
+                                            <div className="min-w-0">
+                                                <p className="text-[12px] font-bold text-[#797A88]">Child</p>
+                                                <p className="font-bold text-[15px] text-[#042C89] mt-1 truncate">
+                                                    {item.childName || "Child"}
+                                                </p>
+                                            </div>
 
-                                            {item.coachName && (
-                                                <div className="lg:w-36">
-                                                    <p className="text-[12px] font-bold text-[#797A88]">Coach</p>
-                                                    <div className="flex items-center gap-2 mt-1">
-                                                        <span className="w-6 h-6 rounded-full bg-[#00A6E3] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
-                                                            {item.coachName?.charAt(0) || "C"}
-                                                        </span>
-                                                        <span className="font-bold text-[15px] text-[#042C89] truncate">
-                                                            {item.coachName}
-                                                        </span>
-                                                    </div>
+                                            {/* 3. Coach Column */}
+                                            <div className="min-w-0">
+                                                <p className="text-[12px] font-bold text-[#797A88]">Coach</p>
+                                                <div className="flex items-center gap-2 mt-1">
+                                                    <span className="w-6 h-6 rounded-full bg-[#00A6E3] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                                                        {(item.coachName || (item.isCamp ? "Lead Coach" : "TBC")).charAt(0).toUpperCase()}
+                                                    </span>
+                                                    <span className="font-bold text-[15px] text-[#042C89] truncate">
+                                                        {item.coachName || (item.isCamp ? "Lead Coach" : "Coach TBC")}
+                                                    </span>
                                                 </div>
-                                            )}
+                                            </div>
                                         </div>
 
-                                        {/* Status / Actions */}
-                                        <div className="flex items-center justify-start lg:justify-end gap-3 lg:w-[300px] shrink-0">
+                                        {/* 4. Action Buttons */}
+                                        <div className="flex items-center justify-start lg:justify-end gap-3 shrink-0">
                                             {item.isAway ? (
                                                 <span className="bg-[#FEF3C7] text-[#D97706] font-bold text-xs h-8 px-3.5 rounded-full inline-flex items-center gap-1.5">
                                                     <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
                                                     Marked as away
-                                                </span>
-                                            ) : item.isCamp ? (
-                                                <span className="bg-[#ECFDF5] text-[#059669] font-bold text-xs h-8 px-3.5 rounded-full inline-flex items-center gap-1.5">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
-                                                    Booked
                                                 </span>
                                             ) : (
                                                 <>

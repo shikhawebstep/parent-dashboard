@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Lock, Loader2 } from 'lucide-react';
+import { X, Lock } from 'lucide-react';
+import Loader from '../../../components/Loader';
 
 export function PaymentModal({
   isOpen,
@@ -177,7 +178,7 @@ export function PaymentModal({
           >
             {isProcessing ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader inline size="w-4 h-4" />
                 <span>Processing payment...</span>
               </>
             ) : (

@@ -58,7 +58,7 @@ export function Step1ChildrenCount({
   // New Child Form State
   const [newChild, setNewChild] = useState({
     firstName: '',
-    lastName: parentData?.lastName || '',
+    lastName: '',
     dob: '',
     gender: 'boy',
     medicalInfo: ''
@@ -90,13 +90,17 @@ export function Step1ChildrenCount({
         id: child.id,
         firstName: child.firstName,
         lastName: child.lastName,
+        name: child.name || `${child.firstName || ''} ${child.lastName || ''}`.trim(),
         dobYear: child.dobYear || '2021',
         dobMonth: child.dobMonth || '05',
         dobDay: child.dobDay || '12',
         age: child.age || 5,
         gender: child.gender || 'boy',
         hasMedical: child.hasMedical === 'yes' || child.hasMedical === 'Yes' || child.medicalDetails ? 'Yes' : 'No',
-        medicalDetails: child.medicalDetails || ''
+        medicalDetails: child.medicalDetails || '',
+        avatarBg: child.avatarBg || (index % 2 === 0 ? 'bg-[#00A6E3]' : 'bg-[#00D084]'),
+        initial: (child.firstName?.[0] || 'C').toUpperCase(),
+        group: child.group || ''
       });
     });
   };
@@ -214,11 +218,12 @@ export function Step1ChildrenCount({
     }
 
     const createdId = `custom-${Date.now()}`;
+    const finalLastName = newChild.lastName.trim() || parentData?.lastName || '';
     const newStudentObj = {
       id: createdId,
-      name: `${newChild.firstName.trim()} ${newChild.lastName.trim()}`.trim(),
+      name: `${newChild.firstName.trim()} ${finalLastName}`.trim(),
       firstName: newChild.firstName.trim(),
-      lastName: newChild.lastName.trim(),
+      lastName: finalLastName,
       age,
       dobYear,
       dobMonth,
@@ -244,7 +249,7 @@ export function Step1ChildrenCount({
     setIsAddChildOpen(false);
     setNewChild({
       firstName: '',
-      lastName: parentData?.lastName || '',
+      lastName: '',
       dob: '',
       gender: 'boy',
       medicalInfo: ''
@@ -576,7 +581,7 @@ export function Step1ChildrenCount({
                     required
                     value={newChild.firstName}
                     onChange={(e) => setNewChild({ ...newChild, firstName: e.target.value })}
-                    placeholder="e.g. Charlie"
+                    placeholder="Enter first name"
                     className="w-full h-11 px-3 rounded-xl border border-[#D9DEEF] text-sm focus:outline-none focus:border-[#042C89]"
                   />
                 </div>
@@ -586,7 +591,7 @@ export function Step1ChildrenCount({
                     type="text"
                     value={newChild.lastName}
                     onChange={(e) => setNewChild({ ...newChild, lastName: e.target.value })}
-                    placeholder={parentData?.lastName || "Last name"}
+                    placeholder="Enter last name"
                     className="w-full h-11 px-3 rounded-xl border border-[#D9DEEF] text-sm focus:outline-none focus:border-[#042C89]"
                   />
                 </div>
@@ -596,6 +601,7 @@ export function Step1ChildrenCount({
                 <label className="block text-xs font-bold text-[#042C89] mb-1">Date of Birth</label>
                 <input
                   type="date"
+                  placeholder="DD/MM/YYYY"
                   value={newChild.dob}
                   onChange={(e) => setNewChild({ ...newChild, dob: e.target.value })}
                   className="w-full h-11 px-3 rounded-xl border border-[#D9DEEF] text-sm focus:outline-none focus:border-[#042C89]"
@@ -628,7 +634,7 @@ export function Step1ChildrenCount({
                   type="text"
                   value={newChild.medicalInfo}
                   onChange={(e) => setNewChild({ ...newChild, medicalInfo: e.target.value })}
-                  placeholder="None or specify (e.g. Asthma)"
+                  placeholder="Enter any medical conditions or allergies (optional)"
                   className="w-full h-11 px-3 rounded-xl border border-[#D9DEEF] text-sm focus:outline-none focus:border-[#042C89]"
                 />
               </div>

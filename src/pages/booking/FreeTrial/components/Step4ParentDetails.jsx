@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { ArrowRight, ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowRight, ArrowLeft } from 'lucide-react';
+import Loader from '../../../../components/Loader';
 import { checkParentEmail } from '../../../../services/venueService';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
@@ -346,7 +347,7 @@ export function Step4ParentDetails({
         >
           {isCheckingEmail ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader inline size="w-4 h-4" />
               <span>Verifying...</span>
             </>
           ) : (
@@ -367,7 +368,7 @@ export function Step4ParentDetails({
         >
           {isCheckingEmail ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader inline size="w-4 h-4" />
               <span>Verifying...</span>
             </>
           ) : (

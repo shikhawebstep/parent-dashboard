@@ -234,7 +234,7 @@ const StudentModal = ({ isOpen, onClose, student = null, onSuccess }) => {
                 type="text"
                 value={formData.studentFirstName}
                 onChange={(e) => handleChange("studentFirstName", e.target.value)}
-                placeholder="e.g. Vishal"
+                placeholder="Enter first name"
                 className={inputClass(!!errors.studentFirstName)}
                 disabled={submitting}
               />
@@ -249,7 +249,7 @@ const StudentModal = ({ isOpen, onClose, student = null, onSuccess }) => {
                 type="text"
                 value={formData.studentLastName}
                 onChange={(e) => handleChange("studentLastName", e.target.value)}
-                placeholder="e.g. Kumar"
+                placeholder="Enter last name"
                 className={inputClass(!!errors.studentLastName)}
                 disabled={submitting}
               />
@@ -264,6 +264,7 @@ const StudentModal = ({ isOpen, onClose, student = null, onSuccess }) => {
               <label className={labelClass}>Date of Birth *</label>
               <input
                 type="date"
+                placeholder="DD/MM/YYYY"
                 value={formData.dateOfBirth}
                 onChange={(e) => handleChange("dateOfBirth", e.target.value)}
                 className={inputClass(!!errors.dateOfBirth)}
@@ -280,6 +281,7 @@ const StudentModal = ({ isOpen, onClose, student = null, onSuccess }) => {
                 type="number"
                 min="2"
                 max="18"
+                placeholder="Auto calculated"
                 value={formData.age}
                 onChange={(e) => handleChange("age", e.target.value)}
                 className={inputClass(!!errors.age)}
@@ -311,7 +313,7 @@ const StudentModal = ({ isOpen, onClose, student = null, onSuccess }) => {
               rows={3}
               value={formData.medicalInformation}
               onChange={(e) => handleChange("medicalInformation", e.target.value)}
-              placeholder="e.g. Nut allergy. EpiPen in bag. (Or 'NA' if none)"
+              placeholder="Enter any medical conditions or allergies (optional)"
               className={`${inputClass(false)} resize-none`}
               disabled={submitting}
             />

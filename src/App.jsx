@@ -31,6 +31,7 @@ import { PhoneInputProvider } from "./context/PhoneInputContext";
 import { CommonProvider } from "./context/CommonContext";
 import HolidayWaitingList from "./components/booking/HolidayWaitingList";
 import HolidayCamps from "./pages/dashboard/HolidayCamps";
+import HolidayCampBooking from "./pages/dashboard/HolidayCampBooking";
 import MyFamily from "./pages/dashboard/MyFamily";
 import PlansAndPayments from "./pages/dashboard/PlansAndPayments";
 import PlanDetails from "./pages/dashboard/PlanDetails";
@@ -77,6 +78,7 @@ function App() {
                       <Route element={<LayoutRoute><OneToOneBookingForm /></LayoutRoute>} path="/one-to-one-booking" />
                       <Route element={<LayoutRoute><HolidayWaitingList /></LayoutRoute>} path="/holiday-waiting-list" />
                       <Route element={<LayoutRoute><MyBookings /></LayoutRoute>} path="/bookings" />
+                      <Route element={<LayoutRoute><MyBookings /></LayoutRoute>} path="/my-bookings" />
                       <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/refer" />
                       <Route element={<LayoutRoute><Detail /></LayoutRoute>} path="/account-information/see-details" />
                       <Route element={<LayoutRoute><MyFamily /></LayoutRoute>} path="/my-family" />
@@ -87,6 +89,9 @@ function App() {
                       <Route element={<LayoutRoute><PlanDetails /></LayoutRoute>} path="/payments/details/:id" />
                       <Route element={<LayoutRoute><ReferFriend /></LayoutRoute>} path="/rewards" />
                       <Route element={<LayoutRoute><HolidayCamps /></LayoutRoute>} path="/holiday-camps" />
+                      <Route element={<LayoutRoute><HolidayCampBooking /></LayoutRoute>} path="/holiday-camps/booking" />
+                      <Route element={<LayoutRoute><HolidayCampBooking /></LayoutRoute>} path="/holiday-camps/booked" />
+                      <Route element={<LayoutRoute><HolidayCampBooking /></LayoutRoute>} path="/book-camp" />
                       <Route element={<LayoutRoute><SkillDetail /></LayoutRoute>} path="/skills/:id" />
                       <Route element={<LayoutRoute><Skills /></LayoutRoute>} path="/skills" />
                       <Route element={<LayoutRoute><Settings /></LayoutRoute>} path="/settings" />

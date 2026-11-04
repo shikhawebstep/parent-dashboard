@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Eye, EyeOff, Check, ArrowRight, ArrowLeft, Loader2, User, MapPin } from 'lucide-react';
+import { Eye, EyeOff, Check, ArrowRight, ArrowLeft, User, MapPin } from 'lucide-react';
+import Loader from '../../../../components/Loader';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
 
@@ -280,7 +281,7 @@ export function Step6AccountCreation({
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader inline size="w-4 h-4" />
               <span>Booking...</span>
             </>
           ) : (
@@ -301,7 +302,7 @@ export function Step6AccountCreation({
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader inline size="w-4 h-4" />
               <span>Booking...</span>
             </>
           ) : (

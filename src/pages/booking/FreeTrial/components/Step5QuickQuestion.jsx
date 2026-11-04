@@ -1,5 +1,6 @@
 import React from 'react';
-import { Star, UsersRound, Check, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react';
+import { Star, UsersRound, Check, ArrowRight, ArrowLeft } from 'lucide-react';
+import Loader from '../../../../components/Loader';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
 
@@ -200,7 +201,7 @@ export function Step5QuickQuestion({
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader inline size="w-4 h-4" />
               <span>Confirming booking...</span>
             </>
           ) : (
@@ -222,7 +223,7 @@ export function Step5QuickQuestion({
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader inline size="w-4 h-4" />
               <span>Confirming booking...</span>
             </>
           ) : (

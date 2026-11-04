@@ -133,15 +133,21 @@ export function MembershipSidebar({
             </div>
 
             {childrenData.slice(0, childrenCount).map((c, idx) => {
-              const hasName = Boolean(c?.firstName);
-              const nameText = hasName ? `${c.firstName} ${c.lastName || ''}`.trim() : `Child ${idx + 1}`;
+              const hasName = Boolean(c && (c.firstName || c.name));
+              const nameText = hasName ? (c.firstName ? `${c.firstName} ${c.lastName || ''}`.trim() : c.name) : `Child ${idx + 1}`;
               const ageText = c?.age ? ` · Age ${c.age}` : '';
               const cKit = kitsData?.[idx]?.kitSize || (idx === 0 ? kitSize : null);
+              const avatarBg = c?.avatarBg || (idx % 2 === 0 ? 'bg-[#00A6E3]' : 'bg-[#00D084]');
 
               return (
                 <div key={idx} className="flex items-center justify-between bg-slate-50 p-2 rounded-xl text-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <ChildAvatar firstName={nameText} lastName={c?.lastName} size="xs" />
+                    <ChildAvatar
+                      firstName={c?.firstName || c?.name || ''}
+                      lastName={c?.lastName || ''}
+                      bgColor={avatarBg}
+                      size="xs"
+                    />
                     <span className="font-bold text-[#0B2A8A] truncate">
                       {nameText}{ageText}
                     </span>

@@ -1,16 +1,33 @@
 import React, { useState } from 'react';
-import { X, Calendar, Clock, CheckCircle2, Trophy, Sparkles, MapPin, ArrowRight, Loader2 } from 'lucide-react';
+import { X, Calendar, Clock, CheckCircle2, Trophy, Sparkles, MapPin, ArrowRight } from 'lucide-react';
+import Loader from '../../../../components/Loader';
 import { bookFreeTrial } from '../../../../services/venueService';
 
 export function TrialBookingModal({ isOpen, onClose, venue, selectedClass }) {
-  const [formData, setFormData] = useState({
-    childName: '',
-    childAge: '5',
-    experience: 'Beginner',
-    parentName: '',
-    parentPhone: '',
-    parentEmail: '',
-    consent: true
+  const [formData, setFormData] = useState(() => {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem("parentData");
+      if (raw) saved = JSON.parse(raw);
+    } catch (_) {}
+    const email = localStorage.getItem("parentEmail") || saved?.email || '';
+    const student = saved?.adminMeta?.students?.[0] || saved?.students?.[0] || saved?.children?.[0];
+    const childName = student?.studentFirstName
+      ? `${student.studentFirstName} ${student.studentLastName || ''}`.trim()
+      : (student?.name || student?.firstName || '');
+    const childAge = String(student?.age || '5');
+    const parentName = saved?.firstName ? `${saved.firstName} ${saved.lastName || ''}`.trim() : '';
+    const parentPhone = saved?.phoneNumber || saved?.phone || '';
+
+    return {
+      childName,
+      childAge,
+      experience: 'Beginner',
+      parentName,
+      parentPhone,
+      parentEmail: email,
+      consent: true
+    };
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -297,7 +314,7 @@ export function TrialBookingModal({ isOpen, onClose, venue, selectedClass }) {
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader inline size="w-4 h-4" />
                   <span>Submitting booking...</span>
                 </>
               ) : (

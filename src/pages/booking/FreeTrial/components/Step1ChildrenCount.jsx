@@ -15,7 +15,6 @@ export function Step1ChildrenCount({
   const students = useSavedStudents();
   const hasSavedStudents = Array.isArray(students) && students.length > 0;
 
-  const [isManualCount, setIsManualCount] = useState(false);
   const [selectedChildIds, setSelectedChildIds] = useState(() => {
     if (hasSavedStudents) {
       return [students[0].id];
@@ -24,30 +23,41 @@ export function Step1ChildrenCount({
   });
 
   // Apply selected child details to parent state
-  const syncSelectedChildrenToData = (ids) => {
+  const syncSelectedChildrenToData = (ids, list = students) => {
     if (!updateChildData) return;
-    const selectedObjs = students.filter((s) => ids.includes(s.id));
+    const selectedObjs = list.filter((s) => ids.includes(s.id));
     selectedObjs.forEach((child, index) => {
       updateChildData(index, {
         firstName: child.firstName,
         lastName: child.lastName,
+        name: child.name,
         dobYear: child.dobYear,
         dobMonth: child.dobMonth,
         dobDay: child.dobDay,
         age: child.age,
         gender: child.gender,
         hasMedical: child.hasMedical,
-        medicalDetails: child.medicalDetails
+        medicalDetails: child.medicalDetails,
+        group: child.group,
+        ageGroupText: child.group || (child.age ? `${child.age} Years` : ''),
+        avatarBg: child.avatarBg,
+        initial: child.initial
       });
     });
   };
 
-  // Sync on initial mount
+  // Sync on initial mount or when saved students load
   useEffect(() => {
-    if (hasSavedStudents && selectedChildIds.length > 0) {
-      syncSelectedChildrenToData(selectedChildIds);
+    if (hasSavedStudents) {
+      if (selectedChildIds.length === 0) {
+        const defaultIds = [students[0].id];
+        setSelectedChildIds(defaultIds);
+        syncSelectedChildrenToData(defaultIds, students);
+      } else {
+        syncSelectedChildrenToData(selectedChildIds, students);
+      }
     }
-  }, []);
+  }, [hasSavedStudents, students]);
 
   const handleToggleChild = (child) => {
     let nextIds;
@@ -62,7 +72,15 @@ export function Step1ChildrenCount({
     }
     setSelectedChildIds(nextIds);
     setChildrenCount(nextIds.length);
-    syncSelectedChildrenToData(nextIds);
+    syncSelectedChildrenToData(nextIds, students);
+  };
+
+  const handleAddChild = (newChild) => {
+    const nextIds = [...selectedChildIds, newChild.id];
+    setSelectedChildIds(nextIds);
+    setChildrenCount(nextIds.length);
+    const updatedList = [...students, newChild];
+    syncSelectedChildrenToData(nextIds, updatedList);
   };
 
   return (
@@ -82,22 +100,17 @@ export function Step1ChildrenCount({
         </h1>
 
         <p className="text-[#797A88] font-bold text-[14px] sm:text-[16px] mt-4 sm:mt-5">
-          {!isManualCount && hasSavedStudents
-            ? 'Pick from your children. Details are already saved.'
-            : 'How many children would you like to book?'}
+          Pick from your children. Details are already saved.
         </p>
       </div>
 
-      {/* Children Selection: Saved Children Cards (matching Holiday Camps) or Manual Count */}
+      {/* Children Selection: Saved Children Cards with "+ Add another child" modal */}
       <SavedChildrenSelector
         selectedChildIds={selectedChildIds}
         onToggleChild={handleToggleChild}
-        isManualCount={isManualCount}
-        setIsManualCount={setIsManualCount}
+        onAddChild={handleAddChild}
         childrenCount={childrenCount}
-        setChildrenCount={(cnt) => {
-          setChildrenCount(cnt);
-        }}
+        setChildrenCount={setChildrenCount}
       />
 
       {/* Pre-selected Notification Banner */}

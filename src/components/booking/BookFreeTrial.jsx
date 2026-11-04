@@ -6,7 +6,6 @@ import {
     Check,
     MapPin,
     X,
-    Loader2,
     PartyPopper,
     Calendar as CalendarIcon,
     Mail,
@@ -20,6 +19,7 @@ import {
     Info,
     CalendarDays,
 } from 'lucide-react';
+import Loader from '../Loader';
 import { motion, AnimatePresence } from "framer-motion";
 import { useCommon } from "../../context/CommonContext";
 import PhoneNumberInput from "../../commom/PhoneNumberInput";
@@ -1620,7 +1620,7 @@ const BookFreeTrial = () => {
                                 >
                                     {isSubmitting ? (
                                         <>
-                                            <Loader2 size={16} className="animate-spin" />
+                                            <Loader inline size="w-4 h-4" />
                                             Booking Trial…
                                         </>
                                     ) : (
@@ -1837,7 +1837,7 @@ const BookFreeTrial = () => {
                                     disabled={isSavingChild}
                                     className="w-full sm:w-auto font-semibold text-[14px] rounded-[12px] px-7 py-3 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0] flex items-center justify-center gap-2"
                                 >
-                                    {isSavingChild && <Loader2 className="animate-spin w-4 h-4" />}
+                                    {isSavingChild && <Loader inline size="w-4 h-4" />}
                                     Add Child
                                 </button>
                             </div>

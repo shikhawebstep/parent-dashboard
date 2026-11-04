@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X } from 'lucide-react';
+import Loader from '../Loader';
 import Select from 'react-select';
 import { showError, showSuccess } from '../../../utils/swalHelper';
 
@@ -291,7 +292,7 @@ const RenewPackage = ({ isOpen, onClose, booking, onSuccess }) => {
                                     : "cursor-not-allowed bg-[#237FEA]/50"
                                 }`}
                         >
-                            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                            {submitting && <Loader inline size="w-4 h-4" />}
                             {submitting ? "Processing..." : "Renew Package"}
                         </button>
                     </div>

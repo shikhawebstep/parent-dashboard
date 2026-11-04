@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Lock, Phone, Mail, ArrowRight, CheckCircle2, RotateCcw, Loader2, KeyRound } from 'lucide-react';
+import { X, Lock, Phone, Mail, ArrowRight, CheckCircle2, RotateCcw, KeyRound } from 'lucide-react';
+import Loader from '../../../components/Loader';
 import { loginParent } from '../../../services/venueService';
 
 const sssLogo2 = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/Samba-Connect-logo.png';
@@ -315,7 +316,7 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader inline size="w-4 h-4" />
                   <span>Signing in...</span>
                 </>
               ) : (
@@ -359,7 +360,7 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
                 >
                   {isLoading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader inline size="w-4 h-4" />
                       <span>Sending code...</span>
                     </>
                   ) : (
@@ -465,7 +466,7 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader inline size="w-4 h-4" />
                   <span>Searching records...</span>
                 </>
               ) : (

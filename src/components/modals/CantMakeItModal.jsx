@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, CheckCircle2, AlertCircle } from 'lucide-react';
+import Loader from '../Loader';
 import { showSuccess, showError } from '../../../utils/swalHelper';
 
 const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
@@ -452,7 +453,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
           >
             {submitting ? (
               <>
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <Loader inline size="w-4 h-4" />
                 <span>Notifying coach...</span>
               </>
             ) : (

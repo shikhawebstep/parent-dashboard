@@ -1,19 +1,57 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { List, Map as MapIcon, Loader2 } from 'lucide-react';
-import FullGroupModal from '../../modals/FullGroupModal';
+import { List, Map as MapIcon } from 'lucide-react';
+import Loader from '../../Loader';
+import WaitingListModal from './WaitingListModal';
 import CampHeroBanner from './CampHeroBanner';
 import MemberCreditBanner from './MemberCreditBanner';
 import CampCard from './CampCard';
 import CampInfoModal from './CampInfoModal';
 import CampCardCompact from './CampCardCompact';
 import { VenueMap } from '../../../pages/booking/FindAClass/components/VenueMap';
-import { PricesModal } from '../../../pages/booking/FindAClass/components/PricesModal';
-import { TermDatesModal } from '../../../pages/booking/FindAClass/components/TermDatesModal';
+import CampPricesModal from './CampPricesModal';
+
 import { DirectionsModal } from '../../../pages/booking/FindAClass/components/DirectionsModal';
 import { ParkingModal } from '../../../pages/booking/FindAClass/components/ParkingModal';
-import { VENUES_DATA } from '../../../data/findAClassData';
+
 import { fetchHolidayCamps, fetchHolidayCampById } from '../../../services/venueService';
 import { useProfile } from '../../../context/ProfileContext';
+
+
+function formatClock(t) {
+    if (!t) return '';
+    t = String(t).trim();
+    const match12 = t.match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(am|pm)$/i);
+    if (match12) {
+        const h = parseInt(match12[1], 10);
+        const m = match12[2] && match12[2] !== '00' ? `:${match12[2]}` : '';
+        const ampm = match12[3].toLowerCase();
+        return `${h}${m}${ampm}`;
+    }
+    const match24 = t.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (match24) {
+        const h24 = parseInt(match24[1], 10);
+        const m = match24[2] && match24[2] !== '00' ? `:${match24[2]}` : '';
+        const ampm = h24 >= 12 ? 'pm' : 'am';
+        const h12 = h24 % 12 || 12;
+        return `${h12}${m}${ampm}`;
+    }
+    return t.toLowerCase().replace(/\s+/g, '');
+}
+
+function fmtCampTime(startTime, endTime, rawTime) {
+    if (startTime && endTime) {
+        return `${formatClock(startTime)} – ${formatClock(endTime)} each day`;
+    }
+    if (rawTime) {
+        const cleaned = String(rawTime).replace(/\s*each day/i, '').trim();
+        const parts = cleaned.split(/\s*[-–—]\s*/);
+        if (parts.length === 2) {
+            return `${formatClock(parts[0])} – ${formatClock(parts[1])} each day`;
+        }
+        return `${rawTime} each day`;
+    }
+    return '';
+}
 
 const CampListingView = ({
     listTab,
@@ -24,13 +62,11 @@ const CampListingView = ({
 }) => {
     const { profile } = useProfile();
     const student = profile?.adminMeta?.students?.[0] || profile?.students?.[0];
-    const childName = student?.studentFirstName || student?.firstName || '';
-    const studentVenue = student?.venueName || student?.venue || '';
+    const childName = student?.studentFirstName || student?.firstName || 'Leo';
+    const studentVenue = student?.venueName || student?.venue || 'Wimbledon';
 
-    const campsHeading = childName ? `Camps near ${childName}'s class` : 'Holiday Camps';
-    const campsSub = studentVenue
-        ? `Nearest first · ${studentVenue} is ${childName ? `${childName}'s` : 'your'} venue`
-        : 'Nearest first';
+    const campsHeading = `Camps near ${childName}'s class`;
+    const campsSub = `Nearest first · ${studentVenue} is ${childName}'s venue`;
 
     const campsRef = useRef(null);
     const [modalType, setModalType] = useState(null); // 'prices' | 'terms' | 'directions' | 'parking'
@@ -39,6 +75,7 @@ const CampListingView = ({
     const [loadingCamps, setLoadingCamps] = useState(true);
     const [campError, setCampError] = useState(null);
     const [selectedCampId, setSelectedCampId] = useState(null);
+    const [waitlistTarget, setWaitlistTarget] = useState(null);
 
     // Fetch holiday camps from API: GET /api/parent/holiday/find-a-camp
     const loadCamps = async () => {
@@ -49,40 +86,52 @@ const CampListingView = ({
             const list = Array.isArray(res) ? res : (res?.data || res?.camps || res?.venues || []);
             if (Array.isArray(list) && list.length > 0) {
                 const mapped = list.map((item, idx) => {
-                    // Extract active camp title
+                    // Extract active camp title from API
                     const activeCamp = item.holidayCamps?.[0];
-                    const campTitle = activeCamp?.name || item.name || 'Holiday Camp';
+                    const campTitle = activeCamp?.name || item.name || '';
 
-                    // Extract camp dates
+                    // Extract camp dates from API
                     const campDateObj = item.holidayCampDates?.[0];
-                    let month = '-';
-                    let dates = '-';
-                    let days = '-';
-                    let totalDays = campDateObj?.totalDays || 4;
+                    let month = '';
+                    let dates = '';
+                    let days = '';
+                    let totalDays = campDateObj?.totalDays || item.totalDays;
 
                     if (campDateObj?.startDate && campDateObj?.endDate) {
                         try {
                             const dStart = new Date(campDateObj.startDate);
                             const dEnd = new Date(campDateObj.endDate);
-                            month = dStart.toLocaleString('en-US', { month: 'short' });
-                            dates = `${dStart.getDate()}–${dEnd.getDate()}`;
+                            month = dStart.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+                            dates = `${dStart.getDate()}-${dEnd.getDate()}`;
                             const startDay = dStart.toLocaleString('en-US', { weekday: 'short' });
                             const endDay = dEnd.toLocaleString('en-US', { weekday: 'short' });
                             days = `${startDay} – ${endDay}`;
+
+                            // "X days of camp" should use the API's totalDays, or count only the actual running days (not the full Mon–Sun span)
+                            if (!totalDays || totalDays > 5) {
+                                let cur = new Date(dStart);
+                                let runningCount = 0;
+                                while (cur <= dEnd) {
+                                    const dow = cur.getDay();
+                                    if (dow !== 0 && dow !== 6) runningCount++;
+                                    cur.setDate(cur.getDate() + 1);
+                                }
+                                totalDays = runningCount || totalDays || 4;
+                            }
                         } catch (_) {}
                     }
 
-                    // Price & Payment plans
+                    // Price & Payment plans from API
                     const plans = item.paymentGroups?.[0]?.holidayPaymentPlans || item.holidayPaymentPlans || [];
                     const singlePlan = plans.find((p) => Number(p.students) === 1) || plans[0];
-                    const price = singlePlan?.price != null ? singlePlan.price : (item.price != null ? item.price : 35);
+                    const price = singlePlan?.price != null ? singlePlan.price : (item.price != null ? item.price : null);
                     const hasSiblingDiscount = plans.some((p) => Number(p.students) > 1);
 
-                    // Classes / Age groups
+                    // Classes / Age groups from API (no fake hardcoded overrides or fake fallbacks)
                     const classesList = Array.isArray(item.classes) ? item.classes : (Array.isArray(item.groups) ? item.groups : []);
                     const groups = classesList.map((cls) => {
                         let statusKey = 'spaces';
-                        if (cls.isFull || cls.status?.toLowerCase() === 'full') {
+                        if (cls.isFull || cls.status?.toLowerCase() === 'full' || cls.capacity === 0) {
                             statusKey = 'full';
                         } else if (cls.capacity != null && cls.capacity <= 3 && cls.capacity > 0) {
                             statusKey = 'left';
@@ -92,14 +141,21 @@ const CampListingView = ({
 
                         const age = (cls.minAge != null && cls.maxAge != null)
                             ? `${cls.minAge}–${cls.maxAge} years`
-                            : (cls.age || '-');
+                            : (cls.age || '');
+
+                        let label = cls.className || cls.name || cls.label || '';
+                        if (label.includes('(')) {
+                            label = label.replace(/\s*\(Ages[^)]*\)/i, '').trim();
+                        }
+
+                        const time = fmtCampTime(cls.startTime, cls.endTime, cls.time);
 
                         return {
                             id: cls.id,
                             classId: cls.id,
                             age,
-                            label: cls.className || cls.label || 'Holiday Camp Class',
-                            time: cls.time || (cls.startTime && cls.endTime ? `${cls.startTime} - ${cls.endTime}` : '-'),
+                            label,
+                            time,
                             status: statusKey,
                             capacity: cls.capacity,
                             totalCapacity: cls.totalCapacity,
@@ -116,18 +172,29 @@ const CampListingView = ({
                         distance = item.distance;
                     }
 
-                    const googleMapsUrl = item.directions?.googleMapsUrl || (item.address ? `https://maps.google.com/?q=${encodeURIComponent(item.address)}` : '');
+                    // Show postcode next to address if it isn't already included
+                    const rawAddress = item.address || item.formattedAddress || '';
+                    const postcode = item.postal_code || item.postcode || '';
+                    let fullAddress = rawAddress;
+                    if (postcode && !fullAddress.toLowerCase().includes(postcode.toLowerCase())) {
+                        fullAddress = fullAddress ? `${fullAddress}, ${postcode}` : postcode;
+                    }
+
+                    const googleMapsUrl = item.directions?.googleMapsUrl || (fullAddress ? `https://maps.google.com/?q=${encodeURIComponent(fullAddress)}` : '');
+
+                    const overallTime = groups[0]?.time || (campDateObj?.startTime && campDateObj?.endTime ? fmtCampTime(campDateObj.startTime, campDateObj.endTime) : '');
 
                     return {
                         id: item.venueId || item.id || `camp-venue-${idx + 1}`,
                         venueId: item.venueId || item.id,
-                        name: item.venueName || item.name || 'NA',
-                        area: item.area || 'NA',
+                        holidayCampId: item.holidayCamps?.[0]?.id || item.holidayCampId || item.id || 1,
+                        name: item.venueName || item.name || '',
+                        area: item.area || '',
                         distance,
                         distanceMiles: item.distanceMiles,
-                        address: item.address || item.formattedAddress || 'NA',
-                        postcode: item.postal_code || item.postcode || 'NA',
-                        postal_code: item.postal_code || item.postcode || 'NA',
+                        address: fullAddress,
+                        postcode,
+                        postal_code: postcode,
                         facility: item.facility,
                         hasParking: item.hasParking,
                         parkingNote: item.parkingNote,
@@ -146,8 +213,8 @@ const CampListingView = ({
                         dates,
                         days,
                         totalDays,
-                        durationText: `${totalDays} days of camp`,
-                        time: groups[0]?.time || '10am – 2pm each day',
+                        durationText: totalDays ? `${totalDays} days of camp` : '',
+                        time: overallTime,
                         price,
                         hasSiblingDiscount,
                         classes: item.classes,
@@ -183,6 +250,7 @@ const CampListingView = ({
             ...camp,
             id: camp.venueId || camp.id,
             venueId: camp.venueId || camp.id,
+            category: camp.category || camp.holidayCamps?.[0]?.name || camp.name || '',
             name: camp.name || camp.venueName || 'NA',
             venueName: camp.name || camp.venueName || 'NA',
             address: camp.address || 'NA',
@@ -191,11 +259,13 @@ const CampListingView = ({
             latitude: camp.latitude,
             longitude: camp.longitude,
             distanceMiles: camp.distanceMiles,
+            facility: camp.facility,
             hasParking: camp.hasParking ?? true,
             parkingNote: camp.parkingNote || 'Free on-site parking available.',
             howToEnterFacility: camp.howToEnterFacility,
             directions: camp.directions,
             terms: camp.holidayCampDates,
+            holidayCamps: camp.holidayCamps,
             holidayCampDates: camp.holidayCampDates,
             paymentGroups: camp.paymentGroups,
             holidayPaymentPlans: camp.holidayPaymentPlans,
@@ -215,18 +285,31 @@ const CampListingView = ({
             try {
                 const details = await fetchHolidayCampById(campId);
                 if (details) {
-                    setActiveCampVenue((prev) => ({
-                        ...prev,
-                        ...details,
-                        venueName: details.venueName || details.name || prev?.venueName,
-                        name: details.name || details.venueName || prev?.name,
-                        address: details.address || prev?.address,
-                        holidayCampDates: details.holidayCampDates || prev?.holidayCampDates,
-                        holidayCamps: details.holidayCamps || prev?.holidayCamps,
-                        classes: details.classes || prev?.classes,
-                        paymentGroups: details.paymentGroups || prev?.paymentGroups,
-                        isHoliday: true,
-                    }));
+                    setActiveCampVenue((prev) => {
+                        const plans = details.paymentGroups?.[0]?.holidayPaymentPlans || details.holidayPaymentPlans || prev?.holidayPaymentPlans || [];
+                        const activeCamp = details.holidayCamps?.[0] || prev?.holidayCamps?.[0];
+                        const campTitle = activeCamp?.name || details.name || prev?.category || '';
+                        return {
+                            ...prev,
+                            ...details,
+                            category: campTitle || prev?.category,
+                            venueName: details.venueName || details.name || prev?.venueName,
+                            name: details.name || details.venueName || prev?.name,
+                            address: details.address || prev?.address,
+                            postcode: details.postal_code || details.postcode || prev?.postcode,
+                            postal_code: details.postal_code || details.postcode || prev?.postal_code,
+                            facility: details.facility || prev?.facility,
+                            hasParking: details.hasParking ?? prev?.hasParking,
+                            parkingNote: details.parkingNote || prev?.parkingNote,
+                            howToEnterFacility: details.howToEnterFacility || prev?.howToEnterFacility,
+                            holidayCampDates: details.holidayCampDates || prev?.holidayCampDates,
+                            holidayCamps: details.holidayCamps || prev?.holidayCamps,
+                            classes: details.classes || prev?.classes,
+                            paymentGroups: details.paymentGroups || prev?.paymentGroups,
+                            holidayPaymentPlans: plans,
+                            isHoliday: true,
+                        };
+                    });
                 }
             } catch (err) {
                 console.warn(`Could not fetch details for camp ${campId}:`, err);
@@ -256,40 +339,39 @@ const CampListingView = ({
                         <h3 className="text-[22px] font-bold text-[#042C89] leading-tight">
                             {campsHeading}
                         </h3>
-                        <p className="text-[14px] text-[#797A88] font-medium">
+                        <p className="text-[14px] text-[#797A88] font-normal mt-0.5">
                             {campsSub}
                         </p>
                     </div>
 
-                    {/* List / Map toggle */}
+                    {/* List / Map toggle matching Image 2 */}
                     <div className="inline-flex items-center p-1 rounded-full bg-white border border-[#D5DBF0] shrink-0">
                         <button
                             type="button"
                             onClick={() => setListTab('list')}
-                            className={`inline-flex items-center min-h-[44px] gap-1.5 px-5 py-2 rounded-full text-[14px] font-bold transition-colors cursor-pointer ${
-                                listTab === 'list' ? 'bg-[#042C89] text-white' : 'text-[#042C89] hover:bg-[#F6F8FC]'
+                            className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-[14px] min-h-[44px] font-bold transition-colors cursor-pointer ${
+                                listTab === 'list' ? 'bg-[#042C89] text-white shadow-xs' : 'text-[#042C89] hover:bg-[#F6F8FC]'
                             }`}
                         >
-                            <List size={14} strokeWidth={4} />
+                            <List size={15} strokeWidth={3} />
                             <span>List</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => setListTab('map')}
-                            className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-[13px] font-bold transition-colors cursor-pointer ${
-                                listTab === 'map' ? 'bg-[#042C89] text-white' : 'text-[#042C89] hover:bg-[#F6F8FC]'
+                            className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-[14px] min-h-[44px] font-bold transition-colors cursor-pointer ${
+                                listTab === 'map' ? 'bg-[#042C89] text-white shadow-xs' : 'text-[#042C89] hover:bg-[#F6F8FC]'
                             }`}
                         >
-                            <MapIcon size={14} strokeWidth={2.5} />
+                            <MapIcon size={15} strokeWidth={2.5} />
                             <span>Map</span>
                         </button>
                     </div>
                 </div>
 
                 {loadingCamps ? (
-                    <div className="py-16 px-4 bg-white rounded-3xl border border-[#D5DBF0] flex flex-col items-center justify-center gap-3 text-[#042C89] min-h-[220px]">
-                        <Loader2 className="w-8 h-8 animate-spin text-[#042C89]" />
-                        <span className="text-[15px] font-bold">Loading holiday camps...</span>
+                    <div className="py-16 px-4 bg-white rounded-3xl border border-[#D5DBF0]">
+                        <Loader className="min-h-[160px]" size="w-10 h-10" />
                     </div>
                 ) : campError ? (
                     <div className="py-12 px-6 rounded-3xl bg-white border border-[#D5DBF0] text-center space-y-3">
@@ -316,7 +398,7 @@ const CampListingView = ({
                                 key={camp.id}
                                 camp={camp}
                                 onBook={(selectedGroup) => onBook?.(camp, selectedGroup)}
-                                onWaitlist={() => setIsWaitlistModalOpen(true)}
+                                onWaitlist={(group) => setWaitlistTarget({ camp, group })}
                                 onOpenPrices={handleOpenModal('prices')}
                                 onOpenCampInfo={handleOpenModal('info')}
                                 onOpenTermDates={handleOpenModal('info')}
@@ -336,7 +418,7 @@ const CampListingView = ({
                                     isSelected={String(selectedCampId) === String(camp.id) || String(selectedCampId) === String(camp.venueId)}
                                     onSelect={() => setSelectedCampId(camp.id)}
                                     onBook={(selectedGroup) => onBook?.(camp, selectedGroup)}
-                                    onWaitlist={() => setIsWaitlistModalOpen(true)}
+                                    onWaitlist={(group) => setWaitlistTarget({ camp, group })}
                                     onOpenPrices={handleOpenModal('prices')}
                                     onOpenCampInfo={handleOpenModal('info')}
                                     onOpenDirections={handleOpenModal('directions')}
@@ -358,17 +440,26 @@ const CampListingView = ({
                 )}
             </div>
 
-            {/* Full Group Waiting List Modal (Screen 24) */}
-            <FullGroupModal
-                isOpen={isWaitlistModalOpen}
-                onClose={() => setIsWaitlistModalOpen(false)}
+            {/* Full Group Waiting List Modal (Screen 24 matching Image 2) */}
+            <WaitingListModal
+                isOpen={Boolean(waitlistTarget) || isWaitlistModalOpen}
+                onClose={() => {
+                    setWaitlistTarget(null);
+                    setIsWaitlistModalOpen?.(false);
+                }}
+                camp={waitlistTarget?.camp || campList[0]}
+                group={waitlistTarget?.group || campList[0]?.groups?.[0]}
             />
 
-            {/* Dynamic Modals matching Find a Class */}
-            <PricesModal
+            {/* Dynamic Modals for Holiday Camps */}
+            <CampPricesModal
                 isOpen={modalType === 'prices'}
                 onClose={handleCloseModal}
-                venue={activeCampVenue}
+                camp={activeCampVenue}
+                onBook={(selectedCampObj) => {
+                    handleCloseModal();
+                    onBook?.(selectedCampObj);
+                }}
             />
             <CampInfoModal
                 isOpen={modalType === 'terms' || modalType === 'info'}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, ArrowRight, Calendar, Clock, LocateFixed, Loader2 } from 'lucide-react';
+import { X, Check, ArrowRight, Calendar, Clock, LocateFixed } from 'lucide-react';
+import Loader from '../Loader';
 import { showError, showSuccess } from '../../../utils/swalHelper';
 
 const BORDER = 'border-[#D9E1F1]';
@@ -501,7 +502,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader inline size="w-4 h-4" />
                     <span>Transferring...</span>
                   </>
                 ) : (

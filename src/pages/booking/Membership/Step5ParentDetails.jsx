@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowRight, ArrowLeft, Eye, EyeOff, Check, Loader2 } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Eye, EyeOff, Check } from 'lucide-react';
+import Loader from '../../../components/Loader';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
 const sssLogo2 = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/Samba-Connect-logo.png';
@@ -266,7 +267,7 @@ export function Step5ParentDetails({
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader inline size="w-4 h-4" />
               <span>Creating account...</span>
             </>
           ) : (

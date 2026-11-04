@@ -93,29 +93,37 @@ const chat = `${IMG_BASE}/chat.png`;
             {childrenList.map((child, idx) => {
               const childNumber = idx + 1;
               const childCompleted = isChildCompleted(idx);
-              const hasData = childCompleted && child && child.firstName;
-              const letter = hasData ? child.firstName.charAt(0).toUpperCase() : null;
+              const hasName = Boolean(child && (child.firstName || child.name));
+              const displayName = child?.firstName
+                ? `${child.firstName} ${child.lastName || ''}`.trim()
+                : (child?.name || `Child ${childNumber}`);
+              const letter = (child?.initial || child?.firstName || child?.name || 'C').charAt(0).toUpperCase();
+              const avatarBg = child?.avatarBg || (idx % 2 === 0 ? 'bg-[#00A6E3]' : 'bg-[#00D084]');
+
+              const subtext = childCompleted
+                ? (child?.ageGroupText || (child?.group || (child?.age ? `${child.age} Years` : 'Details next')))
+                : (child?.group || child?.ageGroupText || (child?.age ? `Age ${child.age}` : 'Details next'));
 
               return (
                 <div key={idx} className="flex items-center gap-3">
-                  {hasData ? (
-                    <div className="w-7 h-7 rounded-full bg-[#00A3E0] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
+                  {hasName ? (
+                    <div className={`w-7 h-7 rounded-full ${avatarBg} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs`}>
                       {letter}
                     </div>
                   ) : (
                     <div className="w-7 h-7 rounded-full bg-[#F1F5F9] text-[#94A3B8] flex items-center justify-center shrink-0">
-              <img src={user} alt="test " className="w-3" />
+                      <img src={user} alt="child" className="w-3" />
                     </div>
                   )}
 
                   <div className="min-w-0 flex-1">
-                    {hasData ? (
+                    {hasName ? (
                       <>
                         <div className="font-bold text-[#797A88] text-[15px] sm:text-[15px] leading-tight truncate">
-                          {child.firstName}
+                          {displayName}
                         </div>
-                        <div className="text-[12px] text-[#797A88] font-regular leading-none mt-0.5 truncate">
-                          {child.ageGroupText || `${child.age || '5'} Years · 7:15 – 8:15am`}
+                        <div className="text-[12px] text-[#797A88] font-normal leading-none mt-0.5 truncate">
+                          {subtext}
                         </div>
                       </>
                     ) : (

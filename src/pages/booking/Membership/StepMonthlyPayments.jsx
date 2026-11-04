@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Lock, Check, Building2, AlertCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lock, Check, Building2, AlertCircle } from 'lucide-react';
+import Loader from '../../../components/Loader';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
 
@@ -282,7 +283,7 @@ export function StepMonthlyPayments({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader inline size="w-4 h-4" />
                   <span>Confirming...</span>
                 </>
               ) : (

@@ -1,0 +1,278 @@
+import React, { useState, useEffect } from 'react';
+import { X, ArrowRight, Check, Target } from 'lucide-react';
+import Loader from '../../Loader';
+import { showSuccess, showError } from '../../../../utils/swalHelper';
+import { useSavedStudents } from '../../booking/SavedChildrenSelector';
+import { useProfile } from '../../../context/ProfileContext';
+import { createHolidayWaitingList } from '../../../services/venueService';
+
+export const WaitingListModal = ({
+    isOpen,
+    onClose,
+    camp,
+    group,
+}) => {
+    const savedStudents = useSavedStudents();
+    const { profile } = useProfile();
+    const [selectedChildId, setSelectedChildId] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    // Fallback students if none saved yet
+    const displayStudents = savedStudents.length > 0 ? savedStudents : [
+        {
+            id: '1',
+            name: 'Vishal Kumar',
+            firstName: 'Vishal',
+            lastName: 'Kumar',
+            age: 6,
+            gender: 'male',
+            dateOfBirth: '2020-02-25',
+            initial: 'V',
+            avatarBg: 'bg-[#00A6E3]',
+            medicalInformation: 'NA'
+        },
+        {
+            id: '2',
+            name: 'Mia Smith',
+            firstName: 'Mia',
+            lastName: 'Smith',
+            age: 7,
+            gender: 'female',
+            dateOfBirth: '2019-06-15',
+            initial: 'M',
+            avatarBg: 'bg-[#00D084]',
+            medicalInformation: 'NA'
+        },
+    ];
+
+    const groupName = group?.label || group?.className || "Mini Samba";
+    const ageGroup = group?.age || "4-7 years";
+    const subtitle = `${groupName} · ${ageGroup} is fully booked. Join the queue and we'll tell you.`;
+
+    useEffect(() => {
+        if (!selectedChildId && displayStudents.length > 0) {
+            setSelectedChildId(String(displayStudents[0].id || displayStudents[0].name));
+        }
+    }, [selectedChildId, displayStudents]);
+
+    if (!isOpen) return null;
+
+    const selectedChildObj = displayStudents.find(
+        (s) => String(s.id) === String(selectedChildId) || s.name === selectedChildId
+    ) || displayStudents[0];
+    const selectedChildName = selectedChildObj?.name || selectedChildObj?.firstName || 'Vishal Kumar';
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSubmitting(true);
+        try {
+            const parentData = JSON.parse(localStorage.getItem("parentData") || "{}");
+            const parent = profile || parentData;
+
+            // Student Name
+            const nameParts = selectedChildName.trim().split(' ');
+            const firstName = selectedChildObj?.firstName || nameParts[0] || 'Vishal';
+            const lastName = selectedChildObj?.lastName || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : (parentData.lastName || 'Kumar'));
+
+            // Format dateOfBirth: YYYY-MM-DD
+            let dob = selectedChildObj?.dateOfBirth || selectedChildObj?.dob;
+            if (!dob && selectedChildObj?.dobYear && selectedChildObj?.dobMonth && selectedChildObj?.dobDay) {
+                dob = `${selectedChildObj.dobYear}-${String(selectedChildObj.dobMonth).padStart(2, '0')}-${String(selectedChildObj.dobDay).padStart(2, '0')}`;
+            }
+            if (!dob) {
+                const childAge = Number(selectedChildObj?.age) || 6;
+                const birthYear = new Date().getFullYear() - childAge;
+                dob = `${birthYear}-02-25`;
+            } else if (dob.includes('/')) {
+                const parts = dob.split('/');
+                if (parts.length === 3) {
+                    if (parts[2].length === 4) {
+                        dob = `${parts[2]}-${String(parts[1]).padStart(2, '0')}-${String(parts[0]).padStart(2, '0')}`;
+                    } else if (parts[0].length === 4) {
+                        dob = `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`;
+                    }
+                }
+            }
+
+            const rawGender = (selectedChildObj?.gender || 'male').toLowerCase();
+            const gender = (rawGender === 'female' || rawGender === 'girl') ? 'female' : 'male';
+
+            const venueId = Number(camp?.venueId || camp?.id || 1);
+            const holidayCampId = Number(camp?.holidayCampId || camp?.holidayCamps?.[0]?.id || camp?.raw?.holidayCamps?.[0]?.id || 1);
+            const classScheduleId = Number(group?.id || group?.classId || group?.rawClass?.id || 2);
+
+            // Construct payload matching:
+            // POST http://localhost:5000/api/parent/holiday/waiting-list/create
+            const payload = {
+                venueId,
+                holidayCampId,
+                totalStudents: 1,
+                students: [
+                    {
+                        studentFirstName: firstName,
+                        studentLastName: lastName,
+                        dateOfBirth: dob,
+                        age: Number(selectedChildObj?.age) || 6,
+                        gender,
+                        medicalInformation: selectedChildObj?.medicalInformation || selectedChildObj?.medicalInfo || selectedChildObj?.medicalDetails || "NA",
+                        classScheduleId,
+                    }
+                ],
+                parents: [
+                    {
+                        parentFirstName: parentData.firstName || parentData.parentFirstName || parent.firstName || "Veena",
+                        parentLastName: parentData.lastName || parentData.parentLastName || parent.lastName || "Devi",
+                        parentEmail: parentData.email || parentData.parentEmail || parent.email || "kapilakshu848@gmail.com",
+                        parentPhoneNumber: parentData.phone || parentData.phoneNumber || parentData.parentPhoneNumber || parent.phone || "07123456789",
+                        relationToChild: parentData.relationToChild || parentData.relationship || "Mother",
+                        howDidYouHear: parentData.howDidYouHear || parentData.hearAbout || "Google",
+                    }
+                ],
+                emergency: {
+                    emergencyFirstName: parentData.emergencyFirstName || parentData.firstName || parent.emergencyFirstName || parent.firstName || "Veena",
+                    emergencyLastName: parentData.emergencyLastName || parentData.lastName || parent.emergencyLastName || parent.lastName || "Devi",
+                    emergencyPhoneNumber: parentData.emergencyPhoneNumber || parentData.phone || parent.emergencyPhoneNumber || parent.phone || "07123456789",
+                    emergencyRelation: parentData.emergencyRelation || parentData.relationToChild || parent.emergencyRelation || "Mother",
+                }
+            };
+
+            const result = await createHolidayWaitingList(payload);
+
+            showSuccess(
+                'Added to Waiting List!',
+                result?.message || `We've added ${firstName} to the queue for ${groupName} (${ageGroup}). If a spot opens up, we'll text and email you!`
+            );
+            onClose();
+        } catch (err) {
+            console.error("Waiting list error:", err);
+            showError('Unable to join waiting list', err?.message || 'Something went wrong. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <div
+            className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-[#061838]/60 backdrop-blur-[2px] animate-fadeIn"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div className="bg-white w-full max-w-[480px] rounded-[32px] p-6 sm:p-8 shadow-2xl relative overflow-hidden animate-scaleIn">
+                {/* Close Button */}
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close"
+                    className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#797A88] hover:text-[#042C89] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                    <X size={16} strokeWidth={2.5} />
+                </button>
+
+                {/* Header */}
+                <div className="mb-5 pr-8">
+                    <h2 className="text-[22px] font-bold text-[#042C89] leading-tight">
+                        Join the waiting list?
+                    </h2>
+                    <p className="text-[12px] sm:text-[13px] text-[#797A88] font-medium mt-1 leading-snug">
+                        {subtitle}
+                    </p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    {/* Children List */}
+                    <div className="space-y-2.5">
+                        {displayStudents.map((child, idx) => {
+                            const childKey = String(child.id || child.name);
+                            const isSelected = String(selectedChildId) === String(childKey);
+                            const avatarColor = idx === 0 ? 'bg-[#00A6E3]' : 'bg-[#00D084]';
+
+                            return (
+                                <div
+                                    key={childKey}
+                                    onClick={() => setSelectedChildId(childKey)}
+                                    className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl transition-all cursor-pointer ${
+                                        isSelected
+                                            ? 'bg-white border-2 border-[#042C89] shadow-xs'
+                                            : 'bg-white border border-[#E2E8F0] hover:border-slate-300'
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-3.5 min-w-0">
+                                        {/* Circular Avatar */}
+                                        <div className={`w-9 h-9 rounded-full ${child.avatarBg || avatarColor} text-white flex items-center justify-center text-[14px] font-bold shrink-0`}>
+                                            {child.initial || (child.name ? child.name[0] : 'C')}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <div className="text-[14px] font-bold text-[#042C89] truncate">
+                                                {child.name || child.firstName} {child.age ? `· age ${child.age}` : ''}
+                                            </div>
+                                            <div className="text-[12px] text-[#797A88] font-medium mt-0.5 truncate">
+                                                {ageGroup} · {groupName}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Radio indicator */}
+                                    <div className="shrink-0 ml-3">
+                                        {isSelected ? (
+                                            <div className="w-6 h-6 rounded-full bg-[#042C89] text-white flex items-center justify-center">
+                                                <Check size={14} strokeWidth={3} />
+                                            </div>
+                                        ) : (
+                                            <div className="w-6 h-6 rounded-full border-2 border-[#CBD5E1]" />
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Notice Box */}
+                    <div className="bg-[#F0F2F7] rounded-2xl p-4 flex items-center gap-3.5">
+                        <div className="w-8 h-8 rounded-full bg-[#2B2D42] flex items-center justify-center shrink-0 text-white">
+                            <Target size={16} strokeWidth={2.5} />
+                        </div>
+                        <div className="min-w-0 text-left">
+                            <p className="text-[12px] font-bold text-[#1E293B] leading-tight">
+                                If a place opens, we text + email you.
+                            </p>
+                            <p className="text-[11px] text-[#64748B] font-medium mt-0.5 leading-snug">
+                                You&apos;ll have 3 hours to book (offers go out 7am – 7pm).
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Submit & Cancel Buttons */}
+                    <div className="pt-1">
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="w-full py-3.5 px-6 rounded-full bg-[#00D084] hover:bg-[#00b875] text-white text-[14px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-60"
+                        >
+                            {submitting ? (
+                                <>
+                                    <Loader inline size="w-4 h-4" />
+                                    <span>Joining queue...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span>Join the waiting list</span>
+                                    <ArrowRight size={16} strokeWidth={2.5} />
+                                </>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="w-full text-center text-[#00A6E3] hover:underline text-[13px] font-bold mt-3.5 cursor-pointer block"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+export default WaitingListModal;

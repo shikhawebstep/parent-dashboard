@@ -8,6 +8,8 @@ export function ParkingModal({ isOpen, onClose, venue }) {
   const hasParking = venue?.hasParking ?? false;
   const isCongested = venue?.isCongested ?? false;
   const parkingNote = (venue?.parkingNote || '').trim();
+  const howToEnterFacility = (venue?.howToEnterFacility || '').trim();
+  const isHoliday = Boolean(venue?.isHoliday);
 
   const items = useMemo(() => {
     const list = [];
@@ -68,7 +70,7 @@ export function ParkingModal({ isOpen, onClose, venue }) {
       isOpen={isOpen}
       onClose={onClose}
       title="Parking"
-      subtitle={venueTitle}
+      subtitle={isHoliday ? `${venue?.category ? `${venue.category} · ` : ''}${venueTitle} · Holiday Camp` : venueTitle}
       maxWidth="max-w-[550px]"
       headerDivider={true}
     >
@@ -111,6 +113,20 @@ export function ParkingModal({ isOpen, onClose, venue }) {
             </p>
           </div>
         </div>
+
+        {howToEnterFacility && (
+          <div className="bg-[#EBF7FD] border border-[#C9D3F0] rounded-[20px] p-4 flex items-start gap-3.5 mt-3">
+            <span className="w-10 h-10 rounded-full bg-[#00A6E3] text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+              <Info className="w-5 h-5 text-white stroke-[3]" />
+            </span>
+            <div>
+              <p className="text-[13px] font-bold text-[#042C89] leading-tight">How to enter facility</p>
+              <p className="text-[13px] text-[#34353B] font-normal mt-1 leading-snug">
+                {howToEnterFacility}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </ModalShell>
   );

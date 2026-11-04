@@ -25,6 +25,7 @@ const HolidayCamps = () => {
         setDiscountCode,
         isWaitlistModalOpen,
         setIsWaitlistModalOpen,
+        isSubmitting,
         uniformPrice,
         totalToday,
         handleStartBooking,
@@ -65,6 +66,7 @@ const HolidayCamps = () => {
                 uniformPrice={uniformPrice}
                 totalToday={totalToday}
                 onConfirmPayment={handleConfirmPayment}
+                isSubmitting={isSubmitting}
             />
         );
     }

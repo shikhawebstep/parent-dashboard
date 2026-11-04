@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Container } from "../../../../components/common/Container";
 import { useToast } from "../../../../components/common/Toaster";
-import { Loader2, UserCheck } from "lucide-react";
+import { UserCheck } from "lucide-react";
+import Loader from "../../../../components/Loader";
 import { checkParentEmail, createWaitingListBooking } from "../../../../services/venueService";
 import { SambaLoginModal } from "../../Membership/SambaLoginModal";
 import { SavedChildrenSelector, useSavedStudents } from "../../../../components/booking/SavedChildrenSelector";
@@ -286,7 +287,7 @@ function NavButtons({ onBack, onNext, nextLabel = "Continue", loading = false, d
         >
           {loading ? (
             <span key="loading" className="inline-flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader inline size="w-4 h-4" />
               <span>Verifying...</span>
             </span>
           ) : (
@@ -305,23 +306,25 @@ function NavButtons({ onBack, onNext, nextLabel = "Continue", loading = false, d
 function StepWhoJoining({ venue, count, setCount, onNext, onBack, onOpenLogin, onSyncKids }) {
   const students = useSavedStudents();
   const hasSavedStudents = Array.isArray(students) && students.length > 0;
-  const [isManualCount, setIsManualCount] = useState(false);
   const [selectedChildIds, setSelectedChildIds] = useState(() => {
     if (hasSavedStudents) return [students[0].id];
     return [];
   });
 
-  const syncKids = (ids) => {
+  const syncKids = (ids, list = students) => {
     if (!onSyncKids) return;
-    const selectedObjs = students.filter((s) => ids.includes(s.id));
+    const selectedObjs = list.filter((s) => ids.includes(s.id));
     onSyncKids(selectedObjs);
   };
 
   useEffect(() => {
     if (hasSavedStudents && selectedChildIds.length > 0) {
-      syncKids(selectedChildIds);
+      syncKids(selectedChildIds, students);
+    } else if (hasSavedStudents && selectedChildIds.length === 0) {
+      setSelectedChildIds([students[0].id]);
+      syncKids([students[0].id], students);
     }
-  }, []);
+  }, [hasSavedStudents, students]);
 
   const handleToggleChild = (child) => {
     let nextIds;
@@ -333,7 +336,15 @@ function StepWhoJoining({ venue, count, setCount, onNext, onBack, onOpenLogin, o
     }
     setSelectedChildIds(nextIds);
     setCount(nextIds.length);
-    syncKids(nextIds);
+    syncKids(nextIds, students);
+  };
+
+  const handleAddChild = (newChild) => {
+    const nextIds = [...selectedChildIds, newChild.id];
+    setSelectedChildIds(nextIds);
+    setCount(nextIds.length);
+    const updatedList = [...students, newChild];
+    syncKids(nextIds, updatedList);
   };
 
   return (
@@ -344,17 +355,14 @@ function StepWhoJoining({ venue, count, setCount, onNext, onBack, onOpenLogin, o
       <Heading line1="Who’s joining" line2="the list?" />
 
       <p className="poppins text-[#797A88] text-[15px] sm:text-[16px] font-semibold mb-6 sm:mb-8">
-        {!isManualCount && hasSavedStudents
-          ? "Pick from your children. Details are already saved."
-          : "How many children would you like to add?"}
+        Pick from your children. Details are already saved.
       </p>
 
       <div className="mb-6">
         <SavedChildrenSelector
           selectedChildIds={selectedChildIds}
           onToggleChild={handleToggleChild}
-          isManualCount={isManualCount}
-          setIsManualCount={setIsManualCount}
+          onAddChild={handleAddChild}
           childrenCount={count}
           setChildrenCount={setCount}
         />
@@ -734,7 +742,7 @@ function StepJoin({
           >
             {isSubmitting ? (
               <span key="loading" className="inline-flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader inline size="w-4 h-4" />
                 <span>Joining...</span>
               </span>
             ) : (
@@ -776,21 +784,33 @@ function SummaryCard({ venue, count, kids, showChildren, onChange }) {
 
         <div className="px-6 py-5">
           <div className="pb-4 border-b border-[#E6EAF3] mb-4 space-y-3">
-            {showChildren ? (
+            {showChildren || kids.some((c) => Boolean(c.firstName?.trim() || c.name)) ? (
               kids.map((c, i) => {
+                const hasName = Boolean(c.firstName?.trim() || c.name);
+                const displayName = c.name || (c.firstName ? `${c.firstName} ${c.lastName || ''}`.trim() : `Child ${i + 1}`);
                 const g = groupFor(calcAge(c.dd, c.mm, c.yyyy));
+                const letter = (c.initial || c.firstName?.trim()[0] || c.name?.[0] || "?").toUpperCase();
+                const avatarBg = c.avatarBg || (i % 2 === 0 ? "bg-[#00A6E3]" : "bg-[#00D084]");
+                const subtext = g ? `${groupToYears(g)} · ${venue.shortDay} ${venue.slots[g]}` : (c.group || "Details next");
+
                 return (
                   <div key={i} className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-[30px] h-[30px] rounded-full bg-[#00A6E3] text-white poppins font-bold text-[13px] flex items-center justify-center shrink-0">
-                        {(c.firstName.trim()[0] || "?").toUpperCase()}
-                      </span>
+                      {hasName ? (
+                        <span className={`w-[30px] h-[30px] rounded-full ${avatarBg} text-white poppins font-bold text-[13px] flex items-center justify-center shrink-0`}>
+                          {letter}
+                        </span>
+                      ) : (
+                        <span className="w-[34px] h-[34px] rounded-full bg-[#EEF1F8] flex items-center justify-center shrink-0">
+                          <UserIcon size={16} />
+                        </span>
+                      )}
                       <div className="min-w-0">
                         <p className="poppins text-[#34353B] text-[14px] font-bold leading-tight truncate">
-                          {c.firstName || `Child ${i + 1}`}
+                          {displayName}
                         </p>
-                        <p className="poppins text-[#797A88] text-[12px]">
-                          {g ? `${groupToYears(g)} · ${venue.shortDay} ${venue.slots[g]}` : "Details next"}
+                        <p className="poppins text-[#797A88] text-[12px] truncate">
+                          {subtext}
                         </p>
                       </div>
                     </div>
@@ -833,7 +853,7 @@ function SummaryCard({ venue, count, kids, showChildren, onChange }) {
 
       <div className="flex items-center justify-between px-2 mt-6">
         <span className="poppins inline-flex items-center gap-2 text-[#042C89] text-[14px] font-bold">
-                <img src="/Samba-connect-images/chat.png" className="w-5 h-5" alt="" />
+                <img src="https://webstepdev.com/demo/syncoWebsiteImages/waitinglist/chat.png" className="w-5 h-5" alt="" />
           Questions? WhatsApp us
         </span>
         <span className="poppins text-[#797A88] text-[13px]">{venue.phone}</span>
@@ -889,9 +909,10 @@ const WhoJoining = ({ venue = DEFAULT_VENUE, selectedClass = null, onExit, onTri
   const handleSyncKidsFromSelector = (selectedObjs) => {
     if (!selectedObjs || selectedObjs.length === 0) return;
     setKids(
-      selectedObjs.map((s) => ({
+      selectedObjs.map((s, idx) => ({
         firstName: s.firstName || "",
         lastName: s.lastName || "",
+        name: s.name || `${s.firstName || ''} ${s.lastName || ''}`.trim(),
         dd: s.dobDay || "",
         mm: s.dobMonth || "",
         yyyy: s.dobYear || "",
@@ -899,6 +920,9 @@ const WhoJoining = ({ venue = DEFAULT_VENUE, selectedClass = null, onExit, onTri
         needs: s.medicalDetails || "None",
         allergies: s.medicalDetails || "",
         other: "",
+        group: s.group || "",
+        avatarBg: s.avatarBg || (idx % 2 === 0 ? "bg-[#00A6E3]" : "bg-[#00D084]"),
+        initial: (s.firstName?.[0] || 'C').toUpperCase()
       }))
     );
   };

@@ -56,6 +56,7 @@ export function PricesModal({ isOpen, onClose, venue }) {
   // Fetch full live venue details by ID if venue.paymentGroups is missing
   useEffect(() => {
     if (!isOpen || !venue) return;
+    if (venue.isHoliday) return; // Do not fetch weekly class venue for holiday camps
     const vId = venue.venueId != null ? venue.venueId : venue.id;
     const hasPlans = (venue.paymentGroups?.[0]?.paymentPlans?.length || 0) > 0;
 
@@ -226,7 +227,7 @@ export function PricesModal({ isOpen, onClose, venue }) {
       isOpen={isOpen}
       onClose={onClose}
       title="Prices"
-      subtitle={`${venueTitle} · weekly classes`}
+      subtitle={activeVenue?.isHoliday ? `${venueTitle} · Holiday Camp` : `${venueTitle} · weekly classes`}
       maxWidth={modalMaxWidth}
       headerDivider={true}
     >

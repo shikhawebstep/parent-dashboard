@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Check, Info, ArrowRight, Loader2 } from 'lucide-react';
+import { X, Check, Info, ArrowRight } from 'lucide-react';
+import Loader from '../Loader';
 import { showError, showSuccess } from '../../../utils/swalHelper';
 
 const reasons = [
@@ -413,7 +414,7 @@ const CancelMembershipModal = ({ isOpen, onClose, onSwitchToTransfer, booking, o
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader inline size="w-4 h-4" />
                     <span>Submitting...</span>
                   </>
                 ) : (

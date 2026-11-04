@@ -6,7 +6,6 @@ import {
     Check,
     MapPin,
     X,
-    Loader2,
     PartyPopper,
     Mail,
     User,
@@ -18,12 +17,14 @@ import {
     Phone,
     Info,
 } from "lucide-react";
+import Loader from "../Loader";
 import { motion, AnimatePresence } from "framer-motion";
 import Select from "react-select";
 import PhoneNumberInput from "../../commom/PhoneNumberInput";
 import { useCommon } from "../../context/CommonContext";
 import { useProfile } from "../../context/ProfileContext";
 import { showSuccess, showError } from "../../../utils/swalHelper";
+import { createHolidayWaitingList } from "../../services/venueService";
 
 // ── Dropdown options ──────────────────────────────────────────────────────────
 const genderOptions = [
@@ -474,14 +475,7 @@ const HolidayWaitingList = () => {
                 emergency,
             };
 
-            const API_URL = import.meta.env.VITE_API_BASE_URL || "";
-            const res = await fetch(`${API_URL}api/parent/holiday/book-a-waiting-list`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token || ""}` },
-                body: JSON.stringify(payload),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data?.message || "Something went wrong.");
+            await createHolidayWaitingList(payload);
             setFlowStep("D");
         } catch (err) {
             showError?.("Error", err?.message || "Something went wrong.");
@@ -1171,7 +1165,7 @@ const HolidayWaitingList = () => {
                                 >
                                     {isSubmitting ? (
                                         <>
-                                            <Loader2 size={16} className="animate-spin" />
+                                            <Loader inline size="w-4 h-4" />
                                             Adding to waitlist…
                                         </>
                                     ) : (
@@ -1379,7 +1373,7 @@ const HolidayWaitingList = () => {
                                     disabled={isSavingChild}
                                     className="w-full sm:w-auto font-semibold text-[14px] rounded-[12px] px-7 py-3 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0] flex items-center justify-center gap-2"
                                 >
-                                    {isSavingChild && <Loader2 className="animate-spin w-4 h-4" />}
+                                    {isSavingChild && <Loader inline size="w-4 h-4" />}
                                     Add Child
                                 </button>
                             </div>

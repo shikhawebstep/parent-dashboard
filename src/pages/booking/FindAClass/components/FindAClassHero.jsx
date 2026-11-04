@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Crosshair, ArrowRight, Loader2 } from 'lucide-react';
+import { Crosshair, ArrowRight } from 'lucide-react';
+import Loader from '../../../../components/Loader';
 import { Container } from '../../../../components/common/Container';
 import { AGE_GROUPS } from '../../../../data/findAClassData';
 import { findNearestVenue } from '../../../../services/venueService';
@@ -152,7 +153,7 @@ export function FindAClassHero({
                       className="text-[#00A6E3] hover:text-[#0B2A8A] font-bold text-[12px] flex items-center gap-1 whitespace-nowrap pl-2 transition-colors cursor-pointer shrink-0"
                     >
                       {isLocating ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Loader inline size="w-3.5 h-3.5" />
                       ) : (
                         <img src={locate} className="w-3 h-3" alt="" />
                       )}
@@ -276,7 +277,7 @@ export function FindAClassHero({
                   className="text-[#00A6E3] hover:text-[#042C89] font-bold text-[12px] flex items-center gap-1.5 whitespace-nowrap pl-2 transition-colors cursor-pointer shrink-0"
                 >
                   {isLocating ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader inline size="w-3.5 h-3.5" />
                   ) : (
                     <img src={locate} className="w-3" alt="" />
                   )}

@@ -177,17 +177,28 @@ export function FreeTrialPage() {
     setParentData((prev) => ({ ...prev, ...data }));
   };
 
-  // Sequential steps for logged-in parents: [1, 2, 'child-0', ..., 'parent', 'quick-question', 'success']
+  // Sequential steps:
+  // Step 1: Who's coming to play? (child selection)
+  // Step 2: Pick a date
+  // Child details and Parent details are skipped since child is selected from saved profile and parent is logged in
   const stepSequence = useMemo(() => {
     const list = [1, 2];
-    for (let i = 0; i < childrenCount; i++) {
-      list.push(`child-${i}`);
+
+    // If any child was manually added without saved details, ask for that child's details
+    const hasUnsavedChild = childrenData.slice(0, childrenCount).some((c) => !c?.firstName?.trim());
+    if (hasUnsavedChild) {
+      for (let i = 0; i < childrenCount; i++) {
+        if (!childrenData[i]?.firstName?.trim()) {
+          list.push(`child-${i}`);
+        }
+      }
     }
-    list.push('parent');
+
+    // Parent step is omitted as parent is already logged in on dashboard
     list.push('quick-question');
     list.push('success');
     return list;
-  }, [childrenCount]);
+  }, [childrenCount, childrenData]);
 
   const currentStepIdx = stepSequence.indexOf(currentStep);
 
@@ -219,10 +230,9 @@ export function FreeTrialPage() {
 
   // Estimate time label
   const estimateTime = useMemo(() => {
-    if (currentStep === 1 || currentStep === 2) return 'About 2 min';
-    if (typeof currentStep === 'string' && currentStep.startsWith('child-')) return 'About 90 sec';
-    if (currentStep === 'parent') return 'About 1 min';
-    if (currentStep === 'quick-question') return 'Last step';
+    if (currentStep === 1 || currentStep === 2) return 'About 1 min';
+    if (typeof currentStep === 'string' && currentStep.startsWith('child-')) return 'About 30 sec';
+    if (currentStep === 'quick-question') return 'Final step';
     return '';
   }, [currentStep]);
 

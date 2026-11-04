@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { X, Check } from "lucide-react";
+import Loader from "../Loader";
 import { useProfile } from "../../context/ProfileContext";
 import { showSuccess, showError } from "../../../utils/swalHelper";
 
@@ -250,7 +251,7 @@ const AddStudentModal = ({ isOpen, onClose, selectedBooking }) => {
                     <button onClick={handleSubmit} disabled={loading}
                         className="w-full sm:w-auto px-5 sm:px-6 py-2.5 rounded-[10px] sm:rounded-[12px] bg-[#0496FF] hover:bg-[#037ecc] disabled:opacity-60 text-white font-semibold flex items-center justify-center gap-2 transition text-sm sm:text-base">
                         {loading
-                            ? <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Adding...</>
+                            ? <><Loader inline size="w-4 h-4" /> Adding...</>
                             : <><Check size={16} /> Add Student</>
                         }
                     </button>

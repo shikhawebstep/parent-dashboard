@@ -1470,7 +1470,232 @@ export async function fetchHolidayCampById(campId) {
   }
 }
 
+/**
+ * Book a holiday camp: POST /api/parent/holiday/book-a-camp
+ */
+export async function bookHolidayCamp(payload) {
+  const token = localStorage.getItem('parentToken') || localStorage.getItem('token');
+  const myHeaders = new Headers();
+  myHeaders.append('Content-Type', 'application/json');
+  if (token) {
+    myHeaders.append('Authorization', `Bearer ${token}`);
+  }
+
+  const cleanBase = (BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  const url = `${cleanBase}/api/parent/holiday/book-a-camp`;
+
+  const requestOptions = {
+    method: 'POST',
+    headers: myHeaders,
+    body: JSON.stringify(payload),
+    redirect: 'follow',
+  };
+
+  console.log(`[bookHolidayCamp] Calling POST: ${url}`, payload);
+  let response;
+  try {
+    response = await fetch(url, requestOptions);
+    if (!response.ok && response.status === 404 && !cleanBase.includes('localhost:5000')) {
+      const localhostUrl = 'http://localhost:5000/api/parent/holiday/book-a-camp';
+      try {
+        const localRes = await fetch(localhostUrl, requestOptions);
+        if (localRes.ok) response = localRes;
+      } catch (_) {}
+    }
+  } catch (netErr) {
+    if (!cleanBase.includes('localhost:5000')) {
+      try {
+        response = await fetch('http://localhost:5000/api/parent/holiday/book-a-camp', requestOptions);
+      } catch (_) {
+        throw netErr;
+      }
+    } else {
+      throw netErr;
+    }
+  }
+
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    result = { message: text };
+  }
+
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || result?.error || `Failed to book holiday camp: ${response.status}`);
+  }
+
+  return result;
+}
+
+/**
+ * Apply discount code for Holiday Camp:
+ * POST http://localhost:5000/api/open/discount/apply/holiday
+ * Payload: { "code": "HOLIDAY10", "price": 35 }
+ * @param {{ code: string, price: number }} params
+ * @returns {Promise<Object>}
+ */
+export async function applyHolidayDiscount({ code, price }) {
+  const myHeaders = new Headers();
+  myHeaders.append("Content-Type", "application/json");
+
+  const raw = JSON.stringify({
+    code: String(code || "").trim(),
+    price: Number(price) || 35
+  });
+
+  const cleanBase = (BASE_URL || "http://localhost:5000").replace(/\/+$/, "");
+  const url = cleanBase + "/api/open/discount/apply/holiday";
+
+  const requestOptions = {
+    method: "POST",
+    headers: myHeaders,
+    body: raw,
+    redirect: "follow"
+  };
+
+  let response;
+  try {
+    response = await fetch(url, requestOptions);
+    if (!response.ok && response.status === 404 && !cleanBase.includes("localhost:5000")) {
+      try {
+        const localRes = await fetch("http://localhost:5000/api/open/discount/apply/holiday", requestOptions);
+        if (localRes.ok) response = localRes;
+      } catch (_) {}
+    }
+  } catch (netErr) {
+    if (!cleanBase.includes("localhost:5000")) {
+      try {
+        response = await fetch("http://localhost:5000/api/open/discount/apply/holiday", requestOptions);
+      } catch (_) {
+        throw netErr;
+      }
+    } else {
+      throw netErr;
+    }
+  }
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || result?.error || "Invalid discount code");
+  }
+  return result;
+}
+
+/**
+ * Apply discount code for Book Membership:
+ * POST http://localhost:5000/api/open/discount/apply
+ * Payload: { "starterPack": 89.99, "code": "HZWK5R" }
+ * @param {{ starterPack: number, code: string }} params
+ * @returns {Promise<Object>}
+ */
+export async function applyMembershipDiscount({ starterPack, code }) {
+  const myHeaders = new Headers();
+  myHeaders.append("Content-Type", "application/json");
+
+  const raw = JSON.stringify({
+    starterPack: Number(starterPack) || 89.99,
+    code: String(code || "").trim()
+  });
+
+  const cleanBase = (BASE_URL || "http://localhost:5000").replace(/\/+$/, "");
+  const url = cleanBase + "/api/open/discount/apply";
+
+  const requestOptions = {
+    method: "POST",
+    headers: myHeaders,
+    body: raw,
+    redirect: "follow"
+  };
+
+  let response;
+  try {
+    response = await fetch(url, requestOptions);
+    if (!response.ok && response.status === 404 && !cleanBase.includes("localhost:5000")) {
+      try {
+        const localRes = await fetch("http://localhost:5000/api/open/discount/apply", requestOptions);
+        if (localRes.ok) response = localRes;
+      } catch (_) {}
+    }
+  } catch (netErr) {
+    if (!cleanBase.includes("localhost:5000")) {
+      try {
+        response = await fetch("http://localhost:5000/api/open/discount/apply", requestOptions);
+      } catch (_) {
+        throw netErr;
+      }
+    } else {
+      throw netErr;
+    }
+  }
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || result?.error || "Invalid discount code");
+  }
+  return result;
+}
 
 
+/**
+ * Add to holiday camp waiting list:
+ * POST http://localhost:5000/api/parent/holiday/waiting-list/create
+ * @param {Object} payload
+ * @returns {Promise<Object>}
+ */
+export async function createHolidayWaitingList(payload) {
+  const token = localStorage.getItem('parentToken') || localStorage.getItem('token');
+  const myHeaders = new Headers();
+  myHeaders.append('Content-Type', 'application/json');
+  if (token) {
+    myHeaders.append('Authorization', `Bearer ${token}`);
+  }
 
+  const cleanBase = (BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  const url = `${cleanBase}/api/parent/holiday/waiting-list/create`;
 
+  const requestOptions = {
+    method: 'POST',
+    headers: myHeaders,
+    body: JSON.stringify(payload),
+    redirect: 'follow',
+  };
+
+  console.log(`[createHolidayWaitingList] Calling POST: ${url}`, payload);
+  let response;
+  try {
+    response = await fetch(url, requestOptions);
+    if (!response.ok && response.status === 404 && !cleanBase.includes('localhost:5000')) {
+      const localhostUrl = 'http://localhost:5000/api/parent/holiday/waiting-list/create';
+      try {
+        const localRes = await fetch(localhostUrl, requestOptions);
+        if (localRes.ok) response = localRes;
+      } catch (_) {}
+    }
+  } catch (netErr) {
+    if (!cleanBase.includes('localhost:5000')) {
+      try {
+        response = await fetch('http://localhost:5000/api/parent/holiday/waiting-list/create', requestOptions);
+      } catch (_) {
+        throw netErr;
+      }
+    } else {
+      throw netErr;
+    }
+  }
+
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    result = { message: text };
+  }
+
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || result?.error || `Failed to add to holiday waiting list: ${response.status}`);
+  }
+
+  return result;
+}

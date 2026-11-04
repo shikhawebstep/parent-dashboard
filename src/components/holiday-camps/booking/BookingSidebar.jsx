@@ -42,14 +42,14 @@ const BookingSidebar = ({
                 <div className="p-6 sm:p-7 space-y-4 text-[13px]">
                     <div className="flex justify-between items-center">
                         <span className="text-[#797A88] font-medium">Child</span>
-                        <span className={`font-bold ${bookingStep > 1 ? 'text-[#042C89]' : 'text-[#797A88]'}`}>
-                            {bookingStep > 1 ? (selectedChild || 'Child selected') : 'Next step'}
+                        <span className={`font-bold ${selectedChild ? 'text-[#042C89]' : 'text-[#797A88]'}`}>
+                            {selectedChild || (bookingStep > 1 ? 'Child selected' : 'Next step')}
                         </span>
                     </div>
                     <div className="flex justify-between items-center">
                         <span className="text-[#797A88] font-medium">Group</span>
-                        <span className={`font-bold ${bookingStep > 1 ? 'text-[#042C89]' : 'text-[#797A88]'}`}>
-                            {bookingStep > 1 ? (selectedCamp?.selectedGroup ? `${selectedCamp.selectedGroup.age} · ${selectedCamp.selectedGroup.label}` : (selectedCamp?.category || 'Camp Group')) : 'Next step'}
+                        <span className={`font-bold ${selectedCamp?.selectedGroup || selectedChild ? 'text-[#042C89]' : 'text-[#797A88]'}`}>
+                            {selectedCamp?.selectedGroup ? `${selectedCamp.selectedGroup.age} · ${selectedCamp.selectedGroup.label}` : (selectedCamp?.category || 'Camp Group')}
                         </span>
                     </div>
                     <div className="flex justify-between items-center">
@@ -80,7 +80,7 @@ const BookingSidebar = ({
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 text-[14px] font-bold text-[#042C89] hover:underline cursor-pointer pt-2"
                 >
-                    <img src="/Samba-connect-images/chat.png" className="w-5 h-5" alt="" />
+                    <img src="https://webstepdev.com/demo/syncoWebsiteImages/waitinglist/chat.png" className="w-5 h-5" alt="" />
                     <span>Questions? WhatsApp us</span>
                 </a>
             </div>

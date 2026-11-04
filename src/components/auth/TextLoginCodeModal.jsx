@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Phone, ArrowRight, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { X, Phone, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import Loader from '../Loader';
 import { showError, showSuccess } from '../../../utils/swalHelper';
 import axios from 'axios';
 
@@ -288,7 +289,7 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
             >
               {isLoading ? (
                 <>
-                  <Loader2 size={18} className="animate-spin" />
+                  <Loader inline size="w-4 h-4" />
                   <span>Sending code...</span>
                 </>
               ) : (
@@ -335,7 +336,7 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
             >
               {isLoading ? (
                 <>
-                  <Loader2 size={18} className="animate-spin" />
+                  <Loader inline size="w-4 h-4" />
                   <span>Verifying code...</span>
                 </>
               ) : (

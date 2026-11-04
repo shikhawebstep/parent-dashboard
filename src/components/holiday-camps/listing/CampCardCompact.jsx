@@ -15,10 +15,14 @@ const CampCardCompact = ({
     if (!camp) return null;
 
     const categoryTitle = camp.category || camp.holidayCampName || 'Holiday Camp';
-    const venueName = camp.name || camp.venueName || 'NA';
-    const distanceStr = camp.distance || '-';
-    const addressStr = camp.address || 'NA';
+    const venueName = camp.name || camp.venueName || '';
+    const distanceStr = camp.distance || '';
+    const addressStr = camp.address || '';
     const groups = Array.isArray(camp.groups) ? camp.groups : [];
+
+    const firstBookableIdx = groups.findIndex(
+        (g) => !(g.status === 'full' || g.isFull || g.capacity === 0)
+    );
 
     return (
         <div
@@ -32,16 +36,20 @@ const CampCardCompact = ({
             {/* Top Row: Camp tag, Venue Name, Distance */}
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#00A6E3] block mb-0.5 truncate">
-                        {categoryTitle}
-                    </span>
+                    {categoryTitle && (
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#00A6E3] block mb-0.5 truncate">
+                            {categoryTitle}
+                        </span>
+                    )}
                     <h4 className="text-[17px] sm:text-[18px] font-bold text-[#042C89] leading-tight">
                         {venueName}
                     </h4>
-                    <div className="flex items-center gap-1.5 text-[13px] text-[#797A88] mt-1">
-                        <MapPin size={13} className="text-[#00A6E3] shrink-0" />
-                        <span className="truncate">{addressStr}</span>
-                    </div>
+                    {addressStr && (
+                        <div className="flex items-center gap-1.5 text-[13px] text-[#797A88] mt-1">
+                            <MapPin size={13} className="text-[#00A6E3] shrink-0" />
+                            <span className="truncate">{addressStr}</span>
+                        </div>
+                    )}
                 </div>
 
                 {distanceStr && distanceStr !== '-' && (
@@ -56,14 +64,14 @@ const CampCardCompact = ({
                 <div className="flex items-center gap-2">
                     {(camp.dates || camp.month) && (
                         <span className="px-2.5 py-1 rounded-lg bg-[#FFDE14] text-[#042C89] text-[12px] font-bold">
-                            {camp.month !== '-' ? `${camp.month} ` : ''}{camp.dates !== '-' ? camp.dates : ''}{camp.days && camp.days !== '-' ? ` · ${camp.days}` : ''}
+                            {camp.month ? `${camp.month} ` : ''}{camp.dates ? camp.dates : ''}{camp.days ? ` · ${camp.days}` : ''}
                         </span>
                     )}
                 </div>
 
                 {camp.price != null && (
                     <div className="flex items-baseline gap-1">
-                        <span className="text-[18px] font-gasoek text-[#042C89]">
+                        <span className="text-[18px] font-black font-sans text-[#042C89]">
                             £{camp.price}
                         </span>
                         <span className="text-[11px] font-bold text-[#797A88]">per child</span>
@@ -75,7 +83,9 @@ const CampCardCompact = ({
             {groups.length > 0 && (
                 <div className="space-y-2 pt-0.5">
                     {groups.slice(0, 3).map((g, idx) => {
-                        const isFull = g.isFull || g.status === 'full';
+                        const isFull = g.isFull || g.status === 'full' || g.capacity === 0;
+                        const isFirstBookable = !isFull && idx === firstBookableIdx;
+
                         return (
                             <div
                                 key={g.id || g.classId || idx}
@@ -98,9 +108,9 @@ const CampCardCompact = ({
                                             e.stopPropagation();
                                             onWaitlist?.(g);
                                         }}
-                                        className="px-3.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#d8ecf9] text-[#042C89] text-[12px] font-bold shrink-0 transition cursor-pointer"
+                                        className="bg-[#E6EEFB] hover:bg-[#d8e6f8] text-[#042C89] px-3.5 py-1.5 rounded-full text-[12px] font-bold shrink-0 transition cursor-pointer"
                                     >
-                                        Waitlist
+                                        Waiting list
                                     </button>
                                 ) : (
                                     <button
@@ -109,7 +119,9 @@ const CampCardCompact = ({
                                             e.stopPropagation();
                                             onBook?.(g);
                                         }}
-                                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[12px] font-bold shrink-0 transition shadow-xs cursor-pointer"
+                                        className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[12px] font-bold shrink-0 transition shadow-xs cursor-pointer ${
+                                            isFirstBookable ? 'ring-[2px] ring-[#FFDE14] ring-offset-1' : ''
+                                        }`}
                                     >
                                         <span>Book</span>
                                         <ArrowRight size={12} strokeWidth={2.5} />
@@ -129,7 +141,7 @@ const CampCardCompact = ({
                         e.stopPropagation();
                         onOpenPrices?.(camp);
                     }}
-                    className="px-3 py-1 rounded-full bg-[#F3F6FB] hover:bg-[#E7ECF7] text-[#042C89] text-[11px] font-bold transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-[#F6F8FC] hover:bg-[#E9EEF9] text-[#042C89] text-[11px] font-bold transition cursor-pointer"
                 >
                     Prices
                 </button>
@@ -139,7 +151,7 @@ const CampCardCompact = ({
                         e.stopPropagation();
                         onOpenCampInfo?.(camp);
                     }}
-                    className="px-3 py-1 rounded-full bg-[#F3F6FB] hover:bg-[#E7ECF7] text-[#042C89] text-[11px] font-bold transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-[#F6F8FC] hover:bg-[#E9EEF9] text-[#042C89] text-[11px] font-bold transition cursor-pointer"
                 >
                     Camp info
                 </button>
@@ -149,7 +161,7 @@ const CampCardCompact = ({
                         e.stopPropagation();
                         onOpenDirections?.(camp);
                     }}
-                    className="px-3 py-1 rounded-full bg-[#F3F6FB] hover:bg-[#E7ECF7] text-[#042C89] text-[11px] font-bold transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-[#F6F8FC] hover:bg-[#E9EEF9] text-[#042C89] text-[11px] font-bold transition cursor-pointer"
                 >
                     Directions
                 </button>
@@ -159,7 +171,7 @@ const CampCardCompact = ({
                         e.stopPropagation();
                         onOpenParking?.(camp);
                     }}
-                    className="px-3 py-1 rounded-full bg-[#F3F6FB] hover:bg-[#E7ECF7] text-[#042C89] text-[11px] font-bold transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-[#F6F8FC] hover:bg-[#E9EEF9] text-[#042C89] text-[11px] font-bold transition cursor-pointer"
                 >
                     Parking
                 </button>
