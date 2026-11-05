@@ -1,10 +1,40 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight, Tag, List, BookOpen, Check, Sparkles } from 'lucide-react';
 import { TermsModal } from './TermsModal';
 import { PaymentModal } from './PaymentModal';
 import { ChildAvatar } from './ChildAvatar';
+import { applyMembershipDiscount } from '../../../services/venueService';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
+
+// Resolves clean API base URL for open endpoints
+const rawBaseUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'https://api.grabbite.com/';
+const API_BASE = rawBaseUrl.replace(/\/+$/, '');
+
+// Extracts discount amount supporting both flat values and percentage discounts
+const getDiscountFromResponse = (data, totalStarterPack = 0) => {
+  if (!data) return 0;
+  // 1. Direct discount properties
+  const direct = data.discount ?? data.data?.discount ?? data.discountAmount ?? data.data?.discountAmount;
+  if (direct != null && !Number.isNaN(Number(direct)) && Number(direct) > 0) {
+    return Number(direct);
+  }
+  // 2. Type based (e.g. percentage or fixed value in data)
+  const d = data.data || data;
+  if (d?.type === 'percentage' && d?.value != null) {
+    const pct = Number(d.value);
+    if (!Number.isNaN(pct) && pct > 0) {
+      return (Number(totalStarterPack) * pct) / 100;
+    }
+  }
+  if (d?.finalPrice != null && Number(d.finalPrice) > 0) {
+    return Math.max(0, Number(totalStarterPack) - Number(d.finalPrice));
+  }
+  if (d?.value != null && !Number.isNaN(Number(d.value)) && Number(d.value) > 0) {
+    return Number(d.value);
+  }
+  return 0;
+};
 
 export function Step7CheckAndPay({
   selectedPlan,
@@ -21,8 +51,10 @@ export function Step7CheckAndPay({
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [discountCode, setDiscountCode] = useState('');
-  const [appliedDiscount, setAppliedDiscount] = useState(0);
+  const [appliedDiscount, setAppliedDiscount] = useState(0); // sirf starter pack ka discount
+  const [appliedCode, setAppliedCode] = useState('');
   const [discountMessage, setDiscountMessage] = useState('');
+  const [isApplying, setIsApplying] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(true);
   const [mediaConsent, setMediaConsent] = useState(false);
 
@@ -55,6 +87,10 @@ export function Step7CheckAndPay({
   const starterPricePerChild = isTransfer ? 0.0 : (baseStarterPrice - trialDiscountPerChild);
   const starterPackTotal = starterPricePerChild * totalChildren;
 
+  // Promo discount (sirf starter pack par, starter pack se zyada nahi ghatega)
+  const starterDiscount = Math.min(appliedDiscount, starterPackTotal);
+  const starterPackAfterDiscount = starterPackTotal - starterDiscount;
+
   // Delivery fee calculation (£4.99 for 1st, +£2.00 for subsequent children; £0 for transfers)
   const deliveryFee = isTransfer ? 0.0 : (totalChildren === 1 ? 4.99 : 4.99 + (totalChildren - 1) * 2.0);
 
@@ -62,21 +98,73 @@ export function Step7CheckAndPay({
   const nextDebitDate = paymentBreakdown?.nextMonthDirectDebit || 'NA';
 
   // Total Today calculation
-  const totalTodayNum = Math.max(0, sessionsTotal + starterPackTotal + deliveryFee - appliedDiscount);
+  const totalTodayNum = Math.max(0, sessionsTotal + starterPackAfterDiscount + deliveryFee);
   const totalTodayFormatted = totalTodayNum.toFixed(2);
 
-  const handleApplyDiscount = () => {
-    if (!discountCode.trim()) return;
-    const clean = discountCode.trim().toUpperCase();
-    if (clean === 'SAMBA10' || clean === 'SAVE10') {
-      const discountVal = 10;
-      setAppliedDiscount(discountVal);
-      setDiscountMessage('Code applied! £10 discount saved.');
-    } else if (clean === 'FREEDEL') {
-      setAppliedDiscount(deliveryFee);
-      setDiscountMessage(`Free delivery applied! Saved £${deliveryFee.toFixed(2)}.`);
-    } else {
-      setDiscountMessage('Invalid discount code.');
+  // Bachhon ki sankhya / trial / transfer badle toh purana discount reset karo
+  useEffect(() => {
+    setAppliedDiscount(0);
+    setAppliedCode('');
+    setDiscountMessage('');
+  }, [totalChildren, isTrialOffer, isTransfer]);
+
+  const handleApplyDiscount = async () => {
+    const code = discountCode.trim();
+    if (!code || isApplying) return;
+
+    if (starterPackTotal <= 0) {
+      setAppliedDiscount(0);
+      setAppliedCode('');
+      setDiscountMessage('No starter pack charge to apply a code on.');
+      return;
+    }
+
+    setIsApplying(true);
+    setDiscountMessage('');
+
+    try {
+      let data = null;
+      try {
+        data = await applyMembershipDiscount({
+          starterPack: Number(starterPackTotal.toFixed(2)),
+          code,
+        });
+      } catch (helperErr) {
+        // Fallback: direct call to correct API endpoint
+        const res = await fetch(`${API_BASE}/api/open/discount/apply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            starterPack: Number(starterPackTotal.toFixed(2)),
+            code,
+          }),
+        });
+        data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.status === false) {
+          throw new Error(data?.message || data?.error || helperErr?.message || 'Invalid discount code.');
+        }
+      }
+
+      const discountVal = getDiscountFromResponse(data, starterPackTotal);
+
+      if (!(discountVal > 0)) {
+        setAppliedDiscount(0);
+        setAppliedCode('');
+        setDiscountMessage(data?.message || data?.error || 'Invalid discount code.');
+        return;
+      }
+
+      const effective = Math.min(discountVal, starterPackTotal);
+      setAppliedDiscount(effective);
+      setAppliedCode(code.toUpperCase());
+      setDiscountMessage(`Code applied! £${effective.toFixed(2)} off the starter pack.`);
+    } catch (err) {
+      console.error('Error applying discount code:', err);
+      setAppliedDiscount(0);
+      setAppliedCode('');
+      setDiscountMessage(err?.message || 'Could not apply code. Please try again.');
+    } finally {
+      setIsApplying(false);
     }
   };
 
@@ -97,9 +185,10 @@ export function Step7CheckAndPay({
         agreedToTerms,
         mediaConsent,
         totalChildren,
-        starterPackTotal: starterPackTotal.toFixed(2),
+        starterPackTotal: starterPackAfterDiscount.toFixed(2),
+        discountAmount: starterDiscount.toFixed(2),
         deliveryFee: deliveryFee.toFixed(2),
-        discountCode: appliedDiscount > 0 ? discountCode : null,
+        discountCode: starterDiscount > 0 ? appliedCode : null,
         isTrialOffer
       });
     }
@@ -204,7 +293,12 @@ export function Step7CheckAndPay({
               )}
             </div>
             <span className="font-bold text-[#0B2A8A]">
-              £{starterPackTotal.toFixed(2)}
+              {starterDiscount > 0 && (
+                <span className="line-through text-[#94A3B8] font-medium mr-1.5">
+                  £{starterPackTotal.toFixed(2)}
+                </span>
+              )}
+              £{starterPackAfterDiscount.toFixed(2)}
             </span>
           </div>
 
@@ -228,11 +322,11 @@ export function Step7CheckAndPay({
             </span>
           </div>
 
-          {/* Applied discount code */}
-          {appliedDiscount > 0 && (
+          {/* Applied discount code (starter pack par) */}
+          {starterDiscount > 0 && (
             <div className="flex items-center justify-between text-[#0D7A4A] font-bold">
-              <span>Promo code discount</span>
-              <span>-£{appliedDiscount.toFixed(2)}</span>
+              <span>Promo code ({appliedCode}) on starter pack</span>
+              <span>-£{starterDiscount.toFixed(2)}</span>
             </div>
           )}
         </div>
@@ -263,7 +357,13 @@ export function Step7CheckAndPay({
               type="text"
               value={discountCode}
               onChange={(e) => setDiscountCode(e.target.value)}
-              placeholder="Discount code (e.g. SAMBA10)"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleApplyDiscount();
+                }
+              }}
+              placeholder="Discount code"
               className="w-full h-[50px] pl-11 pr-4 rounded-full bg-white border border-[#CBD5E1] text-[14px] font-medium text-[#042C89] placeholder-[#94A3B8] outline-none focus:border-[#042C89]"
             />
           </div>
@@ -271,20 +371,21 @@ export function Step7CheckAndPay({
           <button
             type="button"
             onClick={handleApplyDiscount}
-            className="h-[50px] px-6 sm:px-7 rounded-full bg-[#E8F3FA] hover:bg-[#d9ecf7] text-[#042C89] font-bold text-[14px] transition-all cursor-pointer active:scale-95"
+            disabled={isApplying || !discountCode.trim()}
+            className="h-[50px] px-6 sm:px-7 rounded-full bg-[#E8F3FA] hover:bg-[#d9ecf7] disabled:opacity-50 disabled:cursor-not-allowed text-[#042C89] font-bold text-[14px] transition-all cursor-pointer active:scale-95"
           >
-            Apply
+            {isApplying ? 'Applying...' : 'Apply'}
           </button>
         </div>
 
         {discountMessage && (
-          <p className={`text-xs px-2 ${appliedDiscount > 0 ? 'text-[#0D7A4A] font-bold' : 'text-red-500'}`}>
+          <p className={`text-xs px-2 ${starterDiscount > 0 ? 'text-[#0D7A4A] font-bold' : 'text-red-500'}`}>
             {discountMessage}
           </p>
         )}
 
         <p className="text-[11px] sm:text-[12px] text-[#797A88] px-2">
-          Codes apply to pro-rata sessions and starter pack.
+          Codes apply to the starter pack only.
         </p>
       </div>
 

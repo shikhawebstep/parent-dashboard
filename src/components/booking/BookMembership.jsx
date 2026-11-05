@@ -405,20 +405,11 @@ const BookMembership = () => {
     }
     if (searchParams.has("offer")) {
       const v = (searchParams.get("offer") || "").toLowerCase().trim();
-      if (v === "24h" || v === "true" || v.includes("discount") || v.includes("starter")) return true;
-    }
-    if (searchParams.get("isTrialConversion") === "true" || searchParams.get("isTrialConversion") === "1") {
-      return true;
-    }
-    if (searchParams.get("completedTrial") === "true" || searchParams.get("trialOffer") === "true") {
-      return true;
+      if (v === "24h" || v.includes("discount") || v.includes("starter")) return true;
     }
     if (searchParams.has("starterPackDiscount") || searchParams.has("trialDiscount")) {
       const v = (searchParams.get("starterPackDiscount") || searchParams.get("trialDiscount") || "").toLowerCase().trim();
       if (v !== "false" && v !== "0" && v !== "no") return true;
-    }
-    if (searchParams.get("trialId")) {
-      return true;
     }
     return false;
   }, [searchParams]);

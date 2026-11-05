@@ -1100,10 +1100,7 @@ const MyBookings = () => {
                                         <span className="absolute -top-[11px] left-6 z-10 bg-[#00D084] text-[#042C89] font-bold text-[11px] h-[22px] px-3 rounded-full inline-flex items-center">
                                             Next up
                                         </span>
-                                    ) : item.isTrialAttended ? (
-                                        <span className="absolute -top-[11px] left-6 z-10 bg-[#FFDE14] text-[#042C89] font-extrabold text-[11px] h-[22px] px-3 rounded-full inline-flex items-center">
-                                            24-hr starter pack discount
-                                        </span>
+
                                     ) : item.isOfferMade ? (
                                         <span className="absolute -top-[11px] left-6 z-10 bg-[#FFDE14] text-[#042C89] font-extrabold text-[11px] h-[22px] px-3 rounded-full inline-flex items-center">
                                             Offer made · 3h to book
@@ -1368,7 +1365,7 @@ const MyBookings = () => {
                                                             onClick={() => navigate(`/book-membership?bookingId=${item.id}&isTrialConversion=true`)}
                                                             className="h-10 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] transition cursor-pointer whitespace-nowrap shadow-xs"
                                                         >
-                                                            Join now (Claim 50%  off)
+                                                            Join now
                                                         </button>
                                                     ) : item.isTrialAbsent ? (
                                                         <button

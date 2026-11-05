@@ -245,27 +245,15 @@ export function MembershipPage() {
       const v = (searchParams.get('discount') || '').toLowerCase().trim();
       if (v !== 'false' && v !== '0' && v !== 'no') return true;
     }
-    // 2. 'offer' parameter: e.g. ?offer=24h, ?offer=true, ?offer=starter-pack, ?offer=discount
+    // 2. 'offer' parameter: e.g. ?offer=24h, ?offer=starter-pack, ?offer=discount
     if (searchParams.has('offer')) {
       const v = (searchParams.get('offer') || '').toLowerCase().trim();
-      if (v === '24h' || v === 'true' || v.includes('discount') || v.includes('starter')) return true;
+      if (v === '24h' || v.includes('discount') || v.includes('starter')) return true;
     }
-    // 3. 'isTrialConversion' parameter from dashboard navigation
-    if (searchParams.get('isTrialConversion') === 'true' || searchParams.get('isTrialConversion') === '1') {
-      return true;
-    }
-    // 4. 'completedTrial' or 'trialOffer'
-    if (searchParams.get('completedTrial') === 'true' || searchParams.get('trialOffer') === 'true') {
-      return true;
-    }
-    // 5. 'starterPackDiscount' or 'trialDiscount'
+    // 3. 'starterPackDiscount' or 'trialDiscount'
     if (searchParams.has('starterPackDiscount') || searchParams.has('trialDiscount')) {
       const v = (searchParams.get('starterPackDiscount') || searchParams.get('trialDiscount') || '').toLowerCase().trim();
       if (v !== 'false' && v !== '0' && v !== 'no') return true;
-    }
-    // 6. 'trialId'
-    if (searchParams.get('trialId')) {
-      return true;
     }
     return false;
   }, [searchParams]);
