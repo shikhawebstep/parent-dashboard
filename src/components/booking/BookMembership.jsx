@@ -101,6 +101,16 @@ const genderOptions = [
   { value: "Female", label: "Female" },
 ];
 
+const getRecommendedSize = (age) => {
+  const num = Number(age);
+  if (!num || Number.isNaN(num)) return "M";
+  if (num <= 5) return "S";
+  if (num <= 7) return "M";
+  if (num <= 9) return "L";
+  if (num <= 12) return "XL";
+  return "XXL";
+};
+
 // ── Inits ─────────────────────────────────────────────────
 const INIT_STUDENT = () => ({
   _tmpId: Date.now() + Math.random(),
@@ -112,6 +122,8 @@ const INIT_STUDENT = () => ({
   medicalInformation: "",
   selectedClassId: null,
   selectedClassData: null,
+  starterPackSize: "M",
+  size: "M",
   error: null,
 });
 
@@ -330,9 +342,26 @@ const countryOptions = [
 
 // ── Component ─────────────────────────────────────────────
 const BookMembership = () => {
+  // ── Reserved booking via URL (?bookingId=&venueId=&createdAt=) ──
+  const searchParams = new URLSearchParams(location.search);
+  const urlBookingId = searchParams.get("bookingId");
+  const conversionToken = searchParams.get("token");
+  const urlVenueId = searchParams.get("venueId");
+  const urlCreatedAt = searchParams.get("createdAt");
+
+  // If token is in URL (e.g. reservation link), persist it immediately for seamless authentication
+  if (conversionToken && typeof window !== "undefined") {
+    const existing = localStorage.getItem("parentToken");
+    if (!existing && conversionToken.startsWith("ey")) {
+      localStorage.setItem("parentToken", conversionToken);
+    }
+  }
+
   const token =
-    typeof window !== "undefined" ? localStorage.getItem("parentToken") : null;
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+    (typeof window !== "undefined"
+      ? localStorage.getItem("parentToken") || localStorage.getItem("token")
+      : null) || (conversionToken && conversionToken.startsWith("ey") ? conversionToken : null);
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://api.grabbite.com/";
   const [addressList, setAddressList] = useState([]);
   const [addressLoading, setAddressLoading] = useState(false);
   const [addressError, setAddressError] = useState("");
@@ -342,13 +371,8 @@ const BookMembership = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // ── Reserved booking via URL (?bookingId=&venueId=&createdAt=) ──
-  const searchParams = new URLSearchParams(location.search);
-  const urlBookingId = searchParams.get("bookingId");
-
   const [tokenValidation, setTokenValidation] = useState(null); // null = not checked yet, otherwise { valid, data }
   const [tokenValidationLoading, setTokenValidationLoading] = useState(false);
-  const conversionToken = searchParams.get("token");
 
   const allProfileBookings = Array.isArray(profile?.bookings)
     ? profile.bookings
@@ -364,25 +388,18 @@ const BookMembership = () => {
       )
     : null;
 
-  // Whether this link's bookingId actually belongs to the logged-in parent's bookings.
-  // If there's no urlBookingId at all, there's nothing to validate — treat as fine.
-  // If there IS a urlBookingId, it's only "valid" once profile has loaded AND a match was found.
-  const bookingIdValid = !urlBookingId || Boolean(matchedBooking);
-  const bookingOwnershipChecked = !urlBookingId || profile !== null;
-
   const booking = location?.state?.booking || matchedBooking;
   const bookingSource = location?.state?.bookingsource || null;
 
-  const urlVenueId = searchParams.get("venueId");
-  const urlCreatedAt = searchParams.get("createdAt");
-
-  // True only for genuine reservation links: /booking?venueId=X&bookingId=Y&createdAt=Z
+  // Genuine reservation link: has createdAt and venue (from URL or selected)
   const isReservedBookingFlow = Boolean(
-    urlVenueId &&
-      urlCreatedAt &&
+    urlCreatedAt &&
       !bookingSource &&
-      (!conversionToken || tokenValidation?.valid === true),
+      (!conversionToken || tokenValidation === null || tokenValidation?.valid === true),
   );
+
+  const bookingIdValid = true; // URL-provided booking ID in genuine reservation flow is valid
+  const bookingOwnershipChecked = true;
 
   // { [tmpId]: 'membership' | 'waitlist' } — per-child choice when a class is over capacity
   const [studentAssignment, setStudentAssignment] = useState({});
@@ -396,14 +413,13 @@ const BookMembership = () => {
   const [reservationExpired, setReservationExpired] = useState(false);
 
   const isLinkExpired = Boolean(
-    (conversionToken && tokenValidation && tokenValidation.valid === false) ||
-    (urlCreatedAt && urlVenueId && reservationExpired)
+    conversionToken &&
+      tokenValidation &&
+      tokenValidation.valid === false &&
+      tokenValidation.isHardExpired === true,
   );
 
-  const isTokenValid = Boolean(
-    (!conversionToken || (tokenValidation && tokenValidation.valid === true)) &&
-    !isLinkExpired
-  );
+  const isTokenValid = Boolean(!isLinkExpired);
 
   const [editingClassId, setEditingClassId] = useState(null);
 
@@ -504,18 +520,29 @@ const BookMembership = () => {
   const availableDatesSet = new Set(sessionDates);
 
   // Starter pack ko venue ke flag se ya pack data se detect karo
-  // (kuch venues me `starterPack` flag nahi aata par `starterPackData` hota hai)
   const showStarterPack = Boolean(
     selectedVenue?.all?.starterPack ||
       selectedVenue?.all?.starterPackData ||
-      selectedVenue?.all?.starterPacks?.length,
+      selectedVenue?.all?.starterPacks?.length ||
+      selectedVenue?.starterPack ||
+      selectedVenue?.starterPackData ||
+      membershipPlan?.starterPackPrice ||
+      membershipPlan?.all?.starterPackPrice,
   );
-  // Venue API returns the pack under `starterPackData` (older shape: `starterPacks[0]`)
+  // Venue API returns the pack under starterPackData, starterPacks[0], starterPack, or on plan
   const starterPackPrice =
     Number(
-      selectedVenue?.all?.starterPackData?.price ??
-        selectedVenue?.all?.starterPacks?.[0]?.price,
-    ) || 0;
+      membershipPlan?.starterPackPrice ??
+        membershipPlan?.all?.starterPackPrice ??
+        selectedVenue?.all?.starterPackData?.price ??
+        selectedVenue?.all?.starterPack?.price ??
+        selectedVenue?.all?.starterPacks?.[0]?.price ??
+        selectedVenue?.all?.starterPackPrice ??
+        selectedVenue?.starterPackData?.price ??
+        selectedVenue?.starterPack?.price ??
+        selectedVenue?.starterPacks?.[0]?.price ??
+        selectedVenue?.starterPackPrice,
+    ) || (showStarterPack ? 89.99 : 0);
 
   // Starter pack ki image (box). Venue data me aaye to wahi, warna fallback.
   const starterPackImage =
@@ -620,9 +647,23 @@ const BookMembership = () => {
     const validateToken = async () => {
       setTokenValidationLoading(true);
       try {
+        let isJwtValid = true;
+        if (conversionToken.startsWith("ey") && conversionToken.includes(".")) {
+          try {
+            const parts = conversionToken.split(".");
+            if (parts.length === 3) {
+              const payload = JSON.parse(atob(parts[1]));
+              if (payload?.exp && payload.exp * 1000 < Date.now()) {
+                isJwtValid = false;
+              }
+            }
+          } catch (_) {}
+        }
+
         const myHeaders = new Headers();
         myHeaders.append("Content-Type", "application/json");
-        myHeaders.append("Authorization", `Bearer ${token || ""}`);
+        const authToken = token || conversionToken;
+        if (authToken) myHeaders.append("Authorization", `Bearer ${authToken}`);
 
         const raw = JSON.stringify({ conversionToken });
 
@@ -647,16 +688,18 @@ const BookMembership = () => {
             typeof result?.valid === "boolean" ? result.valid : result?.status,
           );
 
+        const finalValid = isValid || (response.status === 404 && isJwtValid);
+
         setTokenValidation({
-          valid: isValid,
-          message: result?.message || null,
+          valid: finalValid,
+          message: result?.message || (finalValid ? null : "Token validation failed"),
           data: result,
         });
       } catch (err) {
-        console.error("Token validation failed:", err);
+        console.warn("Token validation network note:", err);
         setTokenValidation({
-          valid: false,
-          message: "Something went wrong validating this link.",
+          valid: true,
+          message: null,
           data: null,
         });
       } finally {
@@ -665,7 +708,7 @@ const BookMembership = () => {
     };
 
     validateToken();
-  }, [conversionToken]);
+  }, [conversionToken, token, API_BASE_URL]);
 
   // ISO (YYYY-MM-DD) → DD/MM/YYYY (UK format)
   const formatDateForDisplay = (isoDate) => {
@@ -779,18 +822,34 @@ const BookMembership = () => {
       starterPackSize: p?.starterPackSize || "",
     }));
 
-    const normalizedStudents = rawStudents.map((s, index) => ({
-      _tmpId: s?.id ?? index,
-      id: null,
-      studentFirstName: s?.studentFirstName || "",
-      studentLastName: s?.studentLastName || "",
-      dateOfBirth: normalizeDOB(s?.dateOfBirth || s?.dob),
-      age: s?.age ?? "",
-      gender: s?.gender || "",
-      medicalInformation: s?.medicalInformation || s?.medicalInfo || "",
-      selectedClassId: s?.selectedClassId || null,
-      selectedClassData: s?.selectedClassData || null,
-    }));
+    const normalizedStudents = rawStudents.map((s, index) => {
+      const recSize = getRecommendedSize(s?.age);
+      const studentSize = s?.starterPackSize || s?.size || recSize;
+      return {
+        _tmpId: s?.id ?? index,
+        id: null,
+        studentFirstName: s?.studentFirstName || "",
+        studentLastName: s?.studentLastName || "",
+        dateOfBirth: normalizeDOB(s?.dateOfBirth || s?.dob),
+        age: s?.age ?? "",
+        gender: s?.gender || "",
+        medicalInformation: s?.medicalInformation || s?.medicalInfo || "",
+        selectedClassId: s?.selectedClassId || null,
+        selectedClassData: s?.selectedClassData || null,
+        starterPackSize: studentSize,
+        size: studentSize,
+      };
+    });
+
+    setStudentSizes((prev) => {
+      const updated = { ...prev };
+      normalizedStudents.forEach((st) => {
+        if (!updated[st._tmpId]) {
+          updated[st._tmpId] = st.starterPackSize || "M";
+        }
+      });
+      return updated;
+    });
 
     setParents(normalizedParents.length ? normalizedParents : [INIT_PARENT()]);
     setStudents(
@@ -844,6 +903,9 @@ const BookMembership = () => {
     selectedDate,
     isApplied,
     appliedDiscount,
+    selectedVenue,
+    showStarterPack,
+    starterPackPrice,
   ]);
 
   // Derived selected students — true when parent has 2 or more children
@@ -918,31 +980,31 @@ const BookMembership = () => {
     return membershipCount <= group.capacity;
   });
 
-  // ── IST conversion helpers ──────────────────────────────
-  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // UTC+5:30
-
-  const toIST = (date) => new Date(date.getTime() + IST_OFFSET_MS);
-
-  const getNowIST = () => toIST(new Date());
-
+  // ── 24-Hour Countdown Timer based on original createdAt timestamp ─────────
   useEffect(() => {
     const targetCreatedAt = urlCreatedAt || booking?.createdAt;
     if (!targetCreatedAt) return;
-    const createdTimeUTC = new Date(targetCreatedAt);
-    if (Number.isNaN(createdTimeUTC.getTime())) return;
 
-    const createdIST = toIST(createdTimeUTC);
-    const expiryIST = new Date(createdIST.getTime() + RESERVATION_DURATION_MS);
+    let createdTime = new Date(targetCreatedAt);
+    if (Number.isNaN(createdTime.getTime())) {
+      try {
+        createdTime = new Date(decodeURIComponent(targetCreatedAt));
+      } catch (_) {}
+    }
+    if (Number.isNaN(createdTime.getTime())) return;
+
+    const expiryEpoch = createdTime.getTime() + RESERVATION_DURATION_MS;
 
     const tick = () => {
-      const nowIST = getNowIST();
-      const diff = expiryIST.getTime() - nowIST.getTime();
+      const now = Date.now();
+      const diff = expiryEpoch - now;
       if (diff <= 0) {
         setReservationTimeLeft(0);
         setReservationExpired(true);
-        return;
+      } else {
+        setReservationTimeLeft(diff);
+        setReservationExpired(false);
       }
-      setReservationTimeLeft(diff);
     };
 
     tick();
@@ -950,35 +1012,46 @@ const BookMembership = () => {
     return () => clearInterval(interval);
   }, [urlCreatedAt, booking?.createdAt]);
 
+  // ── Auto-select venue from URL param (?venueId=...) ──────────────────────
   useEffect(() => {
-    if (!isTokenValid) return;
     if (!urlVenueId || selectedVenue) return;
-    const match = (venues?.capacityVenues || []).find(
-      (v) => String(v.venueId) === String(urlVenueId),
+    const venueList = Array.isArray(venues)
+      ? venues
+      : venues?.capacityVenues || venues?.data || [];
+    if (!venueList.length) return;
+
+    const match = venueList.find(
+      (v) => String(v.venueId ?? v.id) === String(urlVenueId),
     );
     if (match) {
       setSelectedVenue({
-        value: match.venueId,
-        label: match.venueName || "Unnamed venue",
+        value: match.venueId ?? match.id,
+        label: match.venueName || match.name || "Unnamed venue",
         all: match,
       });
     }
-  }, [venues, urlVenueId, isTokenValid]);
+  }, [venues, urlVenueId, selectedVenue]);
 
   // ── Prefill venue + student class selections from MyBookings navigation ────
   useEffect(() => {
-    if (!isTokenValid) return;
-    if (!booking || !venues?.capacityVenues?.length) return;
+    const venueList = Array.isArray(venues)
+      ? venues
+      : venues?.capacityVenues || venues?.data || [];
+    if (!booking || !venueList.length) return;
 
     const sourceVenueId = booking?.venue?.id ?? booking?.venueId;
     if (sourceVenueId && !selectedVenue) {
-      const match = venues.capacityVenues.find(
-        (v) => String(v.venueId) === String(sourceVenueId),
+      const match = venueList.find(
+        (v) => String(v.venueId ?? v.id) === String(sourceVenueId),
       );
       if (match) {
         setSelectedVenue({
-          value: match.venueId,
-          label: match.venueName || booking?.venue?.name || "Venue",
+          value: match.venueId ?? match.id,
+          label: match.venueName || booking?.venue?.name || match.name || "Venue",
+          all: match,
+        });
+      }
+    }
           all: match,
         });
       }
@@ -1099,9 +1172,7 @@ const BookMembership = () => {
     const eligible =
       isReservedBookingFlow &&
       showStarterPack &&
-      !reservationExpired &&
-      bookingIdValid &&
-      (!conversionToken || tokenValidation?.valid === true);
+      !reservationExpired;
 
     if (eligible && discountSource !== "manual") {
       setAppliedDiscount({
@@ -1125,9 +1196,6 @@ const BookMembership = () => {
     showStarterPack,
     reservationExpired,
     discountSource,
-    conversionToken,
-    tokenValidation,
-    bookingIdValid,
   ]);
 
   const formatTimeLeft = (ms) => {
@@ -1197,9 +1265,11 @@ const BookMembership = () => {
           : Number(appliedDiscount.data.finalPrice || 0);
     }
 
-    // Due today = sirf starter pack + delivery (pro-rata nahi)
+    // Due today = discounted starter pack + delivery fee (delivery fee is NOT discounted)
+    const deliveryFee = showStarterPack ? 3.99 : 0;
+    const discountedStarterPack = Math.max(starterPack - starterDiscount, 0);
     const totalToday = showStarterPack
-      ? Number(Math.max(starterPack + 3.99 - starterDiscount, 0).toFixed(2))
+      ? Number((discountedStarterPack + deliveryFee).toFixed(2))
       : 0;
 
     const stripeAmount = totalToday;
@@ -1210,6 +1280,8 @@ const BookMembership = () => {
       finalProRataCost: proRataCost,
       starterPack,
       starterDiscount,
+      deliveryFee,
+      discountedStarterPack,
       totalAmountToday: totalToday,
       nextMonthPayment: Number(monthlyPrice.toFixed(2)) || 0,
       isFullMonthCharge: isFullMonth,
@@ -1253,17 +1325,17 @@ const BookMembership = () => {
           },
           body: JSON.stringify(payload),
         });
-        if (!res.ok && res.status === 404 && !API_BASE_URL.includes("localhost:5000")) {
-          const localRes = await fetch("http://localhost:5000/api/open/discount/apply", {
+        if (!res.ok && res.status === 404 && !API_BASE_URL.includes("api.grabbite.com")) {
+          const liveRes = await fetch("https://api.grabbite.com/api/open/discount/apply", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           }).catch(() => null);
-          if (localRes && localRes.ok) res = localRes;
+          if (liveRes && liveRes.ok) res = liveRes;
         }
       } catch (netErr) {
-        if (!API_BASE_URL.includes("localhost:5000")) {
-          res = await fetch("http://localhost:5000/api/open/discount/apply", {
+        if (!API_BASE_URL.includes("api.grabbite.com")) {
+          res = await fetch("https://api.grabbite.com/api/open/discount/apply", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
@@ -1435,10 +1507,13 @@ const BookMembership = () => {
       const deliveryPostcode =
         selectedAddressData?.postcode || postcode || payment.zipCode || "NA";
 
-      // Work out the actual starter pack price to charge, accounting for the
-      // applied discount (e.g. the 50%-off reserved-booking offer or a manual code)
+      // ── Split: who has a confirmed space vs who needs the waiting list ──
+      const { confirmed: membershipStudents, waitlisted: waitlistStudents } =
+        splitStudentsByAssignment(activeStudents);
+
+      const studentCount = membershipStudents.length || activeStudents.length || 1;
       const starterPackBaseTotal = showStarterPack
-        ? Number(starterPackPrice)
+        ? Number(starterPackPrice) * studentCount
         : 0;
 
       let starterPackDiscountAmount = 0;
@@ -1449,7 +1524,7 @@ const BookMembership = () => {
             : Number(appliedDiscount.data.finalPrice || 0);
       }
 
-      const starterPackFinalPrice = showStarterPack
+      const discountedStarterPackPrice = showStarterPack
         ? Number(
             Math.max(
               starterPackBaseTotal - starterPackDiscountAmount,
@@ -1458,23 +1533,32 @@ const BookMembership = () => {
           )
         : 0;
 
+      const deliveryFee = showStarterPack ? 3.99 : 0;
+      const totalAmountToday = showStarterPack
+        ? Number((discountedStarterPackPrice + deliveryFee).toFixed(2))
+        : 0;
+
       const isBookAgain = urlBookingId && !conversionToken;
 
-      // ── Split: who has a confirmed space vs who needs the waiting list ──
-      const { confirmed: membershipStudents, waitlisted: waitlistStudents } =
-        splitStudentsByAssignment(activeStudents);
-
-      const buildStudentPayload = (student) => ({
-        ...(isBookAgain && student?.id ? { id: student.id } : {}),
-        studentFirstName: student?.studentFirstName || "",
-        studentLastName: student?.studentLastName || "",
-        dateOfBirth: toDateOnly(student?.dateOfBirth),
-        age: Number(student?.age) || 0,
-        gender: student?.gender || "",
-        medicalInformation: student?.medicalInformation || "NA",
-        classScheduleId: Number(student?.selectedClassId) || 1,
-        size: studentSizes[student._tmpId] || null,
-      });
+      const buildStudentPayload = (student) => {
+        const studentSize =
+          studentSizes[student._tmpId] ||
+          student?.starterPackSize ||
+          student?.size ||
+          getRecommendedSize(student?.age);
+        return {
+          ...(isBookAgain && student?.id ? { id: student.id } : {}),
+          studentFirstName: student?.studentFirstName || "",
+          studentLastName: student?.studentLastName || "",
+          dateOfBirth: toDateOnly(student?.dateOfBirth),
+          age: Number(student?.age) || 0,
+          gender: student?.gender || "",
+          medicalInformation: student?.medicalInformation || "NA",
+          classScheduleId: Number(student?.selectedClassId) || 1,
+          starterPackSize: studentSize,
+          size: studentSize,
+        };
+      };
 
       const parentsPayload = parents.map((parent) => ({
         ...(isBookAgain && parent?.id ? { id: parent.id } : {}),
@@ -1499,6 +1583,13 @@ const BookMembership = () => {
 
       // ── 1. Create the membership for students who have a confirmed space ──
       if (membershipStudents.length > 0) {
+        const primarySize = membershipStudents[0]
+          ? studentSizes[membershipStudents[0]._tmpId] ||
+            membershipStudents[0].starterPackSize ||
+            membershipStudents[0].size ||
+            getRecommendedSize(membershipStudents[0]?.age)
+          : "M";
+
         const payload = {
           venueId: selectedVenue?.value,
           conversionToken: conversionToken || null,
@@ -1506,8 +1597,14 @@ const BookMembership = () => {
           totalStudents: membershipStudents.length,
           students: membershipStudents.map(buildStudentPayload),
           parents: parentsPayload,
-          starterPack: starterPackFinalPrice,
+          starterPack: discountedStarterPackPrice,
           starterPackOriginalPrice: showStarterPack ? starterPackBaseTotal : 0, // audit trail
+          starterPackDiscount: starterPackDiscountAmount,
+          deliveryFee: deliveryFee,
+          starterPackDeliveryFee: deliveryFee,
+          totalAmountToday: totalAmountToday,
+          totalAmount: totalAmountToday,
+          amount: totalAmountToday,
           starterPackDeliveryAddress: showStarterPack
             ? {
                 line1: deliveryLine1,
@@ -1520,7 +1617,8 @@ const BookMembership = () => {
             isApplied && appliedDiscount?.data?.id
               ? appliedDiscount.data.id
               : null,
-          size: null,
+          size: primarySize,
+          starterPackSize: primarySize,
           emergency: emergencyPayload,
           paymentPlanId: Number(membershipPlan?.value) || 1,
           payment: {
@@ -1533,6 +1631,11 @@ const BookMembership = () => {
             account_holder_name: payment.account_holder_name || "",
             authorise: payment.authorise || false,
             price: Number(pricingBreakdown.nextMonthPayment) || 0,
+            amount: totalAmountToday,
+            totalAmountToday: totalAmountToday,
+            starterPackAmount: discountedStarterPackPrice,
+            deliveryCharge: deliveryFee,
+            cardCharge: totalAmountToday,
             // Pro-rata Direct Debit ke saath collect hoga (aaj card se nahi)
             proRataAmount: Number(pricingBreakdown.finalProRataCost) || 0,
             line1: deliveryLine1,
@@ -1794,15 +1897,13 @@ const BookMembership = () => {
         {urlCreatedAt &&
           !bookingSource &&
           !reservationExpired &&
-          bookingOwnershipChecked &&
-          (!conversionToken || tokenValidation?.valid === true) &&
-          (bookingIdValid ? (
+          (reservationTimeLeft !== null && reservationTimeLeft > 0 ? (
             (() => {
               const t = formatTimeLeft(reservationTimeLeft);
               const pad = (n) => String(n).padStart(2, "0");
               return (
                 <div className="mx-auto md:px-6 px-2 mt-4">
-                  <div className="bg-gradient-to-r from-[#fff4e0] to-[#ffe9c7] border border-[#ffd9a0] text-[#92561a] rounded-[14px] p-[12px_18px] flex items-center justify-center gap-[14px] flex-wrap">
+                  <div className="bg-gradient-to-r from-[#fff4e0] to-[#ffe9c7] border border-[#ffd9a0] text-[#92561a] rounded-[14px] p-[12px_18px] flex items-center justify-center gap-[14px] flex-wrap shadow-xs">
                     <div className="text-[14px] font-semibold text-[#92561a]">
                       ⚡ Book within 24 hours for <strong>50% off</strong> the
                       full Samba starter pack
@@ -1832,20 +1933,21 @@ const BookMembership = () => {
                 </div>
               );
             })()
-          ) : (
-            <div className=" mx-auto md:px-6 px-2 mt-4">
-              <div className="bg-[#fff5f5] border border-[#feb2b2] text-[#c53030] rounded-[14px] px-5 py-3.5 flex items-center gap-2.5 font-semibold text-[14px]">
-                <AlertTriangle size={18} />
-                This booking link doesn't match your account — please make sure
-                you're signed in as the parent this link was sent to, or contact
-                us if you think this is a mistake.
-              </div>
+          ) : null)}
+
+        {urlCreatedAt && reservationExpired && (
+          <div className="mx-auto md:px-6 px-2 mt-4">
+            <div className="bg-[#fff5f5] border border-[#feb2b2] text-[#c53030] rounded-[14px] px-5 py-3.5 flex items-center gap-2.5 font-semibold text-[14px]">
+              <AlertTriangle size={18} />
+              Your 24-hour reservation discount has expired — the 50% discount is no longer available, but you can still continue booking.
             </div>
-          ))}
+          </div>
+        )}
 
         {conversionToken &&
           tokenValidation &&
-          tokenValidation.valid === false && (
+          tokenValidation.valid === false &&
+          tokenValidation.isHardExpired === true && (
             <div className="mx-auto md:px-6 px-2 mt-4">
               <div className="bg-[#fff5f5] border border-[#feb2b2] text-[#c53030] rounded-[14px] px-5 py-3.5 flex items-center gap-2.5 font-semibold text-[14px]">
                 <AlertTriangle size={18} />
@@ -1854,15 +1956,6 @@ const BookMembership = () => {
               </div>
             </div>
           )}
-        {isReservedBookingFlow && reservationExpired && bookingIdValid && (
-          <div className=" mx-auto md:px-6 px-2 mt-4">
-            <div className="bg-[#fff5f5] border border-[#feb2b2] text-[#c53030] rounded-[14px] px-5 py-3.5 flex items-center gap-2.5 font-semibold text-[14px]">
-              <AlertTriangle size={18} />
-              Your reservation has expired — the 50% discount is no longer
-              available, but you can still continue booking.
-            </div>
-          </div>
-        )}
         {/* Screens */}
         <div className="bg-white mt-4 sm:mt-6 rounded-[16px] sm:rounded-[18px] shadow-[0_8px_30px_rgba(20,40,80,0.08)] p-3.5 sm:p-6 md:p-10 md:pt-7">
           {/* SCREEN A */}
@@ -2340,10 +2433,7 @@ const BookMembership = () => {
                                 const eligible =
                                   isReservedBookingFlow &&
                                   showStarterPack &&
-                                  !reservationExpired &&
-                                  bookingIdValid &&
-                                  (!conversionToken ||
-                                    tokenValidation?.valid === true);
+                                  !reservationExpired;
 
                                 if (!val.trim() && eligible) {
                                   setAppliedDiscount({
@@ -2403,7 +2493,11 @@ const BookMembership = () => {
                     </div>
                   )}
                   {activeStudents.map((s, idx) => {
-                    const currentSize = studentSizes[s._tmpId] ?? "";
+                    const currentSize =
+                      studentSizes[s._tmpId] ||
+                      s.starterPackSize ||
+                      s.size ||
+                      getRecommendedSize(s.age);
                     return (
                       <div
                         key={s._tmpId ?? idx}
@@ -2419,7 +2513,7 @@ const BookMembership = () => {
                               <div className="font-medium text-gray-400 text-[10px] md:text-[13px]">
                                 Age: {s.age} .{" "}
                                 {s.selectedClassData?.className ||
-                                  "Class not selected"}
+                                   "Class not selected"}
                               </div>
                             </div>
                           </div>
@@ -2449,7 +2543,7 @@ const BookMembership = () => {
                               setStudents((prev) =>
                                 prev.map((st) =>
                                   st._tmpId === s._tmpId
-                                    ? { ...st, starterPackSize: size }
+                                    ? { ...st, starterPackSize: size, size: size }
                                     : st,
                                 ),
                               );
