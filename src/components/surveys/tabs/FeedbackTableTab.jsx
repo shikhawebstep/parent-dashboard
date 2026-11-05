@@ -19,10 +19,17 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
 
   const childrenOptions = useMemo(() => {
     const list = profile?.adminMeta?.students || profile?.students || [];
-    const names = list.map((s) => {
+    let names = list.map((s) => {
       const name = s.studentFirstName || s.firstName || s.name || '';
-      return name;
+      return name.trim();
     }).filter(Boolean);
+    if (names.length === 0) {
+      try {
+        const pData = JSON.parse(localStorage.getItem("parentData") || "{}");
+        const pStudents = pData?.students || pData?.adminMeta?.students || [];
+        names = pStudents.map((s) => (s.studentFirstName || s.firstName || s.name || "").trim()).filter(Boolean);
+      } catch (_) {}
+    }
     if (names.length > 0) return Array.from(new Set(names));
     return ['Vishal', 'Vikas'];
   }, [profile]);
@@ -121,12 +128,34 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
         const selectedType = isFix ? 'fix' : 'good';
 
         const rawAbout = (selectedFeedback.about || selectedFeedback.category || selectedFeedback.rawItem?.category || '').toLowerCase();
-        const selectedTopic = topics.find((t) => t.toLowerCase() === rawAbout || rawAbout.includes(t.toLowerCase())) || topics.find((t) => rawAbout.includes(t.toLowerCase())) || 'Coach';
+        const selectedTopic =
+          topics.find((t) => t.toLowerCase() === rawAbout) ||
+          topics.find((t) => rawAbout.includes(t.toLowerCase())) ||
+          topics.find((t) => (selectedFeedback.category || "").toLowerCase() === t.toLowerCase()) ||
+          'Coach';
 
-        const childStr = (selectedFeedback.childVenue || selectedFeedback.rawItem?.childVenue || selectedFeedback.rawItem?.childName || '').toLowerCase();
+        const childStr = (
+          selectedFeedback.child ||
+          selectedFeedback.studentName ||
+          selectedFeedback.childName ||
+          selectedFeedback.childVenue ||
+          selectedFeedback.rawItem?.childVenue ||
+          selectedFeedback.rawItem?.childName ||
+          ''
+        ).toLowerCase();
+
+        const matchedChildIndex = childrenOptions.findIndex((c) =>
+          childStr.includes(c.split(' · ')[0].trim().toLowerCase())
+        );
+        const activeChildIndex = matchedChildIndex !== -1 ? matchedChildIndex : 0;
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C89]/40 backdrop-blur-xs p-4 animate-fadeIn">
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedFeedback(null);
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C89]/40 backdrop-blur-xs p-4 animate-fadeIn"
+          >
             <div className="bg-white w-full max-w-[680px] max-h-[95vh] overflow-y-auto no-scrollbar rounded-[28px] p-6 sm:p-9 shadow-2xl relative">
               {/* Close Button */}
               <button
@@ -139,14 +168,14 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
 
               {/* Header */}
               <div className="pb-4 mb-4 border-b border-[#042C89]/10 pr-14">
-                <div className="flex items-center gap-2 mb-1.5">
+                <div className="flex items-center gap-2 mb-2">
                   <span
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${
                       isDone ? "bg-[#E6FAF2] text-[#067A4B]" : "bg-[#FFF3DC] text-[#9A5B00]"
                     }`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${isDone ? "bg-[#00D084]" : "bg-[#F5A524]"}`} />
-                    <span>{selectedFeedback.status || "Submitted"}</span>
+                    <span>{selectedFeedback.status || "open"}</span>
                   </span>
                   <span className="text-[12px] text-[#797A88] font-medium flex items-center gap-1">
                     <Clock size={12} />
@@ -154,10 +183,10 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                   </span>
                 </div>
                 <h2 className="text-[26px] font-poppins font-bold text-[#042C89] leading-tight mb-1">
-                  Feedback details
+                  Give feedback
                 </h2>
                 <p className="text-[13px] text-[#797A88] font-normal">
-                  View submitted feedback response and recorded selections.
+                  We read every message and reply within 2 working days.
                 </p>
               </div>
 
@@ -176,10 +205,11 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                       return (
                         <div
                           key={o.key}
+                          style={!isSelected ? { filter: "blur(0.6px)" } : {}}
                           className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
                             isSelected
                               ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 blur-[0.3px]'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 filter blur-[0.6px] pointer-events-none'
                           }`}
                         >
                           {o.label}
@@ -200,10 +230,11 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                       return (
                         <div
                           key={t}
+                          style={!isSelected ? { filter: "blur(0.6px)" } : {}}
                           className={`min-h-[46px] px-3 rounded-full text-[13px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
                             isSelected
                               ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 blur-[0.3px]'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 filter blur-[0.6px] pointer-events-none'
                           }`}
                         >
                           {t}
@@ -220,18 +251,15 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     {childrenOptions.map((c, idx) => {
-                      const cName = c.split(' · ')[0].trim().toLowerCase();
-                      const isSelected =
-                        childStr.includes(cName) ||
-                        (childStr === '' && idx === 0) ||
-                        (childStr.includes('general') && idx === 0);
+                      const isSelected = idx === activeChildIndex;
                       return (
                         <div
                           key={c}
+                          style={!isSelected ? { filter: "blur(0.6px)" } : {}}
                           className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
                             isSelected
                               ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 blur-[0.3px]'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 filter blur-[0.6px] pointer-events-none'
                           }`}
                         >
                           {c}
@@ -240,7 +268,7 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                     })}
                   </div>
                   {selectedFeedback.childVenue && (
-                    <p className="text-[12px] text-[#797A88] mt-2">
+                    <p className="text-[12px] text-[#797A88] mt-2 font-medium">
                       Venue: <span className="font-bold text-[#042C89]">{selectedFeedback.childVenue}</span>
                     </p>
                   )}
@@ -251,7 +279,7 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                   <label className="block text-[14px] font-bold text-[#042C89] mb-2">
                     Your message
                   </label>
-                  <div className="w-full p-4 rounded-2xl border-[1.5px] border-[#042C89] bg-[#F8FAFC] text-[14px] font-normal text-[#2B2D42] leading-relaxed whitespace-pre-wrap min-h-[110px]">
+                  <div className="w-full p-4 rounded-2xl border-[1.5px] border-[#042C89] bg-[#F8FAFC] text-[14px] font-normal text-[#2B2D42] leading-relaxed whitespace-pre-wrap min-h-[110px] select-text cursor-default">
                     {selectedFeedback.message || "No message recorded"}
                   </div>
                 </div>

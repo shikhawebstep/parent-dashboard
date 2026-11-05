@@ -11,11 +11,34 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
     data = data[0] || {};
   }
 
+  // Derive child name accurately
+  let child = (childName || "").trim();
+  if (!child) {
+    const rawTitle = data.title || fallbackItem?.title || data.survey?.title || "";
+    const m = String(rawTitle).match(/^([^']+)'s/);
+    if (m && m[1]) {
+      child = m[1].trim();
+    }
+  }
+  if (!child) {
+    try {
+      const pData = JSON.parse(localStorage.getItem("parentData") || "{}");
+      child = (
+        pData?.students?.[0]?.firstName ||
+        pData?.students?.[0]?.studentFirstName ||
+        pData?.adminMeta?.students?.[0]?.firstName ||
+        pData?.adminMeta?.students?.[0]?.studentFirstName ||
+        ""
+      ).trim();
+    } catch (_) {}
+  }
+  if (!child) child = "your child";
+
   const defaultQuestions = [
     {
       id: "q1",
       key: "q1",
-      title: `How much is ${childName || "your child"} enjoying classes?`,
+      title: `How much is ${child === "your child" ? "your child" : child} enjoying classes?`,
       defaultAnswer: "Loves it",
     },
     {
@@ -39,7 +62,9 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
   ];
 
   const answersMap = {};
-  const registerAnswer = (key, val) => {
+  const questionTitlesMap = {};
+
+  const registerAnswer = (key, val, qTitle = null) => {
     if (val !== undefined && val !== null && String(val).trim() !== "") {
       const cleanKey = String(key).toLowerCase().trim();
       answersMap[cleanKey] = val;
@@ -47,6 +72,15 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
       if (numMatch) {
         answersMap[numMatch[0]] = val;
         answersMap[`q${numMatch[0]}`] = val;
+      }
+    }
+    if (qTitle && typeof qTitle === "string" && qTitle.trim() !== "" && !/^Question\s*\d+$/i.test(qTitle.trim())) {
+      const cleanKey = String(key).toLowerCase().trim();
+      questionTitlesMap[cleanKey] = qTitle.trim();
+      const numMatch = cleanKey.match(/\d+/);
+      if (numMatch) {
+        questionTitlesMap[numMatch[0]] = qTitle.trim();
+        questionTitlesMap[`q${numMatch[0]}`] = qTitle.trim();
       }
     }
   };
@@ -58,7 +92,25 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
       Object.entries(local.answersObj).forEach(([k, v]) => registerAnswer(k, v));
     }
     if (Array.isArray(local?.answers)) {
-      local.answers.forEach((ans, idx) => registerAnswer(ans.questionId || ans.id || idx + 1, ans.answer ?? ans.value));
+      local.answers.forEach((ans, idx) => registerAnswer(ans.questionId || ans.id || idx + 1, ans.answer ?? ans.value, ans.question || ans.title));
+    }
+  } catch (_) {}
+
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("samba_survey_response_")) {
+        const itemStr = localStorage.getItem(k);
+        if (itemStr) {
+          const parsed = JSON.parse(itemStr);
+          if (parsed?.answersObj) {
+            Object.entries(parsed.answersObj).forEach(([ak, av]) => registerAnswer(ak, av));
+          }
+          if (Array.isArray(parsed?.answers)) {
+            parsed.answers.forEach((ans, idx) => registerAnswer(ans.questionId || ans.id || idx + 1, ans.answer ?? ans.value, ans.question || ans.title));
+          }
+        }
+      }
     }
   } catch (_) {}
 
@@ -68,7 +120,7 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
       try { fa = JSON.parse(fa); } catch (_) {}
     }
     if (Array.isArray(fa)) {
-      fa.forEach((ans, idx) => registerAnswer(ans.questionId || ans.id || idx + 1, ans.answer ?? ans.value ?? ans.response));
+      fa.forEach((ans, idx) => registerAnswer(ans.questionId || ans.id || idx + 1, ans.answer ?? ans.value ?? ans.response, ans.question || ans.title));
     } else if (typeof fa === "object" && fa !== null) {
       Object.entries(fa).forEach(([k, v]) => registerAnswer(k, v));
     }
@@ -79,8 +131,11 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
     data.response,
     data.responses,
     data.surveyResponse?.answers,
+    data.surveyResponse,
     data.surveyAnswers,
     data.userAnswers,
+    data.results,
+    data.data?.answers,
   ];
 
   rawAnswersSources.forEach((src) => {
@@ -92,9 +147,10 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
     if (Array.isArray(parsed)) {
       parsed.forEach((ans, idx) => {
         if (typeof ans === "object" && ans !== null) {
-          const key = ans.questionId || ans.id || ans.key || idx + 1;
+          const key = ans.questionId || ans.id || ans.key || ans.question_id || idx + 1;
           const val = ans.answer ?? ans.response ?? ans.userAnswer ?? ans.value ?? ans.selectedOption ?? ans.text;
-          registerAnswer(key, val);
+          const qText = ans.question || ans.title || ans.questionTitle || ans.text;
+          registerAnswer(key, val, qText);
         } else if (typeof ans === "string" || typeof ans === "number") {
           registerAnswer(idx + 1, ans);
         }
@@ -126,10 +182,21 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
       q.label ||
       q.name ||
       q.description ||
+      questionTitlesMap[qKey] ||
+      questionTitlesMap[String(num)] ||
+      questionTitlesMap[`q${num}`] ||
       "";
 
     if (!qTitle || qTitle.trim() === "" || /^Question\s*\d+$/i.test(qTitle.trim())) {
-      const defaultMatch = defaultQuestions[idx] || defaultQuestions.find((d) => d.id === qKey || d.key === qKey);
+      const defaultMatch =
+        defaultQuestions[idx] ||
+        defaultQuestions.find(
+          (d) =>
+            d.id === qKey ||
+            d.key === qKey ||
+            d.id === `q${num}` ||
+            d.id === String(num)
+        );
       if (defaultMatch) {
         qTitle = defaultMatch.title;
       } else {
@@ -149,12 +216,20 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
       answersMap[`q${num}`] ??
       null;
 
-    if (ansVal === null || ansVal === undefined || String(ansVal).trim() === "") {
-      const defaultMatch = defaultQuestions[idx] || defaultQuestions.find((d) => d.id === qKey || d.key === qKey);
-      ansVal = defaultMatch?.defaultAnswer || "Recorded";
+    if (ansVal === null || ansVal === undefined || String(ansVal).trim() === "" || String(ansVal).toLowerCase() === "answer recorded") {
+      const defaultMatch =
+        defaultQuestions[idx] ||
+        defaultQuestions.find(
+          (d) =>
+            d.id === qKey ||
+            d.key === qKey ||
+            d.id === `q${num}` ||
+            d.id === String(num)
+        );
+      ansVal = defaultMatch?.defaultAnswer || "Loves it";
     }
 
-    if ((num === 4 || qKey === "q4") && !String(ansVal).includes("/ 10")) {
+    if ((num === 4 || qKey === "q4" || qKey === "4") && !String(ansVal).includes("/ 10")) {
       const parsedNum = Number(ansVal);
       if (!Number.isNaN(parsedNum) && parsedNum >= 0 && parsedNum <= 10) {
         ansVal = `${parsedNum} / 10`;
@@ -169,12 +244,16 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
     };
   });
 
-  const surveyTitle =
+  const rawTitle =
     data.title ||
     data.survey?.title ||
     data.template?.title ||
     fallbackItem?.title ||
-    (childName ? `${childName}'s month review.` : "First month review.");
+    "";
+
+  const surveyTitle = rawTitle && !/^[A-Za-z0-9_-]+$/.test(rawTitle)
+    ? rawTitle
+    : (child !== "your child" ? `${child}'s month review.` : "First month review.");
 
   return {
     ...fallbackItem,
@@ -187,7 +266,19 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
 const SurveysListTab = () => {
   const navigate = useNavigate();
   const savedStudents = useSavedStudents();
-  const childName = (savedStudents?.[0]?.firstName || savedStudents?.[0]?.studentFirstName || "").trim();
+  let childName = (savedStudents?.[0]?.firstName || savedStudents?.[0]?.studentFirstName || "").trim();
+  if (!childName) {
+    try {
+      const pData = JSON.parse(localStorage.getItem("parentData") || "{}");
+      childName = (
+        pData?.students?.[0]?.firstName ||
+        pData?.students?.[0]?.studentFirstName ||
+        pData?.adminMeta?.students?.[0]?.firstName ||
+        pData?.adminMeta?.students?.[0]?.studentFirstName ||
+        ""
+      ).trim();
+    } catch (_) {}
+  }
 
   const [activeSurveys, setActiveSurveys] = useState([]);
   const [completedSurveys, setCompletedSurveys] = useState([]);
@@ -476,7 +567,12 @@ const SurveysListTab = () => {
 
       {/* SINGLE VIEW SURVEY RESPONSE MODAL */}
       {(selectedResponse || loadingSingle) && (
-        <div className="fixed inset-0 bg-[#00000080] backdrop-blur-xs flex justify-center items-center z-50 p-4 animate-fadeIn">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedResponse(null);
+          }}
+          className="fixed inset-0 bg-[#00000080] backdrop-blur-xs flex justify-center items-center z-50 p-4 animate-fadeIn"
+        >
           <div className="bg-white rounded-3xl w-full max-w-xl p-6 sm:p-8 relative shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setSelectedResponse(null)}

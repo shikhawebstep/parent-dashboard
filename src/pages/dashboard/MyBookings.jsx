@@ -1375,7 +1375,7 @@ const MyBookings = () => {
                                                             onClick={() => setRebookTrialModal({ open: true, booking: item.bookingRaw || item })}
                                                             className="h-10 px-5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
                                                         >
-                                                            Rebook trial
+                                                            Reschedule
                                                         </button>
                                                     ) : item.isTrialCancelled ? (
                                                         <button
@@ -1386,18 +1386,22 @@ const MyBookings = () => {
                                                         </button>
                                                     ) : (
                                                         <>
-                                                            <button
-                                                                onClick={() => setRebookTrialModal({ open: true, booking: item.bookingRaw || item })}
-                                                                className="h-10 px-4 rounded-full border border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                            >
-                                                                Reschedule
-                                                            </button>
-                                                            <button
-                                                                onClick={() => setCancelModal({ open: true, booking: item.bookingRaw || item })}
-                                                                className="h-10 px-4 rounded-full border border-[#E5383B] text-[#E5383B] hover:bg-rose-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                            >
-                                                                Cancel trial
-                                                            </button>
+                                                            {activeTab === 'Past' && (
+                                                                <button
+                                                                    onClick={() => setRebookTrialModal({ open: true, booking: item.bookingRaw || item })}
+                                                                    className="h-10 px-4 rounded-full border border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
+                                                                >
+                                                                    Reschedule
+                                                                </button>
+                                                            )}
+                                                            {activeTab === 'Upcoming' && (
+                                                                <button
+                                                                    onClick={() => setCancelModal({ open: true, booking: item.bookingRaw || item })}
+                                                                    className="h-10 px-4 rounded-full border border-[#E5383B] text-[#E5383B] hover:bg-rose-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
+                                                                >
+                                                                    Cancel trial
+                                                                </button>
+                                                            )}
                                                             {item.address && (
                                                                 <a
                                                                     href={`https://maps.google.com/?q=${encodeURIComponent(item.address)}`}
@@ -1409,20 +1413,22 @@ const MyBookings = () => {
                                                                     <span>Directions</span>
                                                                 </a>
                                                             )}
-                                                            <button
-                                                                onClick={() =>
-                                                                    addToCalendar({
-                                                                        title: `Free Trial · ${item.childName}`,
-                                                                        location: item.address,
-                                                                        date: item.rawSessionDate,
-                                                                        time: item.time
-                                                                    })
-                                                                }
-                                                                className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-                                                            >
-                                                                <CalendarPlus size={14} />
-                                                                <span>Add to calendar</span>
-                                                            </button>
+                                                            {activeTab === 'Upcoming' && (
+                                                                <button
+                                                                    onClick={() =>
+                                                                        addToCalendar({
+                                                                            title: `Free Trial · ${item.childName}`,
+                                                                            location: item.address,
+                                                                            date: item.rawSessionDate,
+                                                                            time: item.time
+                                                                        })
+                                                                    }
+                                                                    className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                                                                >
+                                                                    <CalendarPlus size={14} />
+                                                                    <span>Add to calendar</span>
+                                                                </button>
+                                                            )}
                                                         </>
                                                     )}
                                                 </>

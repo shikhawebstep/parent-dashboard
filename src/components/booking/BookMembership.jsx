@@ -347,7 +347,14 @@ const BookMembership = () => {
   const urlBookingId = searchParams.get("bookingId");
   const conversionToken = searchParams.get("token");
   const urlVenueId = searchParams.get("venueId");
-  const urlCreatedAt = searchParams.get("createdAt");
+  const urlCreatedAt =
+    searchParams.get("createdAt") ||
+    searchParams.get("created_at") ||
+    searchParams.get("CreatedAt") ||
+    location?.state?.createdAt ||
+    (urlBookingId && typeof window !== "undefined"
+      ? localStorage.getItem(`samba_booking_createdAt_${urlBookingId}`)
+      : null);
 
   // If token is in URL (e.g. reservation link), persist it immediately for seamless authentication
   if (conversionToken && typeof window !== "undefined") {
@@ -409,8 +416,31 @@ const BookMembership = () => {
   };
 
   const RESERVATION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hr
-  const [reservationTimeLeft, setReservationTimeLeft] = useState(null);
-  const [reservationExpired, setReservationExpired] = useState(false);
+  const [reservationTimeLeft, setReservationTimeLeft] = useState(() => {
+    const target = urlCreatedAt;
+    if (!target) return null;
+    let t = new Date(target);
+    if (Number.isNaN(t.getTime())) {
+      try {
+        t = new Date(decodeURIComponent(target));
+      } catch (_) {}
+    }
+    if (Number.isNaN(t.getTime())) return null;
+    const diff = t.getTime() + 24 * 60 * 60 * 1000 - Date.now();
+    return diff > 0 ? diff : 0;
+  });
+  const [reservationExpired, setReservationExpired] = useState(() => {
+    const target = urlCreatedAt;
+    if (!target) return false;
+    let t = new Date(target);
+    if (Number.isNaN(t.getTime())) {
+      try {
+        t = new Date(decodeURIComponent(target));
+      } catch (_) {}
+    }
+    if (Number.isNaN(t.getTime())) return false;
+    return t.getTime() + 24 * 60 * 60 * 1000 - Date.now() <= 0;
+  });
 
   const isLinkExpired = Boolean(
     conversionToken &&
@@ -985,6 +1015,12 @@ const BookMembership = () => {
     const targetCreatedAt = urlCreatedAt || booking?.createdAt;
     if (!targetCreatedAt) return;
 
+    if (urlBookingId && typeof window !== "undefined") {
+      try {
+        localStorage.setItem(`samba_booking_createdAt_${urlBookingId}`, targetCreatedAt);
+      } catch (_) {}
+    }
+
     let createdTime = new Date(targetCreatedAt);
     if (Number.isNaN(createdTime.getTime())) {
       try {
@@ -1010,7 +1046,7 @@ const BookMembership = () => {
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [urlCreatedAt, booking?.createdAt]);
+  }, [urlCreatedAt, booking?.createdAt, urlBookingId]);
 
   // ── Auto-select venue from URL param (?venueId=...) ──────────────────────
   useEffect(() => {
@@ -1440,14 +1476,24 @@ const BookMembership = () => {
     return Object.keys(errs).length === 0;
   };
 
-  // DD ke baad: agar aaj kuch collect karna hai to card screen, warna seedha submit
+  // DD ke baad: always proceed to Card payment screen so card details are captured
   const handleDDContinue = () => {
     if (!validateDD()) return;
-    if (needsCardPayment) {
-      setFlowStep("E");
-    } else {
-      handleSubmit();
-    }
+    setPayment((prev) => ({
+      ...prev,
+      nameOnCard:
+        prev.nameOnCard ||
+        prev.account_holder_name ||
+        `${parents[0]?.parentFirstName || ""} ${parents[0]?.parentLastName || ""}`.trim(),
+      zipCode:
+        prev.zipCode ||
+        prev.postCode ||
+        prev.postcode ||
+        selectedAddressData?.postcode ||
+        postcode ||
+        "",
+    }));
+    setFlowStep("E");
   };
 
   // ── Split students: over-capacity ones go by explicit parent choice,
@@ -1475,7 +1521,7 @@ const BookMembership = () => {
   };
 
   const handleSubmit = async () => {
-    if (needsCardPayment && !validateCard()) return;
+    if (!validateCard()) return;
     setIsSubmitting(true);
     try {
       let parentData = {};
@@ -1640,14 +1686,14 @@ const BookMembership = () => {
             proRataAmount: Number(pricingBreakdown.finalProRataCost) || 0,
             line1: deliveryLine1,
             city: deliveryCity,
-            postcode: payment.zipCode || deliveryPostcode || "",
-            postCode: payment.zipCode || deliveryPostcode || "",
-            nameOnCard: payment.nameOnCard || "",
+            postcode: (payment.zipCode || payment.postCode || deliveryPostcode || "").trim(),
+            postCode: (payment.zipCode || payment.postCode || deliveryPostcode || "").trim(),
+            nameOnCard: (payment.nameOnCard || "").trim(),
             cardNumber: (payment.cardNumber || "").replace(/\s/g, ""),
-            expiryDate: payment.expiryDate || "",
-            cvc: payment.cvc || "",
+            expiryDate: (payment.expiryDate || "").trim(),
+            cvc: (payment.cvc || "").trim(),
             country: payment.country || "United Kingdom",
-            zipCode: payment.zipCode || deliveryPostcode,
+            zipCode: (payment.zipCode || payment.postCode || deliveryPostcode || "").trim(),
           },
         };
 
@@ -1748,11 +1794,9 @@ const BookMembership = () => {
     }
   };
 
-  // UI Flow Config — card step sirf tab jab aaj kuch collect hona ho
-  const baseFlow = needsCardPayment ? ["B", "C", "E", "D"] : ["B", "C", "D"];
-  const baseLabels = needsCardPayment
-    ? ["Confirm & choose", "Direct Debit", "Card payment", "Done"]
-    : ["Confirm & choose", "Direct Debit", "Done"];
+  // UI Flow Config — card payment step is always included so card details are captured
+  const baseFlow = ["B", "C", "E", "D"];
+  const baseLabels = ["Confirm & choose", "Direct Debit", "Card payment", "Done"];
   const flowStates = isMulti ? ["A", ...baseFlow] : baseFlow;
   const stepsLabels = isMulti ? ["Children", ...baseLabels] : baseLabels;
   const currentStepIndex = flowStates.indexOf(flowStep);
@@ -1895,7 +1939,6 @@ const BookMembership = () => {
           })}
         </div>
         {urlCreatedAt &&
-          !bookingSource &&
           !reservationExpired &&
           (reservationTimeLeft !== null && reservationTimeLeft > 0 ? (
             (() => {
@@ -3259,14 +3302,10 @@ const BookMembership = () => {
                 <button
                   onClick={handleDDContinue}
                   disabled={!isDDValid || isSubmitting}
-                  className="sm:w-auto font-semibold text-[15px] rounded-[12px] px-[34px] py-3.5 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0] flex items-center justify-center gap-2"
+                  className="sm:w-auto font-semibold text-[15px] rounded-[12px] px-[34px] py-3.5 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0] flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isSubmitting && <Loader inline size="w-4 h-4" />}
-                  {needsCardPayment
-                    ? "Continue to card payment"
-                    : isSubmitting
-                      ? "Processing..."
-                      : "Confirm membership"}
+                  Continue to card payment
                 </button>
               </div>
             </div>
@@ -3276,10 +3315,10 @@ const BookMembership = () => {
           {flowStep === "E" && (
             <div>
               <div className="text-center text-[23px] font-semibold mb-1.5 tracking-tight">
-                Pay for your starter pack
+                Card payment details
               </div>
               <div className="text-center text-[#6b7685] text-[14px] mb-6">
-                Only your starter pack & delivery are collected today by card payment
+                Enter your debit or credit card details to complete your membership setup
               </div>
 
               <div className="grid md:grid-cols-[1fr_1.3fr] gap-8">
@@ -3522,7 +3561,9 @@ const BookMembership = () => {
                   {isSubmitting && <Loader inline size="w-4 h-4" />}
                   {isSubmitting
                     ? "Processing..."
-                    : `Pay £${(pricingBreakdown.totalAmountToday || 0).toFixed(2)} & confirm`}
+                    : Number(pricingBreakdown.totalAmountToday) > 0
+                      ? `Pay £${Number(pricingBreakdown.totalAmountToday).toFixed(2)} & confirm`
+                      : "Confirm membership"}
                 </button>
               </div>
             </div>
