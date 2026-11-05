@@ -1,9 +1,21 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, MapPin, Shirt } from 'lucide-react';
+
+const SIZES = [
+    { id: 'S', label: 'S', age: '4–5 yrs' },
+    { id: 'M', label: 'M', age: '6–7 yrs' },
+    { id: 'L', label: 'L', age: '8–9 yrs' },
+    { id: 'XL', label: 'XL', age: '10–12 yrs' },
+    { id: 'XXL', label: 'XXL', age: '13–14 yrs' },
+];
 
 const StepUniform = ({
     uniformChoice = 'existing',
     setUniformChoice,
+    uniformSize = 'M',
+    setUniformSize,
+    deliveryAddress = {},
+    setDeliveryAddress,
     selectedChild = '',
     onContinue,
     onBack,
@@ -11,6 +23,15 @@ const StepUniform = ({
     const isNew = uniformChoice === 'new';
     const isExisting = uniformChoice === 'existing';
     const childName = (typeof selectedChild === 'string' && selectedChild) || selectedChild?.firstName || '';
+
+    const handleAddressChange = (field, value) => {
+        if (setDeliveryAddress) {
+            setDeliveryAddress((prev) => ({
+                ...(prev || {}),
+                [field]: value,
+            }));
+        }
+    };
 
     return (
         <div className="pt-10">
@@ -49,7 +70,7 @@ const StepUniform = ({
                         </div>
 
                         <div className="ml-4 min-w-0">
-                            <span className="bg-[#FFDE14] text-[#042C89] text-[11px] font-bold  px-2.5 py-0.5 rounded-full inline-block mb-3">
+                            <span className="bg-[#FFDE14] text-[#042C89] text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-block mb-3">
                                 Compulsory
                             </span>
                             <h4 className="text-[19px] font-bold text-[#042C89] leading-tight">
@@ -83,10 +104,127 @@ const StepUniform = ({
                     </div>
                 </div>
 
+                {/* Sub-section: Size Selector & Delivery Address (Shown when "Add the Samba uniform" is selected) */}
+                {isNew && (
+                    <div className="bg-white rounded-[24px] border border-[#042C89]/15 p-5 sm:p-6 space-y-6 animate-fadeIn">
+                        {/* Size Selection */}
+                        <div>
+                            <div className="flex items-center gap-2 mb-1.5">
+                                <Shirt size={16} className="text-[#042C89]" />
+                                <h5 className="text-[15px] font-bold text-[#042C89]">
+                                    Select uniform size
+                                </h5>
+                                <span className="text-[11px] font-bold text-[#00A368] bg-[#E6FAF2] px-2 py-0.5 rounded-full">
+                                    Required
+                                </span>
+                            </div>
+                            <p className="text-[12px] text-[#797A88] mb-3">
+                                Choose the best fit for {childName || 'your child'}:
+                            </p>
+
+                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                {SIZES.map((s) => {
+                                    const isSelected = uniformSize === s.id;
+                                    return (
+                                        <button
+                                            key={s.id}
+                                            type="button"
+                                            onClick={() => setUniformSize && setUniformSize(s.id)}
+                                            className={`p-3 rounded-2xl border text-center transition-all cursor-pointer ${
+                                                isSelected
+                                                    ? 'bg-[#042C89] border-[#042C89] text-white shadow-xs'
+                                                    : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#042C89] hover:border-[#042C89]/40'
+                                            }`}
+                                        >
+                                            <div className="text-[17px] font-gasoek leading-tight">
+                                                {s.label}
+                                            </div>
+                                            <div
+                                                className={`text-[11px] font-medium mt-0.5 ${
+                                                    isSelected ? 'text-white/80' : 'text-[#797A88]'
+                                                }`}
+                                            >
+                                                {s.age}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Delivery Address */}
+                        <div className="pt-4 border-t border-[#E4E9F4]">
+                            <div className="flex items-center gap-2 mb-1.5">
+                                <MapPin size={16} className="text-[#042C89]" />
+                                <h5 className="text-[15px] font-bold text-[#042C89]">
+                                    Uniform delivery address
+                                </h5>
+                            </div>
+                            <p className="text-[12px] text-[#797A88] mb-4">
+                                We&apos;ll post the kit directly to your door before camp starts.
+                            </p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                        Building / Flat No.
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. 14B or Flat 2"
+                                        value={deliveryAddress?.buildingNumber || ''}
+                                        onChange={(e) => handleAddressChange('buildingNumber', e.target.value)}
+                                        className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                        Street Address
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. High Street"
+                                        value={deliveryAddress?.street || ''}
+                                        onChange={(e) => handleAddressChange('street', e.target.value)}
+                                        className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                        Town / City
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. London"
+                                        value={deliveryAddress?.city || ''}
+                                        onChange={(e) => handleAddressChange('city', e.target.value)}
+                                        className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                        Postcode
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. SW19 1NX"
+                                        value={deliveryAddress?.postcode || ''}
+                                        onChange={(e) => handleAddressChange('postcode', e.target.value)}
+                                        className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition uppercase"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Option 2: Already have kit */}
                 <div
                     onClick={() => setUniformChoice('existing')}
-                    className={`p-4 sm:p-6 rounded-[24px]  sm:px-8 transition-all cursor-pointer flex items-center justify-between ${
+                    className={`p-4 sm:p-6 rounded-[24px] sm:px-8 transition-all cursor-pointer flex items-center justify-between ${
                         isExisting
                             ? 'bg-[#EBF7FD] border-2 border-[#042C89]'
                             : 'bg-white border border-[#D9DEEF] hover:border-[#B8C1DE]'
@@ -125,12 +263,12 @@ const StepUniform = ({
                 </div>
                 <div className="text-[13px] font-bold text-[#067A4B] leading-snug">
                     <div>{childName ? `${childName} got their Samba kit with their membership,` : 'Samba kit included with membership,'}</div>
-                    <div className='font-normal'>so we&apos;ve selected this for you.</div>
+                    <div className="font-normal">so we&apos;ve selected this for you.</div>
                 </div>
             </div>
 
             {/* Footer actions */}
-        <div className="border-t border-[#E4E9F4] pt-7 mt-5 flex items-center justify-between gap-4">
+            <div className="border-t border-[#E4E9F4] pt-7 mt-5 flex items-center justify-between gap-4">
                 <button
                     type="button"
                     onClick={onBack}

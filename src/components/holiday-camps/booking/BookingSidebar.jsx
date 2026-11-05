@@ -5,6 +5,7 @@ const BookingSidebar = ({
     bookingStep = 1,
     selectedChild = '',
     uniformChoice = 'existing',
+    uniformSize = 'M',
     totalToday = 79.0,
     selectedCamp,
     campDetails,
@@ -57,7 +58,7 @@ const BookingSidebar = ({
                         <span className={`font-bold ${bookingStep >= 2 ? 'text-[#042C89]' : 'text-[#797A88]'}`}>
                             {bookingStep >= 2
                                 ? uniformChoice === 'new'
-                                    ? 'Added (£15)'
+                                    ? `Added (£15${uniformSize ? ` · ${uniformSize}` : ''})`
                                     : 'Has his own'
                                 : 'Later step'}
                         </span>

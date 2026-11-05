@@ -1,8 +1,31 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { X, Clock, MapPin, User, MessageSquare } from "lucide-react";
+import { useProfile } from "../../../context/ProfileContext";
+
+const topics = [
+  'Coach',
+  'Venue',
+  'Timing',
+  'Kit',
+  'Booking',
+  'Payments',
+  'Samba Connect',
+  'Other',
+];
 
 const FeedbackTableTab = ({ feedbackList = [] }) => {
+  const { profile } = useProfile();
   const [selectedFeedback, setSelectedFeedback] = useState(null);
+
+  const childrenOptions = useMemo(() => {
+    const list = profile?.adminMeta?.students || profile?.students || [];
+    const names = list.map((s) => {
+      const name = s.studentFirstName || s.firstName || s.name || '';
+      return name;
+    }).filter(Boolean);
+    if (names.length > 0) return Array.from(new Set(names));
+    return ['Vishal', 'Vikas'];
+  }, [profile]);
 
   if (!feedbackList || feedbackList.length === 0) {
     return (
@@ -80,63 +103,174 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
         </div>
       </div>
 
-      {/* View Feedback Modal */}
-      {selectedFeedback && (
-        <div className="fixed inset-0 bg-[#00000080] backdrop-blur-xs flex justify-center items-center z-50 p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl w-full max-w-lg p-6 sm:p-7 relative shadow-2xl space-y-4">
-            <button
-              onClick={() => setSelectedFeedback(null)}
-              aria-label="Close"
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F1F5F9] hover:bg-gray-200 text-[#042C89] flex items-center justify-center transition cursor-pointer"
-            >
-              <X size={16} />
-            </button>
+      {/* View Feedback Modal (matching Create Modal form style) */}
+      {selectedFeedback && (() => {
+        const isDone =
+          selectedFeedback.status === "Thanks sent to coach" ||
+          (selectedFeedback.status || "").toLowerCase() === "resolved";
 
-            <div className="pr-10">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E6FAF2] text-[#067A4B] inline-block mb-1.5">
-                {selectedFeedback.status || "Submitted"}
-              </span>
-              <h3 className="text-base font-bold text-[#042C89]">
-                Feedback: {selectedFeedback.about}
-              </h3>
-              <p className="text-[11px] text-[#797A88] mt-0.5 flex items-center gap-1">
-                <Clock size={12} />
-                Submitted on {selectedFeedback.date}
-              </p>
-            </div>
+        const isFix =
+          selectedFeedback.type === 'fix' ||
+          selectedFeedback.isUrgent === true ||
+          selectedFeedback.isUrgent === 'true' ||
+          selectedFeedback.rawItem?.isUrgent === true ||
+          selectedFeedback.rawItem?.isUrgent === 'true' ||
+          (selectedFeedback.about || '').toLowerCase().includes('fix') ||
+          (selectedFeedback.message || '').toLowerCase().includes('broken') ||
+          (selectedFeedback.message || '').toLowerCase().includes('repair');
+        const selectedType = isFix ? 'fix' : 'good';
 
-            <div className="bg-[#F8FAFC] rounded-2xl p-4 border border-[#E2E8F0] space-y-3">
-              {selectedFeedback.childVenue && (
-                <div className="text-xs">
-                  <span className="text-[#797A88] block text-[10px] font-bold uppercase mb-0.5">
-                    Child &amp; Venue
+        const rawAbout = (selectedFeedback.about || selectedFeedback.category || selectedFeedback.rawItem?.category || '').toLowerCase();
+        const selectedTopic = topics.find((t) => t.toLowerCase() === rawAbout || rawAbout.includes(t.toLowerCase())) || topics.find((t) => rawAbout.includes(t.toLowerCase())) || 'Coach';
+
+        const childStr = (selectedFeedback.childVenue || selectedFeedback.rawItem?.childVenue || selectedFeedback.rawItem?.childName || '').toLowerCase();
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C89]/40 backdrop-blur-xs p-4 animate-fadeIn">
+            <div className="bg-white w-full max-w-[680px] max-h-[95vh] overflow-y-auto no-scrollbar rounded-[28px] p-6 sm:p-9 shadow-2xl relative">
+              {/* Close Button */}
+              <button
+                onClick={() => setSelectedFeedback(null)}
+                aria-label="Close"
+                className="absolute top-8 right-8 w-10 h-10 rounded-full bg-[#F1F4FB] hover:bg-[#E6EBF6] text-[#042C89] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X size={18} strokeWidth={2.5} />
+              </button>
+
+              {/* Header */}
+              <div className="pb-4 mb-4 border-b border-[#042C89]/10 pr-14">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${
+                      isDone ? "bg-[#E6FAF2] text-[#067A4B]" : "bg-[#FFF3DC] text-[#9A5B00]"
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${isDone ? "bg-[#00D084]" : "bg-[#F5A524]"}`} />
+                    <span>{selectedFeedback.status || "Submitted"}</span>
                   </span>
-                  <span className="font-bold text-[#042C89]">{selectedFeedback.childVenue}</span>
+                  <span className="text-[12px] text-[#797A88] font-medium flex items-center gap-1">
+                    <Clock size={12} />
+                    Submitted on {selectedFeedback.date}
+                  </span>
                 </div>
-              )}
-
-              <div className="text-xs">
-                <span className="text-[#797A88] block text-[10px] font-bold uppercase mb-1">
-                  Message
-                </span>
-                <p className="text-[#1E293B] leading-relaxed whitespace-pre-wrap text-xs bg-white p-3 rounded-xl border border-gray-100">
-                  {selectedFeedback.message}
+                <h2 className="text-[26px] font-poppins font-bold text-[#042C89] leading-tight mb-1">
+                  Feedback details
+                </h2>
+                <p className="text-[13px] text-[#797A88] font-normal">
+                  View submitted feedback response and recorded selections.
                 </p>
               </div>
-            </div>
 
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setSelectedFeedback(null)}
-                className="px-6 py-2.5 rounded-full bg-[#042C89] text-white font-bold text-xs hover:bg-[#032066] transition cursor-pointer"
-              >
-                Close
-              </button>
+              <div className="space-y-5">
+                {/* Section 1: Good or Fix */}
+                <div>
+                  <label className="block text-[14px] font-bold text-[#042C89] mb-2">
+                    Is this about something good, or something we can fix?
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { key: 'good', label: 'Something good' },
+                      { key: 'fix', label: 'Something to fix' },
+                    ].map((o) => {
+                      const isSelected = selectedType === o.key;
+                      return (
+                        <div
+                          key={o.key}
+                          className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
+                            isSelected
+                              ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 blur-[0.3px]'
+                          }`}
+                        >
+                          {o.label}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Section 2: What's it about? */}
+                <div>
+                  <label className="block text-[14px] font-bold text-[#042C89] mb-2">
+                    What&apos;s it about?
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {topics.map((t) => {
+                      const isSelected = selectedTopic.toLowerCase() === t.toLowerCase();
+                      return (
+                        <div
+                          key={t}
+                          className={`min-h-[46px] px-3 rounded-full text-[13px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
+                            isSelected
+                              ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 blur-[0.3px]'
+                          }`}
+                        >
+                          {t}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Section 3: Which child? */}
+                <div>
+                  <label className="block text-[14px] font-bold text-[#042C89] mb-2">
+                    Which child?
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {childrenOptions.map((c, idx) => {
+                      const cName = c.split(' · ')[0].trim().toLowerCase();
+                      const isSelected =
+                        childStr.includes(cName) ||
+                        (childStr === '' && idx === 0) ||
+                        (childStr.includes('general') && idx === 0);
+                      return (
+                        <div
+                          key={c}
+                          className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
+                            isSelected
+                              ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 blur-[0.3px]'
+                          }`}
+                        >
+                          {c}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {selectedFeedback.childVenue && (
+                    <p className="text-[12px] text-[#797A88] mt-2">
+                      Venue: <span className="font-bold text-[#042C89]">{selectedFeedback.childVenue}</span>
+                    </p>
+                  )}
+                </div>
+
+                {/* Section 4: Your message */}
+                <div>
+                  <label className="block text-[14px] font-bold text-[#042C89] mb-2">
+                    Your message
+                  </label>
+                  <div className="w-full p-4 rounded-2xl border-[1.5px] border-[#042C89] bg-[#F8FAFC] text-[14px] font-normal text-[#2B2D42] leading-relaxed whitespace-pre-wrap min-h-[110px]">
+                    {selectedFeedback.message || "No message recorded"}
+                  </div>
+                </div>
+
+                {/* Close Button (No submit button, just view) */}
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFeedback(null)}
+                    className="w-full min-h-[56px] px-6 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[15px] font-bold flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </>
   );
 };

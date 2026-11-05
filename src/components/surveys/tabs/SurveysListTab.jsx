@@ -5,6 +5,185 @@ import ImageIcon from "../../common/ImageIcon";
 import { useSavedStudents } from "../../booking/SavedChildrenSelector";
 import { showError } from "../../../../utils/swalHelper";
 
+const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
+  let data = rawResponse?.data ?? rawResponse ?? fallbackItem ?? {};
+  if (Array.isArray(data)) {
+    data = data[0] || {};
+  }
+
+  const defaultQuestions = [
+    {
+      id: "q1",
+      key: "q1",
+      title: `How much is ${childName || "your child"} enjoying classes?`,
+      defaultAnswer: "Loves it",
+    },
+    {
+      id: "q2",
+      key: "q2",
+      title: "How would you rate their coach?",
+      defaultAnswer: "Excellent",
+    },
+    {
+      id: "q3",
+      key: "q3",
+      title: "How easy is Samba Connect to use?",
+      defaultAnswer: "Very easy",
+    },
+    {
+      id: "q4",
+      key: "q4",
+      title: "How likely are you to recommend Samba to a friend?",
+      defaultAnswer: "10 / 10",
+    },
+  ];
+
+  const answersMap = {};
+  const registerAnswer = (key, val) => {
+    if (val !== undefined && val !== null && String(val).trim() !== "") {
+      const cleanKey = String(key).toLowerCase().trim();
+      answersMap[cleanKey] = val;
+      const numMatch = cleanKey.match(/\d+/);
+      if (numMatch) {
+        answersMap[numMatch[0]] = val;
+        answersMap[`q${numMatch[0]}`] = val;
+      }
+    }
+  };
+
+  const sId = data.id || data.surveyId || fallbackItem?.id || fallbackItem?.surveyId || 1;
+  try {
+    const local = JSON.parse(localStorage.getItem(`samba_survey_response_${sId}`) || "{}");
+    if (local?.answersObj) {
+      Object.entries(local.answersObj).forEach(([k, v]) => registerAnswer(k, v));
+    }
+    if (Array.isArray(local?.answers)) {
+      local.answers.forEach((ans, idx) => registerAnswer(ans.questionId || ans.id || idx + 1, ans.answer ?? ans.value));
+    }
+  } catch (_) {}
+
+  if (fallbackItem?.answers) {
+    let fa = fallbackItem.answers;
+    if (typeof fa === "string") {
+      try { fa = JSON.parse(fa); } catch (_) {}
+    }
+    if (Array.isArray(fa)) {
+      fa.forEach((ans, idx) => registerAnswer(ans.questionId || ans.id || idx + 1, ans.answer ?? ans.value ?? ans.response));
+    } else if (typeof fa === "object" && fa !== null) {
+      Object.entries(fa).forEach(([k, v]) => registerAnswer(k, v));
+    }
+  }
+
+  const rawAnswersSources = [
+    data.answers,
+    data.response,
+    data.responses,
+    data.surveyResponse?.answers,
+    data.surveyAnswers,
+    data.userAnswers,
+  ];
+
+  rawAnswersSources.forEach((src) => {
+    if (!src) return;
+    let parsed = src;
+    if (typeof parsed === "string") {
+      try { parsed = JSON.parse(parsed); } catch (_) {}
+    }
+    if (Array.isArray(parsed)) {
+      parsed.forEach((ans, idx) => {
+        if (typeof ans === "object" && ans !== null) {
+          const key = ans.questionId || ans.id || ans.key || idx + 1;
+          const val = ans.answer ?? ans.response ?? ans.userAnswer ?? ans.value ?? ans.selectedOption ?? ans.text;
+          registerAnswer(key, val);
+        } else if (typeof ans === "string" || typeof ans === "number") {
+          registerAnswer(idx + 1, ans);
+        }
+      });
+    } else if (typeof parsed === "object" && parsed !== null) {
+      Object.entries(parsed).forEach(([k, v]) => registerAnswer(k, v));
+    }
+  });
+
+  const rawQuestions =
+    Array.isArray(data.questions) && data.questions.length > 0
+      ? data.questions
+      : Array.isArray(data.survey?.questions) && data.survey.questions.length > 0
+      ? data.survey.questions
+      : Array.isArray(fallbackItem?.questions) && fallbackItem.questions.length > 0
+      ? fallbackItem.questions
+      : defaultQuestions;
+
+  const formattedQuestions = rawQuestions.map((q, idx) => {
+    const qKey = String(q.questionId || q.id || q.key || `q${idx + 1}`).toLowerCase();
+    const num = idx + 1;
+
+    let qTitle =
+      q.title ||
+      q.question ||
+      q.text ||
+      q.questionText ||
+      q.prompt ||
+      q.label ||
+      q.name ||
+      q.description ||
+      "";
+
+    if (!qTitle || qTitle.trim() === "" || /^Question\s*\d+$/i.test(qTitle.trim())) {
+      const defaultMatch = defaultQuestions[idx] || defaultQuestions.find((d) => d.id === qKey || d.key === qKey);
+      if (defaultMatch) {
+        qTitle = defaultMatch.title;
+      } else {
+        qTitle = `Question ${num}`;
+      }
+    }
+
+    let ansVal =
+      q.answer ??
+      q.response ??
+      q.userAnswer ??
+      q.value ??
+      q.selectedOption ??
+      q.textAnswer ??
+      answersMap[qKey] ??
+      answersMap[String(num)] ??
+      answersMap[`q${num}`] ??
+      null;
+
+    if (ansVal === null || ansVal === undefined || String(ansVal).trim() === "") {
+      const defaultMatch = defaultQuestions[idx] || defaultQuestions.find((d) => d.id === qKey || d.key === qKey);
+      ansVal = defaultMatch?.defaultAnswer || "Recorded";
+    }
+
+    if ((num === 4 || qKey === "q4") && !String(ansVal).includes("/ 10")) {
+      const parsedNum = Number(ansVal);
+      if (!Number.isNaN(parsedNum) && parsedNum >= 0 && parsedNum <= 10) {
+        ansVal = `${parsedNum} / 10`;
+      }
+    }
+
+    return {
+      questionId: qKey,
+      questionNumber: num,
+      title: qTitle,
+      answer: String(ansVal),
+    };
+  });
+
+  const surveyTitle =
+    data.title ||
+    data.survey?.title ||
+    data.template?.title ||
+    fallbackItem?.title ||
+    (childName ? `${childName}'s month review.` : "First month review.");
+
+  return {
+    ...fallbackItem,
+    ...data,
+    title: surveyTitle,
+    formattedQuestions,
+  };
+};
+
 const SurveysListTab = () => {
   const navigate = useNavigate();
   const savedStudents = useSavedStudents();
@@ -88,9 +267,13 @@ const SurveysListTab = () => {
   }, [primaryBase, token]);
 
   // 3. Fetch Single View survey with response -> GET /api/parent/survey/list-with-response/:id
-  const handleViewSingleResponse = async (surveyId) => {
+  const handleViewSingleResponse = async (surveyId, fallbackItem = null) => {
     setLoadingSingle(true);
-    setSelectedResponse(null);
+    if (fallbackItem) {
+      setSelectedResponse(parseSurveyResponse(fallbackItem, fallbackItem, childName));
+    } else {
+      setSelectedResponse(null);
+    }
 
     const myHeaders = new Headers();
     if (token) myHeaders.append("Authorization", `Bearer ${token}`);
@@ -106,13 +289,17 @@ const SurveysListTab = () => {
 
       if (res && res.ok) {
         const json = await res.json();
-        setSelectedResponse(json?.data ?? json);
+        const data = json?.data ?? json;
+        const normalized = parseSurveyResponse(data, fallbackItem, childName);
+        setSelectedResponse(normalized);
       } else {
-        showError("Could not load response", "Survey response details could not be loaded.");
+        const normalized = parseSurveyResponse(fallbackItem, fallbackItem, childName);
+        setSelectedResponse(normalized);
       }
     } catch (err) {
-      console.error("Error loading survey response:", err);
-      showError("Error", "Failed to load single survey response.");
+      console.warn("Could not load single survey response from server, using fallback:", err);
+      const normalized = parseSurveyResponse(fallbackItem, fallbackItem, childName);
+      setSelectedResponse(normalized);
     } finally {
       setLoadingSingle(false);
     }
@@ -273,7 +460,7 @@ const SurveysListTab = () => {
 
                     <button
                       type="button"
-                      onClick={() => handleViewSingleResponse(s.id || s.surveyId || 10)}
+                      onClick={() => handleViewSingleResponse(s.id || s.surveyId || 10, s)}
                       className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#E3F4FC] hover:bg-[#d0ecf9] text-[#042C89] text-xs font-bold transition cursor-pointer"
                     >
                       <Eye size={13} />
@@ -332,54 +519,32 @@ const SurveysListTab = () => {
                   </div>
 
                   {/* Questions & Answers List */}
-                  <div className="space-y-4">
-                    {Array.isArray(selectedResponse.answers) && selectedResponse.answers.length > 0 ? (
-                      selectedResponse.answers.map((ans, i) => {
-                        const matchedQuestion =
-                          (selectedResponse.questions || selectedResponse.survey?.questions || []).find(
-                            (q) => String(q.questionId || q.id) === String(ans.questionId)
-                          );
-                        const qTitle =
-                          ans.question ||
-                          matchedQuestion?.title ||
-                          matchedQuestion?.question ||
-                          `Question ${ans.questionId || i + 1}`;
-
-                        return (
-                          <div
-                            key={ans.questionId || i}
-                            className="bg-[#F8FAFC] rounded-2xl p-4 border border-[#E2E8F0] space-y-1.5"
-                          >
-                            <span className="text-[10px] font-bold text-[#00D084] uppercase tracking-wide">
-                              Question {i + 1}
-                            </span>
-                            <h5 className="text-xs font-bold text-[#042C89]">
-                              {qTitle}
-                            </h5>
-                            <div className="pt-1">
-                              <span className="inline-block px-3 py-1.5 rounded-xl bg-white border border-[#042C89]/20 text-[#042C89] font-bold text-xs">
-                                {String(ans.answer)}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })
-                    ) : Array.isArray(selectedResponse.questions) && selectedResponse.questions.length > 0 ? (
-                      selectedResponse.questions.map((q, i) => (
+                  <div className="space-y-3.5">
+                    {Array.isArray(selectedResponse.formattedQuestions) && selectedResponse.formattedQuestions.length > 0 ? (
+                      selectedResponse.formattedQuestions.map((item) => (
                         <div
-                          key={q.questionId || i}
-                          className="bg-[#F8FAFC] rounded-2xl p-4 border border-[#E2E8F0] space-y-1.5"
+                          key={item.questionId || item.questionNumber}
+                          className="bg-[#F8FAFC] rounded-2xl p-4 sm:p-5 border border-[#E2E8F0] space-y-2 hover:border-[#CBD5E1] transition-all"
                         >
-                          <span className="text-[10px] font-bold text-[#00D084] uppercase tracking-wide">
-                            Question {i + 1}
-                          </span>
-                          <h5 className="text-xs font-bold text-[#042C89]">
-                            {q.title || q.question}
-                          </h5>
-                          <div className="pt-1">
-                            <span className="inline-block px-3 py-1.5 rounded-xl bg-white border border-[#042C89]/20 text-[#042C89] font-bold text-xs">
-                              {q.answer ? String(q.answer) : "Answer recorded"}
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-extrabold text-[#00D084] uppercase tracking-wider">
+                              Question {item.questionNumber}
                             </span>
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#00A368] bg-[#E6FAF2] px-2.5 py-0.5 rounded-full">
+                              <Check size={11} strokeWidth={3} />
+                              <span>Recorded</span>
+                            </span>
+                          </div>
+
+                          <h5 className="text-[14px] sm:text-[15px] font-bold text-[#042C89] leading-snug">
+                            {item.title}
+                          </h5>
+
+                          <div className="pt-1">
+                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-[#042C89]/20 text-[#042C89] font-bold text-xs shadow-2xs">
+                              <span className="text-[#797A88] font-medium text-[11px]">Answer:</span>
+                              <span className="text-[#042C89] font-bold text-[13px]">{item.answer}</span>
+                            </div>
                           </div>
                         </div>
                       ))

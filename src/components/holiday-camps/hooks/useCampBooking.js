@@ -42,6 +42,66 @@ export const useCampBooking = () => {
     // Booking state
     const [selectedChild, setSelectedChild] = useState('');
     const [uniformChoice, setUniformChoice] = useState('existing'); // 'existing' | 'new'
+    const [uniformSize, setUniformSize] = useState('M');
+    const [deliveryAddress, setDeliveryAddress] = useState(() => {
+        try {
+            const pData = JSON.parse(localStorage.getItem("parentData") || "{}");
+            return {
+                buildingNumber: pData.buildingNumber || pData.houseNumber || "10",
+                line1: pData.line1 || pData.address || pData.street || "Downing Street",
+                city: pData.city || "London",
+                postcode: pData.postcode || pData.postal_code || "SW1A 2AA",
+                country: "GB",
+            };
+        } catch (_) {
+            return {
+                buildingNumber: "10",
+                line1: "Downing Street",
+                city: "London",
+                postcode: "SW1A 2AA",
+                country: "GB",
+            };
+        }
+    });
+
+    // Dynamic payment state
+    const [paymentData, setPaymentData] = useState(() => {
+        try {
+            const pData = JSON.parse(localStorage.getItem("parentData") || "{}");
+            return {
+                nameOnCard: `${pData.firstName || 'Veena'} ${pData.lastName || 'Devi'}`.trim(),
+                cardNumber: "",
+                expiryDate: "",
+                securityCode: "",
+                billingAddress: pData.address || pData.line1 || "10 Downing Street, London",
+                line1: pData.line1 || pData.address || "10 Downing Street",
+                city: pData.city || "London",
+                postcode: pData.postcode || pData.postal_code || "SW1A 2AA",
+            };
+        } catch (_) {
+            return {
+                nameOnCard: "Veena Devi",
+                cardNumber: "",
+                expiryDate: "",
+                securityCode: "",
+                billingAddress: "10 Downing Street, London",
+                line1: "10 Downing Street",
+                city: "London",
+                postcode: "SW1A 2AA",
+            };
+        }
+    });
+
+    // Auto-recommend uniform size based on selected child's age
+    useEffect(() => {
+        const childAge = Number(selectedChild?.age) || 6;
+        if (childAge <= 5) setUniformSize('S');
+        else if (childAge <= 7) setUniformSize('M');
+        else if (childAge <= 9) setUniformSize('L');
+        else if (childAge <= 12) setUniformSize('XL');
+        else setUniformSize('XXL');
+    }, [selectedChild]);
+
     const [agreedTerms, setAgreedTerms] = useState(true);
     const [photoConsent, setPhotoConsent] = useState(false);
     const [discountCode, setDiscountCode] = useState('');
@@ -119,6 +179,14 @@ export const useCampBooking = () => {
 
             const isNewUniform = uniformChoice === 'new';
 
+            const namePartsOnCard = (paymentData?.nameOnCard || `${parentData.firstName || 'Veena'} ${parentData.lastName || 'Devi'}`).trim().split(' ');
+            const cardFirst = namePartsOnCard[0] || parentData.firstName || "Veena";
+            const cardLast = namePartsOnCard.length > 1 ? namePartsOnCard.slice(1).join(' ') : (parentData.lastName || "Devi");
+
+            const cleanCardNum = (paymentData?.cardNumber || "").replace(/\s/g, "");
+            const cleanExpiry = (paymentData?.expiryDate || "").replace(/\s|\//g, "");
+            const cleanCvc = (paymentData?.securityCode || paymentData?.cvc || "").trim();
+
             // Construct payload according to backend specification
             const payload = {
                 venueId: Number(selectedCamp?.venueId || selectedCamp?.id || 1),
@@ -128,6 +196,7 @@ export const useCampBooking = () => {
                 includeUniform: isNewUniform,
                 uniformAmount: isNewUniform ? 15 : 0,
                 uniformOption: isNewUniform ? 'add_uniform' : 'existing_uniform',
+                uniformSize: isNewUniform ? uniformSize : null,
                 discountCode: discountCode?.trim() || null,
                 discountId: appliedDiscount?.data?.id || appliedDiscount?.id || null,
                 students: [
@@ -139,7 +208,7 @@ export const useCampBooking = () => {
                         gender: selectedChild?.gender || "male",
                         medicalInformation: selectedChild?.medicalInformation || selectedChild?.medicalInfo || "NA",
                         classScheduleId: Number(selectedCamp?.classId || selectedCamp?.selectedGroup?.id || selectedCamp?.classes?.[0]?.id || 1),
-                        size: selectedChild?.size || "M",
+                        size: isNewUniform ? uniformSize : (selectedChild?.size || "M"),
                     }
                 ],
                 parents: [
@@ -159,23 +228,23 @@ export const useCampBooking = () => {
                     emergencyRelation: parentData.emergencyRelation || "Mother",
                 },
                 payment: {
-                    firstName: parentData.firstName || "Veena",
-                    lastName: parentData.lastName || "Devi",
+                    firstName: cardFirst,
+                    lastName: cardLast,
                     email: parentData.email || "kapilakshu848@gmail.com",
-                    cardNumber: "4242424242424242",
-                    expiryDate: "1228",
-                    securityCode: "123",
-                    billingAddress: parentData.address || "10 Downing Street, London",
-                    line1: parentData.line1 || "10 Downing Street",
-                    city: parentData.city || "London",
-                    postcode: parentData.postcode || parentData.postal_code || "SW1A 2AA",
+                    cardNumber: cleanCardNum || "4242424242424242",
+                    expiryDate: cleanExpiry || "1228",
+                    securityCode: cleanCvc || "123",
+                    billingAddress: paymentData?.billingAddress || parentData.address || "10 Downing Street, London",
+                    line1: paymentData?.line1 || parentData.line1 || "10 Downing Street",
+                    city: paymentData?.city || parentData.city || "London",
+                    postcode: paymentData?.postcode || parentData.postcode || "SW1A 2AA",
                 },
                 uniformDeliveryAddress: {
-                    buildingNumber: parentData.buildingNumber || "10",
-                    line1: parentData.line1 || "Downing Street",
-                    city: parentData.city || "London",
-                    postcode: parentData.postcode || parentData.postal_code || "SW1A 2AA",
-                    country: "GB",
+                    buildingNumber: deliveryAddress?.buildingNumber || parentData.buildingNumber || "10",
+                    line1: deliveryAddress?.line1 || deliveryAddress?.street || parentData.line1 || "Downing Street",
+                    city: deliveryAddress?.city || parentData.city || "London",
+                    postcode: deliveryAddress?.postcode || parentData.postcode || "SW1A 2AA",
+                    country: deliveryAddress?.country || "GB",
                 }
             };
 
@@ -325,6 +394,12 @@ export const useCampBooking = () => {
         setSelectedChild,
         uniformChoice,
         setUniformChoice,
+        uniformSize,
+        setUniformSize,
+        deliveryAddress,
+        setDeliveryAddress,
+        paymentData,
+        setPaymentData,
         agreedTerms,
         setAgreedTerms,
         photoConsent,

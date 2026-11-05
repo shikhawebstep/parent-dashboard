@@ -17,6 +17,12 @@ const HolidayCamps = () => {
         setSelectedChild,
         uniformChoice,
         setUniformChoice,
+        uniformSize,
+        setUniformSize,
+        deliveryAddress,
+        setDeliveryAddress,
+        paymentData,
+        setPaymentData,
         agreedTerms,
         setAgreedTerms,
         photoConsent,
@@ -56,6 +62,12 @@ const HolidayCamps = () => {
                 setSelectedChild={setSelectedChild}
                 uniformChoice={uniformChoice}
                 setUniformChoice={setUniformChoice}
+                uniformSize={uniformSize}
+                setUniformSize={setUniformSize}
+                deliveryAddress={deliveryAddress}
+                setDeliveryAddress={setDeliveryAddress}
+                paymentData={paymentData}
+                setPaymentData={setPaymentData}
                 agreedTerms={agreedTerms}
                 setAgreedTerms={setAgreedTerms}
                 photoConsent={photoConsent}

@@ -199,6 +199,18 @@ const SurveyDetail = () => {
                 return;
             }
 
+            // Store locally for immediate review in surveys tab
+            try {
+                localStorage.setItem(`samba_survey_response_${targetSurveyId}`, JSON.stringify({
+                    id: targetSurveyId,
+                    venueId: resolvedVenueId,
+                    answers: formattedAnswers,
+                    answersObj: answers,
+                    completedAt: new Date().toISOString(),
+                    title: surveyData?.title || (childName ? `${childName}'s month review` : "First month review"),
+                }));
+            } catch (_) {}
+
             showSuccess(
                 'Survey Completed!',
                 `Thank you! You've earned 100 points${shareReview ? ' (and 100 more when your review is posted)' : ''}!`
@@ -207,6 +219,17 @@ const SurveyDetail = () => {
         } catch (err) {
             console.error("Error submitting survey response:", err);
             // In dev mode when backend is offline, still notify nicely
+            try {
+                localStorage.setItem(`samba_survey_response_${targetSurveyId}`, JSON.stringify({
+                    id: targetSurveyId,
+                    venueId: resolvedVenueId,
+                    answers: formattedAnswers,
+                    answersObj: answers,
+                    completedAt: new Date().toISOString(),
+                    title: surveyData?.title || (childName ? `${childName}'s month review` : "First month review"),
+                }));
+            } catch (_) {}
+
             showSuccess(
                 'Survey Recorded!',
                 `Thank you for your feedback! You've earned 100 points.`

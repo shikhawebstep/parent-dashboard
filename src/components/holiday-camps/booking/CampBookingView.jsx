@@ -15,6 +15,12 @@ const CampBookingView = ({
     setSelectedChild,
     uniformChoice,
     setUniformChoice,
+    uniformSize,
+    setUniformSize,
+    deliveryAddress,
+    setDeliveryAddress,
+    paymentData,
+    setPaymentData,
     agreedTerms,
     setAgreedTerms,
     photoConsent,
@@ -46,6 +52,10 @@ const CampBookingView = ({
                     <StepUniform
                         uniformChoice={uniformChoice}
                         setUniformChoice={setUniformChoice}
+                        uniformSize={uniformSize}
+                        setUniformSize={setUniformSize}
+                        deliveryAddress={deliveryAddress}
+                        setDeliveryAddress={setDeliveryAddress}
                         selectedChild={selectedChild}
                         onContinue={() => setBookingStep(3)}
                         onBack={onPrevStep}
@@ -56,6 +66,10 @@ const CampBookingView = ({
                     <StepCheckAndPay
                         uniformChoice={uniformChoice}
                         uniformPrice={uniformPrice}
+                        uniformSize={uniformSize}
+                        deliveryAddress={deliveryAddress}
+                        paymentData={paymentData}
+                        setPaymentData={setPaymentData}
                         totalToday={totalToday}
                         discountCode={discountCode}
                         setDiscountCode={setDiscountCode}
@@ -79,6 +93,7 @@ const CampBookingView = ({
                     bookingStep={bookingStep}
                     selectedChild={selectedChild}
                     uniformChoice={uniformChoice}
+                    uniformSize={uniformSize}
                     totalToday={totalToday}
                     selectedCamp={selectedCamp}
                     campDetails={campDetails}
