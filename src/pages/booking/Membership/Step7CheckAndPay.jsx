@@ -53,6 +53,7 @@ export function Step7CheckAndPay({
   const [discountCode, setDiscountCode] = useState('');
   const [appliedDiscount, setAppliedDiscount] = useState(0); // sirf starter pack ka discount
   const [appliedCode, setAppliedCode] = useState('');
+  const [appliedDiscountId, setAppliedDiscountId] = useState(null);
   const [discountMessage, setDiscountMessage] = useState('');
   const [isApplying, setIsApplying] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(true);
@@ -105,6 +106,7 @@ export function Step7CheckAndPay({
   useEffect(() => {
     setAppliedDiscount(0);
     setAppliedCode('');
+    setAppliedDiscountId(null);
     setDiscountMessage('');
   }, [totalChildren, isTrialOffer, isTransfer]);
 
@@ -150,18 +152,30 @@ export function Step7CheckAndPay({
       if (!(discountVal > 0)) {
         setAppliedDiscount(0);
         setAppliedCode('');
+        setAppliedDiscountId(null);
         setDiscountMessage(data?.message || data?.error || 'Invalid discount code.');
         return;
       }
 
+      const discId =
+        data?.data?.id ??
+        data?.id ??
+        data?.data?.discountId ??
+        data?.discountId ??
+        data?.data?.discount_id ??
+        data?.discount_id ??
+        null;
+
       const effective = Math.min(discountVal, starterPackTotal);
       setAppliedDiscount(effective);
       setAppliedCode(code.toUpperCase());
+      setAppliedDiscountId(discId);
       setDiscountMessage(`Code applied! £${effective.toFixed(2)} off the starter pack.`);
     } catch (err) {
       console.error('Error applying discount code:', err);
       setAppliedDiscount(0);
       setAppliedCode('');
+      setAppliedDiscountId(null);
       setDiscountMessage(err?.message || 'Could not apply code. Please try again.');
     } finally {
       setIsApplying(false);
@@ -189,6 +203,7 @@ export function Step7CheckAndPay({
         discountAmount: starterDiscount.toFixed(2),
         deliveryFee: deliveryFee.toFixed(2),
         discountCode: starterDiscount > 0 ? appliedCode : null,
+        discountId: starterDiscount > 0 ? appliedDiscountId : null,
         isTrialOffer
       });
     }
@@ -326,7 +341,22 @@ export function Step7CheckAndPay({
           {starterDiscount > 0 && (
             <div className="flex items-center justify-between text-[#0D7A4A] font-bold">
               <span>Promo code ({appliedCode}) on starter pack</span>
-              <span>-£{starterDiscount.toFixed(2)}</span>
+              <div className="flex items-center gap-2">
+                <span>-£{starterDiscount.toFixed(2)}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppliedDiscount(0);
+                    setAppliedCode('');
+                    setAppliedDiscountId(null);
+                    setDiscountCode('');
+                    setDiscountMessage('');
+                  }}
+                  className="text-xs text-red-500 hover:text-red-700 underline font-normal cursor-pointer ml-1"
+                >
+                  Remove
+                </button>
+              </div>
             </div>
           )}
         </div>

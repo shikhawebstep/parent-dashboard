@@ -597,9 +597,38 @@ export function MembershipPage() {
         'Small'
       );
 
-      const baseStarterPrice = isTransfer ? 0 : (isTrialOffer ? 44.99 : 89.99);
-      const totalStarterPackAmount = baseStarterPrice * totalStudents;
-      const starterPackDiscountAmount = isTrialOffer ? (45.00 * totalStudents) : 0;
+      // Promo discount details from Step 7 (Card payment) or query parameters
+      const promoDiscountAmount = Number(cardPaymentDetails?.discountAmount || 0);
+      const rawDiscountId =
+        cardPaymentDetails?.discountId ??
+        (searchParams.get('discountId') || searchParams.get('discount_id') || null);
+      const resolvedDiscountId =
+        rawDiscountId !== null && rawDiscountId !== undefined && !Number.isNaN(Number(rawDiscountId))
+          ? Number(rawDiscountId)
+          : (rawDiscountId || null);
+
+      // Discounted starter pack calculation (agar discount laga ho toh discounted value jayegi)
+      let resolvedStarterPackAmount;
+      if (isTransfer) {
+        resolvedStarterPackAmount = 0;
+      } else if (cardPaymentDetails?.starterPackTotal !== undefined && cardPaymentDetails?.starterPackTotal !== null) {
+        resolvedStarterPackAmount = Number(Number(cardPaymentDetails.starterPackTotal).toFixed(2));
+      } else if (isTrialOffer) {
+        resolvedStarterPackAmount = Number(Math.max(0, 44.99 * totalStudents - promoDiscountAmount).toFixed(2));
+      } else {
+        resolvedStarterPackAmount = Number(Math.max(0, 89.99 * totalStudents - promoDiscountAmount).toFixed(2));
+      }
+
+      // Total discount applied to starter pack (50% trial discount + promo code discount)
+      let resolvedStarterDiscount = 0;
+      if (isTrialOffer) {
+        resolvedStarterDiscount += 45.00 * totalStudents;
+      }
+      if (promoDiscountAmount > 0) {
+        resolvedStarterDiscount += promoDiscountAmount;
+      }
+      resolvedStarterDiscount = Number(resolvedStarterDiscount.toFixed(2));
+
       const deliveryFeeAmount = isTransfer ? 0 : (totalStudents === 1 ? 4.99 : 4.99 + (totalStudents - 1) * 2.0);
 
       const students = childrenData.slice(0, childrenCount).map((c, idx) => {
@@ -638,7 +667,8 @@ export function MembershipPage() {
           medicalInformation,
           classScheduleId,
           id: c.id !== undefined && c.id !== null ? String(c.id) : '',
-          starterPackSize: studentKitSize
+          starterPackSize: studentKitSize,
+          starterPackPrice: isTransfer ? 0 : Number((resolvedStarterPackAmount / totalStudents).toFixed(2))
         };
       });
 
@@ -693,6 +723,7 @@ export function MembershipPage() {
         branch_code: (directDebitData?.sortCode || '').replace(/\D/g, ''),
         authorise: directDebitData?.authorise ?? true,
         totalPaid: todayPaidAmount,
+        discountId: resolvedDiscountId,
         price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0))
       };
 
@@ -702,10 +733,11 @@ export function MembershipPage() {
         totalStudents,
         students,
         parents,
-        starterPack: totalStarterPackAmount,
+        starterPack: resolvedStarterPackAmount,
         starterPackSize: resolvedPrimarySize,
-        discountId: null,
-        starterPackDiscount: starterPackDiscountAmount,
+        discountId: resolvedDiscountId,
+        starterPackDiscount: resolvedStarterDiscount,
+        discountCode: cardPaymentDetails?.discountCode || null,
         deliveryFee: deliveryFeeAmount,
         deliveryAddress: {
           line1: deliveryAddress?.street || deliveryAddress?.line1 || '',
@@ -733,6 +765,8 @@ export function MembershipPage() {
           authorise: directDebitData?.authorise ?? true,
           price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0)),
           proRataAmount: Number(paymentBreakdown?.proRataAmount ?? 0),
+          totalPaid: Number(todayPaidAmount),
+          discountId: resolvedDiscountId,
           line1: deliveryAddress?.street || '',
           city: deliveryAddress?.city || '',
           postalCode: deliveryAddress?.postcode || '',

@@ -878,9 +878,11 @@ export async function bookMembership(payload) {
 
   const defaultStarterPackPrice = payload.isTrialOffer ? 44.99 : 89.99;
   const calculatedStarterPackAmount = Number(
-    payload.starterPack ||
-    payload.starterPackTotal ||
-    (defaultStarterPackPrice * (payload.totalStudents || payload.students?.length || 1))
+    payload.starterPack !== undefined && payload.starterPack !== null
+      ? payload.starterPack
+      : payload.starterPackTotal !== undefined && payload.starterPackTotal !== null
+        ? payload.starterPackTotal
+        : (defaultStarterPackPrice * (payload.totalStudents || payload.students?.length || 1))
   );
 
   const enrichedPayload = {
@@ -926,7 +928,8 @@ export async function bookMembership(payload) {
     })),
     starterPack: calculatedStarterPackAmount,
     starterPackSize: resolvedStarterPackSize,
-    discountId: payload.discountId ?? null,
+    discountId: payload.discountId !== undefined ? payload.discountId : (payload.discount_id ?? null),
+    discountCode: payload.discountCode || payload.code || undefined,
     starterPackDiscount: payload.starterPackDiscount !== undefined ? payload.starterPackDiscount : (payload.isTrialOffer ? (45.00 * (payload.totalStudents || 1)) : 0),
     deliveryFee: Number(payload.deliveryFee || (payload.totalStudents === 1 ? 4.99 : 4.99 + (payload.totalStudents - 1) * 2.0)),
     deliveryAddress: payload.deliveryAddress || {
