@@ -53,7 +53,6 @@ const menu = [
     path: "/refer",
     icon: "/Samba-connect-images/icon-gift-white.png",
     activeIcon: "/Samba-connect-images/icon-gift-rewards-navy.png",
-    badge: "350",
     tourId: "tour-refer",
   },
   {
@@ -61,7 +60,6 @@ const menu = [
     path: "/surveys",
     icon: "/Samba-connect-images/icon-survey-form-white.png",
     activeIcon: "/Samba-connect-images/icon-survey-form-navy.png",
-    badge: "1",
     tourId: "tour-surveys",
   },
   {

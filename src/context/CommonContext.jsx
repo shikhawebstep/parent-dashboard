@@ -18,7 +18,8 @@ export const CommonProvider = ({ children }) => {
       localStorage.getItem("parentToken") ||
       localStorage.getItem("adminToken") ||
       localStorage.getItem("token");
-    const API_URL = import.meta.env.VITE_API_BASE_URL;
+    const rawBase = import.meta.env.VITE_API_BASE_URL || "https://api.grabbite.com/";
+    const API_URL = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 
     setLoading(true);
     setError(null);
@@ -27,10 +28,8 @@ export const CommonProvider = ({ children }) => {
       const headers = {};
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const { data } = await axios.get(`${API_URL}api/parent/venues`, {
-        headers,
-      });
-      setVenues(data?.data ?? []);
+      const { data } = await axios.get(`${API_URL}api/parent/venues`, { headers });
+      setVenues(data?.data ?? data ?? []);
     } catch (err) {
       console.error("Error fetching venues:", err);
       const errorMessage =
@@ -39,7 +38,6 @@ export const CommonProvider = ({ children }) => {
         err?.message ||
         "Something went wrong while fetching venues.";
       setError(errorMessage);
-      showError("Error", errorMessage);
     } finally {
       setLoading(false);
     }
@@ -50,7 +48,8 @@ export const CommonProvider = ({ children }) => {
       localStorage.getItem("parentToken") ||
       localStorage.getItem("adminToken") ||
       localStorage.getItem("token");
-    const API_URL = import.meta.env.VITE_API_BASE_URL;
+    const rawBase = import.meta.env.VITE_API_BASE_URL || "https://api.grabbite.com/";
+    const API_URL = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 
     setLoading(true);
     setError(null);
@@ -59,11 +58,8 @@ export const CommonProvider = ({ children }) => {
       const headers = {};
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const { data } = await axios.get(
-        `${API_URL}api/parent/holiday/find-a-camp`,
-        { headers },
-      );
-      setHolidayVenues(data?.data ?? []);
+      const { data } = await axios.get(`${API_URL}api/parent/holiday/find-a-camp`, { headers });
+      setHolidayVenues(data?.data ?? data ?? []);
     } catch (err) {
       console.error("Error fetching holiday venues:", err);
       const errorMessage =
@@ -72,7 +68,6 @@ export const CommonProvider = ({ children }) => {
         err?.message ||
         "Something went wrong while fetching holiday venues.";
       setError(errorMessage);
-      showError("Error", errorMessage);
     } finally {
       setLoading(false);
     }
@@ -83,7 +78,8 @@ export const CommonProvider = ({ children }) => {
       localStorage.getItem("parentToken") ||
       localStorage.getItem("adminToken") ||
       localStorage.getItem("token");
-    const API_URL = import.meta.env.VITE_API_BASE_URL;
+    const rawBase = import.meta.env.VITE_API_BASE_URL || "https://api.grabbite.com/";
+    const API_URL = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 
     setLoading(true);
     setError(null);
@@ -92,10 +88,8 @@ export const CommonProvider = ({ children }) => {
       const headers = {};
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const { data } = await axios.get(`${API_URL}api/parent/survey/list`, {
-        headers,
-      });
-      setSurveys(data?.data ?? []);
+      const { data: resData } = await axios.get(`${API_URL}api/parent/survey/list`, { headers });
+      setSurveys(resData?.data ?? resData ?? []);
     } catch (err) {
       console.error("Error fetching surveys:", err);
       const errorMessage =
@@ -104,7 +98,6 @@ export const CommonProvider = ({ children }) => {
         err?.message ||
         "Something went wrong while fetching surveys.";
       setError(errorMessage);
-      showError("Error", errorMessage);
     } finally {
       setLoading(false);
     }

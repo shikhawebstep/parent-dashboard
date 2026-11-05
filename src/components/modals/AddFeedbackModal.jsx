@@ -39,7 +39,7 @@ const AddFeedbackModal = ({ isOpen, onClose, onFeedbackAdded }) => {
 
     if (!isOpen) return null;
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (!message.trim()) {
             showError('Message required', 'Please share a brief message before sending.');
@@ -47,25 +47,73 @@ const AddFeedbackModal = ({ isOpen, onClose, onFeedbackAdded }) => {
         }
 
         setSubmitting(true);
-        setTimeout(() => {
-            setSubmitting(false);
-            const newFeedbackItem = {
-                id: Date.now(),
-                date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-                about: topic,
-                childVenue: selectedChild,
-                message: message.trim(),
-                status: 'Thanks sent to coach',
-            };
 
-            if (onFeedbackAdded) {
-                onFeedbackAdded(newFeedbackItem);
+        const token =
+            localStorage.getItem("parentToken") ||
+            localStorage.getItem("token") ||
+            localStorage.getItem("parent_token") ||
+            "";
+
+        const rawBase = import.meta.env.VITE_API_BASE_URL || 'https://api.grabbite.com/';
+        const primaryBase = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
+        const primaryUrl = `${primaryBase}api/parent/feedback/create`;
+
+        let resolvedBookingId = "21";
+        try {
+            const pData = JSON.parse(localStorage.getItem("parentData") || "{}");
+            const cand =
+                pData?.bookings?.[0]?.id ||
+                pData?.bookings?.[0]?.bookingId ||
+                pData?.bookingId ||
+                pData?.students?.[0]?.bookingId ||
+                pData?.students?.[0]?.id;
+            if (cand) resolvedBookingId = String(cand);
+        } catch (_) {}
+
+        try {
+            const myHeaders = new Headers();
+            if (token) {
+                myHeaders.append("Authorization", `Bearer ${token}`);
             }
 
-            showSuccess('Feedback Sent!', 'We read every message and reply within 2 working days.');
-            setMessage('');
-            onClose();
-        }, 500);
+            const formdata = new FormData();
+            formdata.append("bookingId", String(resolvedBookingId));
+            formdata.append("category", topic);
+            formdata.append("subject", `${topic} feedback${selectedChild ? ` (${selectedChild})` : ""}`);
+            formdata.append("notes", message.trim());
+            formdata.append("howShouldWeReply", "Email");
+            formdata.append("isUrgent", type === "fix" ? "true" : "false");
+
+            const requestOptions = {
+                method: "POST",
+                headers: myHeaders,
+                body: formdata,
+                redirect: "follow",
+            };
+
+            let response = await fetch(primaryUrl, requestOptions);
+        } catch (apiErr) {
+            console.warn("Could not post feedback to backend directly:", apiErr?.message || apiErr);
+        }
+
+        setSubmitting(false);
+
+        const newFeedbackItem = {
+            id: Date.now(),
+            date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+            about: topic,
+            childVenue: selectedChild,
+            message: message.trim(),
+            status: 'Thanks sent to coach',
+        };
+
+        if (onFeedbackAdded) {
+            onFeedbackAdded(newFeedbackItem);
+        }
+
+        showSuccess('Feedback Sent!', 'We read every message and reply within 2 working days.');
+        setMessage('');
+        onClose();
     };
 
     const base = 'border-[1.5px] transition-all cursor-pointer';

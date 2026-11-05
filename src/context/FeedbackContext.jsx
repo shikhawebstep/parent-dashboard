@@ -12,12 +12,14 @@ export const FeedbackProvider = ({ children }) => {
     const [error, setError] = useState(null);
 
     const fetchFeedbackData = useCallback(async () => {
-        const token = localStorage.getItem("parentToken");
-        const parentData = JSON.parse(localStorage.getItem("parentData"));
-        const parentId = parentData?.id;
-        const API_URL = import.meta.env.VITE_API_BASE_URL;
+        const token =
+            localStorage.getItem("parentToken") ||
+            localStorage.getItem("token") ||
+            localStorage.getItem("parent_token");
+        const rawBase = import.meta.env.VITE_API_BASE_URL || "https://api.grabbite.com/";
+        const API_URL = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 
-        if (!token || !parentId) {
+        if (!token) {
             setLoading(false);
             return;
         }
@@ -26,15 +28,21 @@ export const FeedbackProvider = ({ children }) => {
         setError(null);
 
         try {
-            const response = await axios.get(
-                `${API_URL}api/parent/holiday/feedback/list/${parentId}`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-            setFeedback(response.data?.data?.feedbacks ?? response.feedbacks);
+            const response = await axios.get(`${API_URL}api/parent/feedback/list`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            const resData = response?.data;
+            const feedbacksList =
+                resData?.data?.feedbacks ??
+                resData?.data?.rows ??
+                resData?.feedbacks ??
+                resData?.data ??
+                (Array.isArray(resData) ? resData : []);
+
+            setFeedback(feedbacksList);
         } catch (err) {
             console.error("Error fetching feedback:", err);
             const errorMessage =

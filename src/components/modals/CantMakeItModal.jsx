@@ -418,9 +418,9 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
             <div className="bg-[#E6FAF2] border border-[#A7E8CD] rounded-2xl p-4 flex items-center gap-3 text-[13px] text-[#042C89]">
               <CheckCircle2 size={20} className="text-[#00D084] shrink-0" />
               <p className="leading-snug">
-                <span className="font-bold block">Credit eligible</span>
+                <span className="font-bold block">Medical Note Attached</span>
                 <span className="block text-[#797A88]">
-                  Uploading your doctor&apos;s note allows 1 replacement class credit to be added to your account.
+                  Your doctor&apos;s note will be reviewed by the admin team. Once approved, credit will be added as extra session(s) at the end of your membership term.
                 </span>
               </p>
             </div>
@@ -428,9 +428,9 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
             <div className="bg-[#FEF3D9] rounded-2xl p-4 flex items-center gap-3 text-[13px] text-[#92400E]">
               <AlertCircle size={20} className="text-[#B45309] shrink-0" />
               <p className="leading-snug">
-                <span className="font-bold block">Missed sessions aren&apos;t refunded or credited.</span>
+                <span className="font-bold block">Missed sessions aren&apos;t credited without medical proof.</span>
                 <span className="block font-normal">
-                  We add a class credit when a valid doctor&apos;s note is provided for illness.
+                  Missed sessions aren&apos;t credited unless you upload a doctor&apos;s note, and an admin approves the credit (added at the end of your plan).
                 </span>
               </p>
             </div>
@@ -454,10 +454,10 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
             {submitting ? (
               <>
                 <Loader inline size="w-4 h-4" />
-                <span>Notifying coach...</span>
+                <span>Notifying team...</span>
               </>
             ) : (
-              <span>Let the coach know</span>
+              <span>Let the team know</span>
             )}
           </button>
         </form>

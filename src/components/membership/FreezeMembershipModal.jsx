@@ -171,8 +171,8 @@ const FreezeMembershipModal = ({ isOpen, onClose, booking, onSuccess }) => {
             <div className="px-4 py-3.5 rounded-2xl bg-[#E3F4FC] flex items-center gap-3.5">
               <Snowflake size={18} strokeWidth={2.5} className="text-[#042C89] shrink-0 ml-1" />
               <div>
-                <p className="text-sm font-bold text-[#042C89]">Freezes used this year: 0 of 2</p>
-                <p className="text-xs text-[#797A88] mt-0.5">Each freeze is 1 month (4 sessions).</p>
+                <p className="text-sm font-bold text-[#042C89]">Freezes used this year: {booking?.freezesUsed || 0} of 2</p>
+                <p className="text-xs text-[#797A88] mt-0.5">Each freeze is 1 month at a time (max 2 per year). Freezing extends your membership term.</p>
               </div>
             </div>
 

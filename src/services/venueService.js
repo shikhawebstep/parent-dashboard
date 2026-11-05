@@ -4,25 +4,36 @@ export const BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
   'https://api.grabbite.com';
 
-export const API_URL = `${BASE_URL}/api/open/find-class`;
+export const API_URL = `${BASE_URL}api/open/find-class`;
 
-let cachedRawVenues = null;
-let cachedDynamicVenues = null;
+let cachedRawVenues = {};
+let cachedDynamicVenues = {};
 let fetchPromise = null;
 
 /**
- * Fetch raw dynamic venues list from live API endpoint: /api/open/find-class
- * @param {boolean} forceRefresh - If true, bypass memory cache
+ * Fetch dynamic venues list:
+ * GET /api/parent/find-class?postal_code=:postal_code (with Authorization: Bearer <token>)
+ * Fallback: /api/open/find-class
+ * @param {string|boolean} arg1 - postalCode string OR forceRefresh boolean
+ * @param {boolean} arg2 - forceRefresh boolean if arg1 was postalCode
  * @returns {Promise<Array>} List of raw venue objects
  */
-export async function fetchVenues(forceRefresh = false) {
-  if (cachedRawVenues && !forceRefresh) {
-    return cachedRawVenues;
+export async function fetchVenues(arg1 = false, arg2 = false) {
+  let postalCode = '';
+  let forceRefresh = false;
+
+  if (typeof arg1 === 'boolean') {
+    forceRefresh = arg1;
+  } else if (typeof arg1 === 'string') {
+    postalCode = arg1.trim();
+    forceRefresh = Boolean(arg2);
   }
 
-  if (fetchPromise && !forceRefresh) {
-    return fetchPromise;
+  const cacheKey = postalCode ? `postal_${postalCode.toLowerCase().replace(/\s+/g, '')}` : 'all';
+  if (cachedRawVenues && cachedRawVenues[cacheKey] && !forceRefresh) {
+    return cachedRawVenues[cacheKey];
   }
+
 
   fetchPromise = (async () => {
     try {
@@ -303,16 +314,28 @@ export function transformApiVenue(raw) {
  * @param {boolean} forceRefresh
  * @returns {Promise<Array>} List of transformed venues
  */
-export async function fetchDynamicVenues(forceRefresh = false) {
-  if (cachedDynamicVenues && !forceRefresh) {
-    return cachedDynamicVenues;
+export async function fetchDynamicVenues(arg1 = false, arg2 = false) {
+  let postalCode = '';
+  let forceRefresh = false;
+
+  if (typeof arg1 === 'boolean') {
+    forceRefresh = arg1;
+  } else if (typeof arg1 === 'string') {
+    postalCode = arg1.trim();
+    forceRefresh = Boolean(arg2);
+  }
+
+  const cacheKey = postalCode ? `postal_${postalCode.toLowerCase().replace(/\s+/g, '')}` : 'all';
+  if (cachedDynamicVenues && cachedDynamicVenues[cacheKey] && !forceRefresh) {
+    return cachedDynamicVenues[cacheKey];
   }
 
   try {
-    const rawVenues = await fetchVenues(forceRefresh);
+    const rawVenues = await fetchVenues(postalCode || false, forceRefresh);
     if (Array.isArray(rawVenues) && rawVenues.length > 0) {
       const transformed = rawVenues.map(transformApiVenue).filter(Boolean);
-      cachedDynamicVenues = transformed;
+      if (!cachedDynamicVenues) cachedDynamicVenues = {};
+      cachedDynamicVenues[cacheKey] = transformed;
       return transformed;
     }
   } catch (error) {
@@ -566,7 +589,7 @@ export async function bookFreeTrial(payload) {
   // Fallback to localhost or legacy endpoint if 404
   if (!response.ok && response.status === 404 && parentId) {
     const fallbackUrls = [
-      `http://localhost:5000/api/parent/actions/weekly-classes/trial/create/${parentId}`,
+      `https://api.grabbite.com/api/parent/actions/weekly-classes/trial/create/${parentId}`,
       `${cleanBase}/api/parent/booking/free-trial/create/${parentId}`,
     ];
     for (const fbUrl of fallbackUrls) {
@@ -760,7 +783,7 @@ export async function createWaitingListBooking(payload) {
     // Fallback if 404
     if (!response.ok && response.status === 404 && parentId) {
       const fallbackUrls = [
-        `http://localhost:5000/api/parent/actions/weekly-classes/waiting-list/create/${parentId}`,
+        `https://api.grabbite.com/api/parent/actions/weekly-classes/waiting-list/create/${parentId}`,
         `${cleanBase}/api/parent/booking/waiting-list/create/${parentId}`,
       ];
       for (const fbUrl of fallbackUrls) {
@@ -895,10 +918,10 @@ export async function bookMembership(payload) {
     // Fallback if 404
     if (!response.ok && response.status === 404) {
       const fallbackUrls = isStartMembership
-        ? [`http://localhost:5000/api/parent/actions/weekly-classes/trial/start-membership/${payload.bookingId}`]
+        ? [`https://api.grabbite.com/api/parent/actions/weekly-classes/trial/start-membership/${payload.bookingId}`]
         : [
             `${cleanBase}/api/parent/booking/membership/create/${parentId || ''}`,
-            `http://localhost:5000/api/parent/actions/weekly-classes/membership/create/${parentId || ''}`,
+            `https://api.grabbite.com/api/parent/actions/weekly-classes/membership/create/${parentId || ''}`,
           ];
 
       for (const fbUrl of fallbackUrls) {
@@ -972,7 +995,7 @@ export async function rebookTrial(bookingId, data = {}) {
   try {
     let response = await fetch(url, requestOptions);
     if (!response.ok && response.status === 404) {
-      const localhostUrl = `http://localhost:5000/api/parent/actions/weekly-classes/trial/rebook-trial/${bookingId}`;
+      const localhostUrl = `https://api.grabbite.com/api/parent/actions/weekly-classes/trial/rebook-trial/${bookingId}`;
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1031,8 +1054,8 @@ export async function removeFromWaitingList(bookingId, data = {}) {
   const urls = [
     `${cleanBase}/api/parent/actions/weekly-classes/waiting-list//remove/${bookingId}`,
     `${cleanBase}/api/parent/actions/weekly-classes/waiting-list/remove/${bookingId}`,
-    `http://localhost:5000/api/parent/actions/weekly-classes/waiting-list//remove/${bookingId}`,
-    `http://localhost:5000/api/parent/actions/weekly-classes/waiting-list/remove/${bookingId}`,
+    `https://api.grabbite.com/api/parent/actions/weekly-classes/waiting-list//remove/${bookingId}`,
+    `https://api.grabbite.com/api/parent/actions/weekly-classes/waiting-list/remove/${bookingId}`,
   ];
 
   let lastError = null;
@@ -1073,23 +1096,44 @@ export async function fetchDirections(venueId, postalCode) {
     throw new Error('venueId is required to fetch directions.');
   }
 
-  const cleanBase = BASE_URL.replace(/\/+$/, '');
-  const pCode = postalCode ? encodeURIComponent(postalCode.trim()) : '';
-  const url = `${cleanBase}/api/open/find-class/directions?venueId=${venueId}&postal_code=${pCode}`;
+  const { token } = getParentAuth();
+  const rawBase = BASE_URL || 'https://api.grabbite.com/';
+  const cleanBase = rawBase.replace(/\/+$/, '');
+  const pCode = postalCode ? `&postal_code=${encodeURIComponent(postalCode.trim())}` : '';
+
+  const myHeaders = new Headers();
+  if (token) {
+    myHeaders.append('Authorization', `Bearer ${token}`);
+  }
 
   const requestOptions = {
     method: 'GET',
+    headers: myHeaders,
     redirect: 'follow'
   };
 
+  // Primary URL matching user spec: GET /api/parent/venues/directions/?venueId=5
+  const primaryUrl = `${cleanBase}/api/parent/venues/directions/?venueId=${venueId}${pCode}`;
+  const openUrl = `${cleanBase}/api/open/find-class/directions?venueId=${venueId}${pCode ? pCode.replace('&', '') : ''}`;
+
   try {
-    const response = await fetch(url, requestOptions);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch directions: ${response.status} ${response.statusText}`);
+    let response;
+    try {
+      response = await fetch(primaryUrl, requestOptions);
+    } catch (_) {}
+
+    if (!response || !response.ok) {
+      try {
+        response = await fetch(openUrl, { method: 'GET', redirect: 'follow' });
+      } catch (_) {}
     }
 
-    const result = await response.json();
-    return result?.data || null;
+    if (response && response.ok) {
+      const result = await response.json();
+      return result?.data || result || null;
+    }
+
+    return null;
   } catch (error) {
     console.error('Error fetching directions:', error);
     return null;
@@ -1189,7 +1233,7 @@ export async function convertWaitingListToMembership(payload) {
     let response = await fetch(url, requestOptions);
 
     if (!response.ok && response.status === 404) {
-      const localhostUrl = 'http://localhost:5000/api/parent/actions/weekly-classes/waiting-list/convert-to-membership';
+      const localhostUrl = 'https://api.grabbite.com/api/parent/actions/weekly-classes/waiting-list/convert-to-membership';
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1276,7 +1320,7 @@ export async function convertWaitingListToTrial(payload) {
     let response = await fetch(url, requestOptions);
 
     if (!response.ok && response.status === 404) {
-      const localhostUrl = 'http://localhost:5000/api/parent/actions/weekly-classes/waiting-list/convert-to-trial';
+      const localhostUrl = 'https://api.grabbite.com/api/parent/actions/weekly-classes/waiting-list/convert-to-trial';
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1328,7 +1372,7 @@ export async function fetchHolidayCamps() {
     let response = await fetch(url, requestOptions);
 
     if (!response.ok && response.status === 404) {
-      const localhostUrl = 'http://localhost:5000/api/parent/holiday/find-a-camp';
+      const localhostUrl = 'https://api.grabbite.com/api/parent/holiday/find-a-camp';
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1387,7 +1431,7 @@ export async function fetchHolidayDirections(venueId, postalCode) {
     let response = await fetch(url, requestOptions);
 
     if (!response.ok && response.status === 404) {
-      const localhostUrl = `http://localhost:5000/api/parent/holiday/directions?venueId=${venueId}${pCode}`;
+      const localhostUrl = `https://api.grabbite.com/api/parent/holiday/directions?venueId=${venueId}${pCode}`;
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1444,7 +1488,7 @@ export async function fetchHolidayCampById(campId) {
     let response = await fetch(url, requestOptions);
 
     if (!response.ok && response.status === 404) {
-      const localhostUrl = `http://localhost:5000/api/parent/holiday/find-a-camp/${campId}`;
+      const localhostUrl = `https://api.grabbite.com/api/parent/holiday/find-a-camp/${campId}`;
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1481,7 +1525,7 @@ export async function bookHolidayCamp(payload) {
     myHeaders.append('Authorization', `Bearer ${token}`);
   }
 
-  const cleanBase = (BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  const cleanBase = (BASE_URL || 'https://api.grabbite.com/').replace(/\/+$/, '');
   const url = `${cleanBase}/api/parent/holiday/book-a-camp`;
 
   const requestOptions = {
@@ -1496,7 +1540,7 @@ export async function bookHolidayCamp(payload) {
   try {
     response = await fetch(url, requestOptions);
     if (!response.ok && response.status === 404 && !cleanBase.includes('localhost:5000')) {
-      const localhostUrl = 'http://localhost:5000/api/parent/holiday/book-a-camp';
+      const localhostUrl = 'https://api.grabbite.com/api/parent/holiday/book-a-camp';
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1505,7 +1549,7 @@ export async function bookHolidayCamp(payload) {
   } catch (netErr) {
     if (!cleanBase.includes('localhost:5000')) {
       try {
-        response = await fetch('http://localhost:5000/api/parent/holiday/book-a-camp', requestOptions);
+        response = await fetch('https://api.grabbite.com/api/parent/holiday/book-a-camp', requestOptions);
       } catch (_) {
         throw netErr;
       }
@@ -1531,7 +1575,7 @@ export async function bookHolidayCamp(payload) {
 
 /**
  * Apply discount code for Holiday Camp:
- * POST http://localhost:5000/api/open/discount/apply/holiday
+ * POST https://api.grabbite.com/api/open/discount/apply/holiday
  * Payload: { "code": "HOLIDAY10", "price": 35 }
  * @param {{ code: string, price: number }} params
  * @returns {Promise<Object>}
@@ -1545,7 +1589,7 @@ export async function applyHolidayDiscount({ code, price }) {
     price: Number(price) || 35
   });
 
-  const cleanBase = (BASE_URL || "http://localhost:5000").replace(/\/+$/, "");
+  const cleanBase = (BASE_URL || 'https://api.grabbite.com/').replace(/\/+$/, "");
   const url = cleanBase + "/api/open/discount/apply/holiday";
 
   const requestOptions = {
@@ -1560,14 +1604,14 @@ export async function applyHolidayDiscount({ code, price }) {
     response = await fetch(url, requestOptions);
     if (!response.ok && response.status === 404 && !cleanBase.includes("localhost:5000")) {
       try {
-        const localRes = await fetch("http://localhost:5000/api/open/discount/apply/holiday", requestOptions);
+        const localRes = await fetch("https://api.grabbite.com/api/open/discount/apply/holiday", requestOptions);
         if (localRes.ok) response = localRes;
       } catch (_) {}
     }
   } catch (netErr) {
     if (!cleanBase.includes("localhost:5000")) {
       try {
-        response = await fetch("http://localhost:5000/api/open/discount/apply/holiday", requestOptions);
+        response = await fetch("https://api.grabbite.com/api/open/discount/apply/holiday", requestOptions);
       } catch (_) {
         throw netErr;
       }
@@ -1585,7 +1629,7 @@ export async function applyHolidayDiscount({ code, price }) {
 
 /**
  * Apply discount code for Book Membership:
- * POST http://localhost:5000/api/open/discount/apply
+ * POST https://api.grabbite.com/api/open/discount/apply
  * Payload: { "starterPack": 89.99, "code": "HZWK5R" }
  * @param {{ starterPack: number, code: string }} params
  * @returns {Promise<Object>}
@@ -1599,7 +1643,7 @@ export async function applyMembershipDiscount({ starterPack, code }) {
     code: String(code || "").trim()
   });
 
-  const cleanBase = (BASE_URL || "http://localhost:5000").replace(/\/+$/, "");
+  const cleanBase = (BASE_URL || 'https://api.grabbite.com/').replace(/\/+$/, "");
   const url = cleanBase + "/api/open/discount/apply";
 
   const requestOptions = {
@@ -1614,14 +1658,14 @@ export async function applyMembershipDiscount({ starterPack, code }) {
     response = await fetch(url, requestOptions);
     if (!response.ok && response.status === 404 && !cleanBase.includes("localhost:5000")) {
       try {
-        const localRes = await fetch("http://localhost:5000/api/open/discount/apply", requestOptions);
+        const localRes = await fetch("https://api.grabbite.com/api/open/discount/apply", requestOptions);
         if (localRes.ok) response = localRes;
       } catch (_) {}
     }
   } catch (netErr) {
     if (!cleanBase.includes("localhost:5000")) {
       try {
-        response = await fetch("http://localhost:5000/api/open/discount/apply", requestOptions);
+        response = await fetch("https://api.grabbite.com/api/open/discount/apply", requestOptions);
       } catch (_) {
         throw netErr;
       }
@@ -1640,7 +1684,7 @@ export async function applyMembershipDiscount({ starterPack, code }) {
 
 /**
  * Add to holiday camp waiting list:
- * POST http://localhost:5000/api/parent/holiday/waiting-list/create
+ * POST https://api.grabbite.com/api/parent/holiday/waiting-list/create
  * @param {Object} payload
  * @returns {Promise<Object>}
  */
@@ -1652,7 +1696,7 @@ export async function createHolidayWaitingList(payload) {
     myHeaders.append('Authorization', `Bearer ${token}`);
   }
 
-  const cleanBase = (BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  const cleanBase = (BASE_URL || 'https://api.grabbite.com/').replace(/\/+$/, '');
   const url = `${cleanBase}/api/parent/holiday/waiting-list/create`;
 
   const requestOptions = {
@@ -1667,7 +1711,7 @@ export async function createHolidayWaitingList(payload) {
   try {
     response = await fetch(url, requestOptions);
     if (!response.ok && response.status === 404 && !cleanBase.includes('localhost:5000')) {
-      const localhostUrl = 'http://localhost:5000/api/parent/holiday/waiting-list/create';
+      const localhostUrl = 'https://api.grabbite.com/api/parent/holiday/waiting-list/create';
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1676,7 +1720,7 @@ export async function createHolidayWaitingList(payload) {
   } catch (netErr) {
     if (!cleanBase.includes('localhost:5000')) {
       try {
-        response = await fetch('http://localhost:5000/api/parent/holiday/waiting-list/create', requestOptions);
+        response = await fetch('https://api.grabbite.com/api/parent/holiday/waiting-list/create', requestOptions);
       } catch (_) {
         throw netErr;
       }

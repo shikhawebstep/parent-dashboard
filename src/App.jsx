@@ -19,6 +19,7 @@ import { FeedbackProvider } from "./context/FeedbackContext";
 import { SkillProvider } from "./context/SkillContext";
 import Skills from "./components/profile/Skills";
 import SkillDetail from "./components/profile/SkillDetail";
+import Feedback from "./components/profile/Feedback";
 import SetPassword from "./components/auth/SetPassword";
 import Detail from "./components/profile/see-details/Detail";
 import FreeTrialPage from "./pages/booking/FreeTrial";
@@ -94,6 +95,7 @@ function App() {
                       <Route element={<LayoutRoute><HolidayCampBooking /></LayoutRoute>} path="/book-camp" />
                       <Route element={<LayoutRoute><SkillDetail /></LayoutRoute>} path="/skills/:id" />
                       <Route element={<LayoutRoute><Skills /></LayoutRoute>} path="/skills" />
+                      <Route element={<LayoutRoute><Feedback /></LayoutRoute>} path="/feedback" />
                       <Route element={<LayoutRoute><Settings /></LayoutRoute>} path="/settings" />
 
                     </Routes>

@@ -1,4 +1,5 @@
 import Swal from 'sweetalert2';
+import { isTokenExpiredMessage, handleTokenExpiredRedirect } from './authInterceptor';
 
 // --- Toast Configuration (Success) ---
 const Toast = Swal.mixin({
@@ -37,6 +38,9 @@ export const showSuccess = (title, text = '') => {
  * @param {string} [text] 
  */
 export const showErrorToast = (title, text = '') => {
+    if (isTokenExpiredMessage(title, text)) {
+        return handleTokenExpiredRedirect();
+    }
     return Toast.fire({
         icon: 'error',
         title: title,
@@ -71,7 +75,10 @@ export const ThemeSwal = Modal;
  * @param {string} title 
  * @param {string} text 
  */
-export const showError = (title, text) => {
+export const showError = (title, text = '') => {
+    if (isTokenExpiredMessage(title, text)) {
+        return handleTokenExpiredRedirect();
+    }
     return Modal.fire({
         icon: 'error',
         title: title,
@@ -85,7 +92,10 @@ export const showError = (title, text) => {
  * @param {string} title 
  * @param {string} text 
  */
-export const showWarning = (title, text) => {
+export const showWarning = (title, text = '') => {
+    if (isTokenExpiredMessage(title, text)) {
+        return handleTokenExpiredRedirect();
+    }
     return Modal.fire({
         icon: 'warning',
         title: title,

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import WhoIsJoining from "./components/WhoIsJoining";
+import WaitingListModal from "../../../components/holiday-camps/listing/WaitingListModal";
 import WaitingListConfirmed from "./components/WaitingListConfirmed";
 import { VENUES_DATA } from "../../../data/findAClassData";
 import { fetchDynamicVenues, fetchClassById } from "../../../services/venueService";
@@ -99,6 +99,7 @@ export const WaitingListPage = () => {
   const [venue, setVenue] = useState(initialVenue);
   const [selectedClass, setSelectedClass] = useState(null);
   const [confirmed, setConfirmed] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(true);
 
   const fetchedClassIdRef = useRef(null);
   const fetchedVenueRef = useRef(null);
@@ -153,12 +154,45 @@ export const WaitingListPage = () => {
             onTrial={(v) => navigate(`/book-free-trial?venueId=${v.id || v.venueId || 5}`)}
           />
         ) : (
-          <WhoIsJoining
-            venue={venue}
-            selectedClass={selectedClass}
-            onComplete={setConfirmed}
-            onExit={() => navigate('/bookings')}
-          />
+          <>
+            <WaitingListModal
+              isOpen={isModalOpen}
+              onClose={() => {
+                setIsModalOpen(false);
+                navigate(-1);
+              }}
+              venue={venue}
+              selectedClass={selectedClass}
+              isWeekly={true}
+              onSuccess={(result) => {
+                setConfirmed({
+                  venue,
+                  bookingResult: result,
+                });
+              }}
+            />
+            {!isModalOpen && (
+              <div className="text-center py-12 px-4 max-w-md mx-auto">
+                <p className="text-[#042C89] font-bold text-lg mb-4">You have closed the waiting list form.</p>
+                <div className="flex gap-3 justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    className="px-5 py-2.5 rounded-full bg-[#00D084] text-white font-bold text-sm cursor-pointer"
+                  >
+                    Reopen form
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/find-a-class')}
+                    className="px-5 py-2.5 rounded-full bg-[#042C89] text-white font-bold text-sm cursor-pointer"
+                  >
+                    Back to classes
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </main>
     </div>

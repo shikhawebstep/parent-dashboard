@@ -43,12 +43,12 @@ export function FindAClassPage() {
   const map_active = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/map_white.png';
   const pin = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/pin_blue.png';
 
-  // 1. Fetch live dynamic venues from /api/open/find-class
-  const loadVenues = async (force = false) => {
+  // 1. Fetch live dynamic venues from /api/parent/find-class?postal_code=...
+  const loadVenues = async (force = false, pCode = postcode) => {
     setIsLoading(true);
     setFetchError(null);
     try {
-      const liveVenues = await fetchDynamicVenues(force);
+      const liveVenues = await fetchDynamicVenues(pCode, force);
       console.log('Dynamic venues fetched successfully:', liveVenues);
       if (Array.isArray(liveVenues) && liveVenues.length > 0) {
         setVenues(liveVenues);
@@ -66,7 +66,7 @@ export function FindAClassPage() {
   };
 
   useEffect(() => {
-    loadVenues();
+    loadVenues(false, postcode);
   }, []);
 
   // 2. Fetch class by ID if ?classId=... is provided in URL
@@ -160,9 +160,7 @@ export function FindAClassPage() {
   };
 
   const handleJoinWaitingList = (venue, cls) => {
-    const vId = venue?.venueId != null ? venue.venueId : (venue?.id || '');
-    const cId = cls?.classScheduleId || cls?.classId || cls?.id || '';
-    navigate(`/waiting-list?venue=${vId}${cId ? `&classId=${cId}` : ''}`);
+    openModal('waiting')(venue, cls);
   };
 
   const handleCloseModal = () => {
@@ -234,6 +232,7 @@ export function FindAClassPage() {
           setSelectedAges={setSelectedAges}
           venues={venues}
           onSearch={() => {
+            loadVenues(true, postcode);
             const el = document.getElementById('search-results');
             if (el) el.scrollIntoView({ behavior: 'smooth' });
           }}
@@ -492,6 +491,7 @@ export function FindAClassPage() {
         onClose={handleCloseModal}
         venue={activeModalVenue}
         selectedClass={activeModalClass}
+        isWeekly={true}
       />
     </div>
   );

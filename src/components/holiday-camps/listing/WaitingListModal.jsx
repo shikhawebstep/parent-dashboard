@@ -4,13 +4,18 @@ import Loader from '../../Loader';
 import { showSuccess, showError } from '../../../../utils/swalHelper';
 import { useSavedStudents } from '../../booking/SavedChildrenSelector';
 import { useProfile } from '../../../context/ProfileContext';
-import { createHolidayWaitingList } from '../../../services/venueService';
+import { createHolidayWaitingList, createWaitingListBooking } from '../../../services/venueService';
 
 export const WaitingListModal = ({
     isOpen,
     onClose,
     camp,
     group,
+    venue,
+    classItem,
+    selectedClass,
+    isWeekly,
+    onSuccess,
 }) => {
     const savedStudents = useSavedStudents();
     const { profile } = useProfile();
@@ -45,9 +50,15 @@ export const WaitingListModal = ({
         },
     ];
 
-    const groupName = group?.label || group?.className || "Mini Samba";
-    const ageGroup = group?.age || "4-7 years";
-    const subtitle = `${groupName} · ${ageGroup} is fully booked. Join the queue and we'll tell you.`;
+    const activeVenue = venue || camp;
+    const activeClass = selectedClass || classItem || group;
+    const isWeeklyClass = isWeekly ?? !(camp?.holidayCampId || camp?.holidayCamps?.length > 0 || camp?.holidayCampDates?.length > 0);
+
+    const groupName = activeClass?.className || activeClass?.label || activeClass?.name || activeClass?.ageGroup || "Class";
+    const ageGroup = activeClass?.age || (activeClass?.minAge != null && activeClass?.maxAge != null ? `${activeClass.minAge}–${activeClass.maxAge} years` : (activeClass?.ageGroup || ""));
+    const subtitle = ageGroup
+        ? `${groupName} · ${ageGroup} is fully booked. Join the queue and we'll tell you.`
+        : `${groupName} is fully booked. Join the queue and we'll tell you.`;
 
     useEffect(() => {
         if (!selectedChildId && displayStudents.length > 0) {
@@ -71,8 +82,8 @@ export const WaitingListModal = ({
 
             // Student Name
             const nameParts = selectedChildName.trim().split(' ');
-            const firstName = selectedChildObj?.firstName || nameParts[0] || 'Vishal';
-            const lastName = selectedChildObj?.lastName || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : (parentData.lastName || 'Kumar'));
+            const firstName = selectedChildObj?.firstName || selectedChildObj?.studentFirstName || nameParts[0] || 'Vishal';
+            const lastName = selectedChildObj?.lastName || selectedChildObj?.studentLastName || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : (parentData.lastName || 'Kumar'));
 
             // Format dateOfBirth: YYYY-MM-DD
             let dob = selectedChildObj?.dateOfBirth || selectedChildObj?.dob;
@@ -97,15 +108,26 @@ export const WaitingListModal = ({
             const rawGender = (selectedChildObj?.gender || 'male').toLowerCase();
             const gender = (rawGender === 'female' || rawGender === 'girl') ? 'female' : 'male';
 
-            const venueId = Number(camp?.venueId || camp?.id || 1);
-            const holidayCampId = Number(camp?.holidayCampId || camp?.holidayCamps?.[0]?.id || camp?.raw?.holidayCamps?.[0]?.id || 1);
-            const classScheduleId = Number(group?.id || group?.classId || group?.rawClass?.id || 2);
+            const venueId = Number(activeVenue?.venueId || activeVenue?.id || camp?.venueId || camp?.id || 1);
+            const classScheduleId = Number(
+                activeClass?.classScheduleId ||
+                activeClass?.classId ||
+                activeClass?.id ||
+                activeClass?.rawClass?.id ||
+                group?.id ||
+                group?.classId ||
+                2
+            );
 
-            // Construct payload matching:
-            // POST http://localhost:5000/api/parent/holiday/waiting-list/create
+            const pFirst = parentData.firstName || parentData.parentFirstName || parent?.firstName || parent?.parentFirstName || "Veena";
+            const pLast = parentData.lastName || parentData.parentLastName || parent?.lastName || parent?.parentLastName || "Devi";
+            const pEmail = parentData.email || parentData.parentEmail || parent?.email || parent?.parentEmail || "kapilakshu848@gmail.com";
+            const pPhone = parentData.phone || parentData.phoneNumber || parentData.parentPhoneNumber || parent?.phone || parent?.phoneNumber || "07123456789";
+
             const payload = {
                 venueId,
-                holidayCampId,
+                classScheduleId,
+                trialDate: activeVenue?.trialDate || activeVenue?.startDate || new Date().toISOString().split('T')[0],
                 totalStudents: 1,
                 students: [
                     {
@@ -120,28 +142,43 @@ export const WaitingListModal = ({
                 ],
                 parents: [
                     {
-                        parentFirstName: parentData.firstName || parentData.parentFirstName || parent.firstName || "Veena",
-                        parentLastName: parentData.lastName || parentData.parentLastName || parent.lastName || "Devi",
-                        parentEmail: parentData.email || parentData.parentEmail || parent.email || "kapilakshu848@gmail.com",
-                        parentPhoneNumber: parentData.phone || parentData.phoneNumber || parentData.parentPhoneNumber || parent.phone || "07123456789",
-                        relationToChild: parentData.relationToChild || parentData.relationship || "Mother",
+                        parentFirstName: pFirst,
+                        parentLastName: pLast,
+                        parentEmail: pEmail,
+                        parentPhoneNumber: pPhone,
+                        relationToChild: parentData.relationToChild || parentData.relationship || parent?.relationToChild || "Mother",
                         howDidYouHear: parentData.howDidYouHear || parentData.hearAbout || "Google",
                     }
                 ],
                 emergency: {
-                    emergencyFirstName: parentData.emergencyFirstName || parentData.firstName || parent.emergencyFirstName || parent.firstName || "Veena",
-                    emergencyLastName: parentData.emergencyLastName || parentData.lastName || parent.emergencyLastName || parent.lastName || "Devi",
-                    emergencyPhoneNumber: parentData.emergencyPhoneNumber || parentData.phone || parent.emergencyPhoneNumber || parent.phone || "07123456789",
-                    emergencyRelation: parentData.emergencyRelation || parentData.relationToChild || parent.emergencyRelation || "Mother",
+                    emergencyFirstName: parentData.emergencyFirstName || pFirst,
+                    emergencyLastName: parentData.emergencyLastName || pLast,
+                    emergencyPhoneNumber: parentData.emergencyPhoneNumber || pPhone,
+                    emergencyRelation: parentData.emergencyRelation || parentData.relationToChild || parent?.emergencyRelation || "Mother",
                 }
             };
 
-            const result = await createHolidayWaitingList(payload);
+            let result;
+            if (isWeeklyClass) {
+                result = await createWaitingListBooking(payload);
+            } else {
+                const holidayCampId = Number(
+                    camp?.holidayCampId ||
+                    camp?.holidayCamps?.[0]?.id ||
+                    camp?.raw?.holidayCamps?.[0]?.id ||
+                    activeVenue?.holidayCampId ||
+                    activeVenue?.holidayCamps?.[0]?.id ||
+                    1
+                );
+                payload.holidayCampId = holidayCampId;
+                result = await createHolidayWaitingList(payload);
+            }
 
             showSuccess(
                 'Added to Waiting List!',
-                result?.message || `We've added ${firstName} to the queue for ${groupName} (${ageGroup}). If a spot opens up, we'll text and email you!`
+                result?.message || `We've added ${firstName} to the queue for ${groupName}${ageGroup ? ` (${ageGroup})` : ''}. If a spot opens up, we'll text and email you!`
             );
+            onSuccess?.(result);
             onClose();
         } catch (err) {
             console.error("Waiting list error:", err);
@@ -206,7 +243,7 @@ export const WaitingListModal = ({
                                                 {child.name || child.firstName} {child.age ? `· age ${child.age}` : ''}
                                             </div>
                                             <div className="text-[12px] text-[#797A88] font-medium mt-0.5 truncate">
-                                                {ageGroup} · {groupName}
+                                                {ageGroup ? `${ageGroup} · ` : ''}{groupName}
                                             </div>
                                         </div>
                                     </div>

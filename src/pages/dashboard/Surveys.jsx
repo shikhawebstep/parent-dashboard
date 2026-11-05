@@ -16,16 +16,27 @@ const Surveys = () => {
     feedbackList,
     handleAddFeedback,
     issuesList,
+    loadingIssues,
+    isSubmitting,
+    regardingOptions,
+    issueRegarding,
+    setIssueRegarding,
+    issueChild,
+    setIssueChild,
+    issueSubject,
+    setIssueSubject,
+    issueMessage,
+    setIssueMessage,
     issueBooking,
     setIssueBooking,
     issueCategory,
     setIssueCategory,
-    issueSubject,
-    setIssueSubject,
     issueDescription,
     setIssueDescription,
     replyMethod,
     setReplyMethod,
+    attachmentFile,
+    setAttachmentFile,
     handleSubmitIssue,
     handleAttachmentChange,
   } = useSurveys();
@@ -52,16 +63,27 @@ const Surveys = () => {
       {/* TAB 3: ISSUES (Screen 25 - Issues) */}
       {activeTab === "Issues" && (
         <IssuesTab
+          regardingOptions={regardingOptions}
+          issueRegarding={issueRegarding}
+          setIssueRegarding={setIssueRegarding}
+          issueChild={issueChild}
+          setIssueChild={setIssueChild}
+          issueSubject={issueSubject}
+          setIssueSubject={setIssueSubject}
+          issueMessage={issueMessage}
+          setIssueMessage={setIssueMessage}
           issueBooking={issueBooking}
           setIssueBooking={setIssueBooking}
           issueCategory={issueCategory}
           setIssueCategory={setIssueCategory}
-          issueSubject={issueSubject}
-          setIssueSubject={setIssueSubject}
           issueDescription={issueDescription}
           setIssueDescription={setIssueDescription}
           replyMethod={replyMethod}
           setReplyMethod={setReplyMethod}
+          attachmentFile={attachmentFile}
+          setAttachmentFile={setAttachmentFile}
+          isSubmitting={isSubmitting}
+          loadingIssues={loadingIssues}
           onSubmitIssue={handleSubmitIssue}
           onAttachmentChange={handleAttachmentChange}
           issuesList={issuesList}

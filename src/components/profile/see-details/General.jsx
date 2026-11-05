@@ -8,6 +8,7 @@ import RenewPackage from "../../modals/RenewPackage";
 import ChangePlanModal from "../../modals/ChangePlanModal";
 import TransferClassModal from "../../modals/TransferClassModal";
 import FreezeMembershipModal from "../../modals/FreezeMembershipModal";
+import CantMakeItModal from "../../modals/CantMakeItModal";
 import RebookTrialModal from "../../modals/RebookTrialModal";
 import RemoveWaitingListModal from "../../modals/RemoveWaitingListModal";
 import Loader from "../../Loader";
@@ -91,6 +92,7 @@ export default function General({ booking: propBooking, details, loading: mainLo
     const [cancelModal, setCancelModal] = useState({ open: false, booking: null });
     const [renewModal, setRenewModal] = useState({ open: false, booking: null });
     const [changePlanModal, setChangePlanModal] = useState({ open: false, booking: null });
+    const [cantMakeItModal, setCantMakeItModal] = useState({ open: false, booking: null });
     const [transferModal, setTransferModal] = useState({ open: false, booking: null });
     const [freezeModal, setFreezeModal] = useState({ open: false, booking: null });
     const [rebookModal, setRebookModal] = useState({ open: false, booking: null });
@@ -696,6 +698,9 @@ export default function General({ booking: propBooking, details, loading: mainLo
                                     <PillButton color="blue" onClick={() => setChangePlanModal({ open: true, booking })}>
                                         Change Plan
                                     </PillButton>
+                                    <PillButton color="blue" onClick={() => setCantMakeItModal({ open: true, booking })}>
+                                        Can&apos;t attend a lesson
+                                    </PillButton>
                                     <PillButton color="green" onClick={() => setTransferModal({ open: true, booking })}>
                                         Transfer Class
                                     </PillButton>
@@ -841,6 +846,12 @@ export default function General({ booking: propBooking, details, loading: mainLo
                 isOpen={transferModal.open}
                 onClose={() => setTransferModal({ open: false, booking: null })}
                 booking={transferModal.booking}
+                onSuccess={fetchDetails}
+            />
+            <CantMakeItModal
+                isOpen={cantMakeItModal.open}
+                onClose={() => setCantMakeItModal({ open: false, booking: null })}
+                booking={cantMakeItModal.booking}
                 onSuccess={fetchDetails}
             />
             <FreezeMembershipModal

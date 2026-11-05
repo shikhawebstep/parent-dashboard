@@ -48,14 +48,12 @@ const menu = [
     path: "/refer",
     icon: "/Samba-connect-images/icon-gift-white.png",
     activeIcon: "/Samba-connect-images/icon-gift-rewards-navy.png",
-    badge: "350",
   },
   {
     name: "Surveys",
     path: "/surveys",
     icon: "/Samba-connect-images/icon-survey-form-white.png",
     activeIcon: "/Samba-connect-images/icon-survey-form-navy.png",
-    badge: "1",
   },
   {
     name: "Settings",

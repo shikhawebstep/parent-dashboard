@@ -24,7 +24,17 @@ const renderAgentName = (agents) => {
 };
 
 const safeVenueName = (item) =>
-  renderValue(item?.venue?.name || item?.holidayVenue?.name || item?.holidayVenue?.area || item?.venue?.area || item?.oneToOneBooking?.address ||item?.birthdayPartyBooking?.address);
+  renderValue(
+    item?.venue?.name ||
+      item?.venueName ||
+      item?.venue?.area ||
+      item?.holidayVenue?.name ||
+      item?.holidayVenue?.area ||
+      item?.booking?.venue?.name ||
+      item?.address ||
+      item?.oneToOneBooking?.address ||
+      item?.birthdayPartyBooking?.address
+  );
 
 const safeStatus = (status) => {
   if (!status) return "-";
@@ -48,7 +58,11 @@ const formatDate = (dateString, withTime = false) => {
 
 // Safely build "ClassName (level) (startTime - endTime)" or "-"
 const safeClassDetails = (item) => {
-  const schedule = item?.holidayClassSchedule || item?.holidayClassSchedules || item?.classSchedule;
+  const schedule =
+    item?.holidayClassSchedule ||
+    item?.holidayClassSchedules ||
+    item?.classSchedule ||
+    item?.booking?.classSchedule;
   if (!schedule) return "-";
 
   const rawName = renderValue(schedule?.className, "");
@@ -77,7 +91,7 @@ const Feedback = () => {
 
   useEffect(() => {
     fetchFeedbackData();
-  }, []);
+  }, [fetchFeedbackData]);
 
   const safeFeedback = Array.isArray(feedback) ? feedback : [];
 
@@ -102,7 +116,7 @@ const Feedback = () => {
         <div className="flex justify-end md:justify-between items-center mb-4 md:mb-6 lg:absolute md:top-10 md:right-5">
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1 px-3 sm:px-4 py-2 sm:py-2.5 font-semibold rounded-[12px] text-[14px] sm:text-[16px] md:text-[18px] bg-[#0DD180] text-white hover:bg-[#0bb36d] transition-colors"
+            className="flex items-center gap-1 px-3 sm:px-4 py-2 sm:py-2.5 font-semibold rounded-[12px] text-[14px] sm:text-[16px] md:text-[18px] bg-[#0DD180] text-white hover:bg-[#0bb36d] transition-colors cursor-pointer"
           >
             <Plus size={17} /> Add Feedback
           </button>
@@ -146,19 +160,19 @@ const Feedback = () => {
                     </div>
                   </td>
                   <td className="p-4 text-sm text-[#282829] font-medium gilory capitalize">
-                    {renderValue(item?.feedbackType)}
+                    {renderValue(item?.feedbackType || item?.category || item?.regarding)}
                   </td>
                   <td className="p-4 text-sm text-[#282829] font-medium gilory capitalize">
                     {safeVenueName(item)}
                   </td>
                   <td className="p-4 text-sm text-[#282829] font-medium gilory capitalize">
-                    {renderValue(item?.category)}
+                    {renderValue(item?.category || item?.regarding || item?.feedbackType)}
                   </td>
                   <td
                     className="p-4 text-sm text-[#282829] font-medium gilory max-w-xs truncate"
-                    title={item?.notes || ""}
+                    title={item?.notes || item?.message || item?.description || item?.subject || ""}
                   >
-                    {renderValue(item?.notes)}
+                    {renderValue(item?.notes || item?.message || item?.description || item?.subject)}
                   </td>
                   <td className="p-4 text-sm text-[#282829] font-medium gilory whitespace-nowrap">
                     {item?.assignedAgents ? (
@@ -178,7 +192,7 @@ const Feedback = () => {
                   <td className="2xl:p-4 p-2 text-right">
                     <button
                       onClick={() => handleResolve(item)}
-                      className="2xl:px-6 px-4 py-2 bg-[#237FEA] text-white rounded-[8px] text-sm font-semibold gilory hover:bg-blue-600 transition-colors"
+                      className="2xl:px-6 px-4 py-2 bg-[#237FEA] text-white rounded-[8px] text-sm font-semibold gilory hover:bg-blue-600 transition-colors cursor-pointer"
                     >
                       Resolve
                     </button>
@@ -203,10 +217,20 @@ const Feedback = () => {
             >
               <div className="space-y-3 sm:space-y-4">
                 <MobileRow label="Date submitted" value={formatDate(item?.createdAt)} />
-                <MobileRow label="Type of feedback" value={renderValue(item?.feedbackType)} />
+                <MobileRow
+                  label="Type of feedback"
+                  value={renderValue(item?.feedbackType || item?.category || item?.regarding)}
+                />
                 <MobileRow label="Venue / Address" value={safeVenueName(item)} />
-                <MobileRow label="Category" value={renderValue(item?.category)} />
-                <MobileRow label="Notes" value={renderValue(item?.notes)} align="start" />
+                <MobileRow
+                  label="Category"
+                  value={renderValue(item?.category || item?.regarding || item?.feedbackType)}
+                />
+                <MobileRow
+                  label="Notes"
+                  value={renderValue(item?.notes || item?.message || item?.description || item?.subject)}
+                  align="start"
+                />
               </div>
 
               <div className="mt-4 sm:mt-6 flex flex-wrap gap-2 items-center justify-between pt-3 sm:pt-4 border-t border-[#042C89]/10">
@@ -230,7 +254,7 @@ const Feedback = () => {
                   </span>
                   <button
                     onClick={() => handleResolve(item)}
-                    className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-[#237FEA] text-white rounded-[8px] text-[12.5px] sm:text-[14px] font-semibold hover:bg-blue-600 transition-colors"
+                    className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-[#237FEA] text-white rounded-[8px] text-[12.5px] sm:text-[14px] font-semibold hover:bg-blue-600 transition-colors cursor-pointer"
                   >
                     Resolve
                   </button>
@@ -246,7 +270,7 @@ const Feedback = () => {
             <button
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((p) => p - 1)}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 border border-[#E2E1E5] rounded-[10px] text-[12.5px] sm:text-[14px] font-semibold text-[#717073] hover:bg-gray-50 disabled:opacity-50 transition-colors"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 border border-[#E2E1E5] rounded-[10px] text-[12.5px] sm:text-[14px] font-semibold text-[#717073] hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
             >
               Previous
             </button>
@@ -256,7 +280,7 @@ const Feedback = () => {
             <button
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage((p) => p + 1)}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 border border-[#E2E1E5] rounded-[10px] text-[12.5px] sm:text-[14px] font-semibold text-[#717073] hover:bg-gray-50 disabled:opacity-50 transition-colors"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 border border-[#E2E1E5] rounded-[10px] text-[12.5px] sm:text-[14px] font-semibold text-[#717073] hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
             >
               Next
             </button>
@@ -266,6 +290,7 @@ const Feedback = () => {
         <AddFeedbackModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
+          onFeedbackAdded={() => fetchFeedbackData()}
         />
       </div>
 
@@ -286,7 +311,7 @@ const Feedback = () => {
                 alt="Back"
                 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6"
               />
-              Feedback
+              Feedback Details
             </h2>
           </div>
 
@@ -297,24 +322,42 @@ const Feedback = () => {
             <ResolveRow label="Class details" value={safeClassDetails(resolveData)} />
             <ResolveRow
               label="Feedback type"
-              value={renderValue(resolveData?.feedbackType)}
+              value={renderValue(resolveData?.feedbackType || resolveData?.category || resolveData?.regarding)}
               capitalize
             />
             <ResolveRow
               label="Category"
-              value={renderValue(resolveData?.category)}
+              value={renderValue(resolveData?.category || resolveData?.regarding || resolveData?.feedbackType)}
               capitalize
             />
+            {resolveData?.subject && (
+              <ResolveRow label="Subject" value={renderValue(resolveData?.subject)} />
+            )}
             <div className="flex justify-between py-2.5 sm:py-3 text-[13px] sm:text-sm md:text-base">
-              <span className="text-gray-500">Notes</span>
-              <span className="text-gray-800 font-semibold max-w-[60%] text-right">
-                {renderValue(resolveData?.notes)}
+              <span className="text-gray-500">Notes / Message</span>
+              <span className="text-gray-800 font-semibold max-w-[60%] text-right whitespace-pre-wrap">
+                {renderValue(resolveData?.notes || resolveData?.message || resolveData?.description)}
               </span>
             </div>
+            {resolveData?.screenshot && (
+              <div className="flex justify-between py-2.5 sm:py-3 text-[13px] sm:text-sm md:text-base">
+                <span className="text-gray-500">Attachment</span>
+                <a
+                  href={
+                    typeof resolveData.screenshot === "string" && resolveData.screenshot.startsWith("http")
+                      ? resolveData.screenshot
+                      : `https://api.grabbite.com/${String(resolveData.screenshot).replace(/^\//, "")}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline font-semibold"
+                >
+                  View Attachment
+                </a>
+              </div>
+            )}
           </div>
         </div>
-
-      
       </div>
     </>
   );

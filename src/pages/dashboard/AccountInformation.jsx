@@ -664,7 +664,11 @@ const AccountInformation = () => {
               to={holidayCamps?.buttonUrl || "/holiday-camps"}
               className="h-[44px] px-6 rounded-full min-w-[180px] justify-center bg-[#FFDE14] hover:bg-[#fed600] text-[#042C89] font-bold text-[14px] inline-flex items-center gap-2 transition"
             >
-              <span>{holidayCamps?.buttonText || "See camps"}</span>
+              <span>
+                {(holidayCamps?.buttonText || "See camps")
+                  .replace(/→|->/g, "")
+                  .trim()}
+              </span>
               <img
                 src="/Samba-connect-images/icon-arrow-right-navy.png"
                 className="w-3"

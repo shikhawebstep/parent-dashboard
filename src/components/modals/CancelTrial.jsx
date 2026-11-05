@@ -1,40 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import Select from 'react-select';
+import { X, Check, Info, AlertTriangle } from 'lucide-react';
 import Loader from '../Loader';
 import { showError, showSuccess } from '../../../utils/swalHelper';
 
 const CANCELLATION_REASONS = [
-  { value: 'Child timings not suitable', label: 'Child timings not suitable' },
-  { value: 'Schedule conflict', label: 'Schedule conflict' },
-  { value: 'Not interested anymore', label: 'Not interested anymore' },
-  { value: 'Found another provider', label: 'Found another provider' },
-  { value: 'Medical reasons', label: 'Medical reasons' },
-  { value: 'Financial reasons', label: 'Financial reasons' },
-  { value: 'Distance too far', label: 'Distance too far' },
-  { value: 'Other', label: 'Other' },
+  'Child timings not suitable',
+  'Schedule conflict',
+  'Not interested anymore',
+  'Found another provider',
+  'Medical reasons',
+  'Distance too far',
+  'Other',
 ];
-
-const selectStyles = {
-  control: (base, state) => ({
-    ...base,
-    borderRadius: '12px',
-    borderColor: state.isFocused ? '#042C89' : '#E5E7EB',
-    boxShadow: 'none',
-    padding: '2px 4px',
-    fontSize: '14px',
-    '&:hover': { borderColor: '#042C89' },
-  }),
-  option: (base, state) => ({
-    ...base,
-    fontSize: '14px',
-    backgroundColor: state.isSelected ? '#042C89' : state.isFocused ? '#EAF0FF' : 'white',
-    color: state.isSelected ? 'white' : '#282829',
-    cursor: 'pointer',
-  }),
-  placeholder: (base) => ({ ...base, color: '#9E9FAA' }),
-  indicatorSeparator: () => ({ display: 'none' }),
-  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-};
 
 const CancelTrial = ({ isOpen, onClose, onConfirm, booking, onSuccess }) => {
   const [reason, setReason] = useState(CANCELLATION_REASONS[0]);
@@ -42,69 +19,104 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking, onSuccess }) => {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Normalize student options from array or single student object
+  // Normalize student options from booking, students array, and parentData
   const studentOptions = useMemo(() => {
     if (!booking) return [];
 
-    const rawList = Array.isArray(booking?.students) && booking.students.length > 0
-      ? booking.students
-      : booking?.student
-      ? [booking.student]
-      : [];
+    const map = new Map();
+    const add = (id, name) => {
+      if (!name) return;
+      const clean = String(name).trim();
+      const key = String(id || clean).toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, { value: Number(id) || id || clean, label: clean });
+      }
+    };
 
-    if (rawList.length > 0) {
-      return rawList.map((s) => ({
-        value: Number(s.id),
-        label: `${s.studentFirstName || s.firstName || s.name || 'NA'} ${s.studentLastName || s.lastName || ''}`.trim(),
-      }));
+    if (booking?.childName || booking?.studentName) {
+      add(booking?.studentId || booking?.childId, booking?.childName || booking?.studentName);
     }
 
-    if (booking?.studentId) {
-      return [{
-        value: Number(booking.studentId),
-        label: booking?.studentName || booking?.childName || 'NA',
-      }];
+    if (Array.isArray(booking?.students) && booking.students.length > 0) {
+      booking.students.forEach((s) => {
+        const name = `${s.studentFirstName || s.firstName || s.name || ''} ${s.studentLastName || s.lastName || ''}`.trim();
+        add(s.id || s.studentId, name);
+      });
     }
 
-    return [];
+    if (Array.isArray(booking?.bookingRaw?.students) && booking.bookingRaw.students.length > 0) {
+      booking.bookingRaw.students.forEach((s) => {
+        const name = `${s.studentFirstName || s.firstName || s.name || ''} ${s.studentLastName || s.lastName || ''}`.trim();
+        add(s.id || s.studentId, name);
+      });
+    }
+
+    if (booking?.student) {
+      const s = booking.student;
+      const name = `${s.firstName || s.studentFirstName || s.name || ''} ${s.lastName || s.studentLastName || ''}`.trim();
+      add(s.id || s.studentId, name);
+    }
+
+    try {
+      const stored = JSON.parse(localStorage.getItem('parentData') || '{}');
+      if (Array.isArray(stored?.students)) {
+        stored.students.forEach((s) => {
+          const name = `${s.studentFirstName || s.firstName || s.name || ''} ${s.studentLastName || s.lastName || ''}`.trim();
+          add(s.id || s.studentId, name);
+        });
+      }
+    } catch (_) {}
+
+    const list = Array.from(map.values());
+    return list.length > 0 ? list : [{ value: 1, label: booking?.childName || 'Student' }];
   }, [booking]);
 
-  // Auto-select student if only 1 is available
+  // Auto-select student on open
   useEffect(() => {
-    if (studentOptions.length > 0 && !selectedStudent) {
-      setSelectedStudent(studentOptions[0]);
+    if (isOpen) {
+      setReason(CANCELLATION_REASONS[0]);
+      setNotes('');
+      if (studentOptions.length > 0) {
+        setSelectedStudent(studentOptions[0]);
+      }
     }
-  }, [studentOptions, selectedStudent]);
+  }, [isOpen, studentOptions]);
 
   if (!isOpen) return null;
+
+  const childName = selectedStudent?.label || booking?.childName || 'your child';
 
   const handleClose = () => {
     setReason(CANCELLATION_REASONS[0]);
     setNotes('');
-    setSelectedStudent(null);
     onClose?.();
   };
 
   const handleConfirm = async () => {
     if (!reason || !selectedStudent) {
-      showError('Required', 'Please select both a student and a reason.');
+      showError('Required Fields', 'Please select both a student and a reason for cancellation.');
       return;
     }
 
-    const studentIds = [Number(selectedStudent.value)];
+    const studentIds = [Number(selectedStudent.value) || 0];
     const bookingId = Number(booking?.id || booking?.bookingId);
 
     // If external onConfirm passed, delegate to it
     if (onConfirm) {
       try {
+        setIsSubmitting(true);
         await onConfirm({
-          reason: reason.value,
+          reason,
           notes,
           booking,
           studentIds,
         });
         handleClose();
-      } catch (_) {}
+      } catch (err) {
+        showError('Cancellation Failed', err?.message || 'Could not cancel trial.');
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -118,7 +130,7 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking, onSuccess }) => {
       const payload = {
         bookingId,
         studentIds,
-        cancelReason: reason.value,
+        cancelReason: reason,
         additionalNote: notes,
       };
 
@@ -132,7 +144,7 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking, onSuccess }) => {
         body: JSON.stringify(payload),
       });
 
-      // Fallback retry for local development if main URL was remote and failed
+      // Fallback retry for local development
       if (!res.ok && !API_URL.includes('localhost:5000')) {
         try {
           const localRes = await fetch('http://localhost:5000/api/parent/actions/weekly-classes/trial/cancel-trial', {
@@ -163,89 +175,175 @@ const CancelTrial = ({ isOpen, onClose, onConfirm, booking, onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4 animate-fadeIn">
-      <div className="bg-white rounded-[20px] sm:rounded-[24px] w-[95%] sm:w-[90%] max-w-md p-4 sm:p-6 relative max-h-[92vh] overflow-y-auto no-scrollbar shadow-2xl">
+    <div className="fixed inset-0 bg-[#00000080] backdrop-blur-xs flex justify-center items-center z-50 p-4 animate-fadeIn">
+      <div className="bg-white rounded-3xl w-full max-w-lg p-6 sm:p-8 relative shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+        {/* Close Button */}
         <button
           onClick={handleClose}
-          className="absolute top-3.5 sm:top-4 right-3.5 sm:right-4 text-gray-500 hover:text-gray-800 text-lg sm:text-xl font-semibold p-1 cursor-pointer transition-colors"
           aria-label="Close"
+          className="absolute top-5 right-5 w-9 h-9 rounded-full bg-[#EEF2FB] hover:bg-[#E1E8F7] text-[#042C89] flex items-center justify-center transition cursor-pointer"
         >
-          ✕
+          <X size={16} strokeWidth={3} />
         </button>
 
-        <h2 className="text-center text-[17px] sm:text-[19px] font-bold text-[#282829] mb-4 sm:mb-6">
-          Cancel Free Trial
-        </h2>
-
-        {/* Student Selector */}
-        <div className="mb-3.5 sm:mb-4">
-          <label className="block text-[13px] sm:text-[14px] font-semibold text-[#282829] mb-1.5 sm:mb-2">
-            Select Student
-          </label>
-          <Select
-            options={studentOptions}
-            value={selectedStudent}
-            onChange={setSelectedStudent}
-            placeholder="Select a student"
-            styles={selectStyles}
-            menuPortalTarget={document.body}
-            menuPosition="fixed"
-          />
+        {/* Modal Header - Payments Tab Style */}
+        <div className="pr-12 pb-4 mb-4 border-b border-[#E8ECF5]">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-[#00A6E3] block mb-1">
+            Free Trial Booking
+          </span>
+          <h2 className="text-xl sm:text-2xl font-poppins font-bold text-[#042C89]">
+            Cancel free trial
+          </h2>
+          <p className="text-xs sm:text-sm text-[#797A88] font-medium mt-1">
+            Let us know why you need to cancel {childName}&apos;s trial session
+          </p>
         </div>
 
-        {/* Reason Selector */}
-        <div className="mb-3.5 sm:mb-4">
-          <label className="block text-[13px] sm:text-[14px] font-semibold text-[#282829] mb-1.5 sm:mb-2">
-            Reason for Cancellation
-          </label>
-          <Select
-            options={CANCELLATION_REASONS}
-            value={reason}
-            onChange={setReason}
-            placeholder="Select a reason"
-            styles={selectStyles}
-            menuPortalTarget={document.body}
-            menuPosition="fixed"
-          />
-        </div>
+        <div className="space-y-5 animate-fadeIn">
+          {/* Student Selector */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-bold text-[#042C89]">
+                Select Student
+              </label>
+              <span className="text-[11px] text-[#797A88]">
+                Enrolled: <strong className="text-[#042C89]">{childName}</strong>
+              </span>
+            </div>
 
-        {/* Additional Notes */}
-        <div className="mb-5 sm:mb-6">
-          <label className="block text-[13px] sm:text-[14px] font-semibold text-[#282829] mb-1.5 sm:mb-2">
-            Additional Notes (Optional)
-          </label>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. Will try again next term"
-            rows={3}
-            className="w-full border border-gray-200 rounded-[12px] px-3 sm:px-4 py-2 sm:py-3 text-[13px] sm:text-[14px] text-[#282829] resize-none focus:outline-none focus:border-[#042C89]"
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={handleClose}
-            className="px-5 py-2.5 rounded-[12px] text-xs sm:text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
-          >
-            Back
-          </button>
-
-          <button
-            onClick={handleConfirm}
-            disabled={!reason || !selectedStudent || isSubmitting}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#FF5C5C] disabled:opacity-50 text-white px-6 sm:px-8 py-2.5 sm:py-3 rounded-[12px] text-[13.5px] sm:text-[14px] font-bold border-b-4 border-[#e04040] hover:bg-[#e84d4d] transition-colors cursor-pointer active:scale-98"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader inline size="w-4 h-4" />
-                <span>Cancelling...</span>
-              </>
+            {studentOptions.length > 1 ? (
+              <div className="grid grid-cols-2 gap-2">
+                {studentOptions.map((st) => {
+                  const isSelected = selectedStudent?.value === st.value;
+                  return (
+                    <button
+                      key={st.value}
+                      type="button"
+                      onClick={() => setSelectedStudent(st)}
+                      className={`px-3.5 py-2.5 rounded-2xl border text-left transition flex items-center justify-between cursor-pointer ${
+                        isSelected
+                          ? 'border-[#042C89] ring-1 ring-[#042C89] bg-[#E8F3FD]'
+                          : 'border-[#D9E1F1] bg-white hover:border-[#042C89]/40'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${
+                            isSelected ? 'bg-[#042C89] text-white' : 'bg-[#EEF3FA] text-[#042C89]'
+                          }`}
+                        >
+                          {st.label.charAt(0).toUpperCase()}
+                        </div>
+                        <span className="text-xs font-bold text-[#042C89] truncate">
+                          {st.label}
+                        </span>
+                      </div>
+                      {isSelected && (
+                        <div className="w-5 h-5 rounded-full bg-[#042C89] text-white flex items-center justify-center shrink-0">
+                          <Check size={11} strokeWidth={3.5} />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             ) : (
-              <span>Cancel Trial</span>
+              <div className="px-4 py-2.5 rounded-2xl bg-[#F6F8FC] border border-[#D9E1F1] flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-full bg-[#042C89] text-white flex items-center justify-center text-xs font-extrabold shrink-0">
+                    {childName.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-[#042C89]">{childName}</p>
+                    <p className="text-[10px] text-[#797A88]">Free Trial Booking</p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#E6FAF2] text-[#00A368] font-bold text-[10px]">
+                  Selected
+                </span>
+              </div>
             )}
-          </button>
+          </div>
+
+          {/* Reason Selector Chips */}
+          <div>
+            <label className="block text-xs font-bold text-[#042C89] mb-2">
+              Why do you need to cancel?
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {CANCELLATION_REASONS.map((r) => {
+                const isSelected = reason === r;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setReason(r)}
+                    className={`py-2.5 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer text-center ${
+                      isSelected
+                        ? 'bg-[#E3F4FC] border-2 border-[#042C89] text-[#042C89]'
+                        : 'bg-white border border-[#D9DEEF] text-[#797A88] hover:border-[#B8C1DE]'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Additional Notes */}
+          <div>
+            <label className="block text-xs font-bold text-[#042C89] mb-1.5">
+              Additional Notes (optional)
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. Schedule clash with school or swimming, will try again next term"
+              rows={3}
+              className="w-full p-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFD] text-xs text-[#042C89] placeholder:text-[#797A88] focus:outline-none focus:border-[#042C89] resize-none"
+            />
+          </div>
+
+          {/* Reschedule Suggestion Notice */}
+          <div className="px-4 py-3 rounded-2xl bg-[#F0FAFE] border border-[#BAE6FD] flex items-center gap-3">
+            <div className="w-7 h-7 rounded-full bg-[#00A6E3] text-white flex items-center justify-center shrink-0">
+              <Info size={14} strokeWidth={2.5} />
+            </div>
+            <div className="text-xs">
+              <p className="font-bold text-[#042C89]">Need a different day or time instead?</p>
+              <p className="text-[#797A88] mt-0.5">
+                You can reschedule your trial to any upcoming session anytime without losing your child&apos;s spot.
+              </p>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="pt-2 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="px-5 py-2.5 rounded-full text-xs font-bold text-[#797A88] hover:text-[#042C89] transition cursor-pointer"
+            >
+              Keep trial
+            </button>
+
+            <button
+              type="button"
+              disabled={!reason || !selectedStudent || isSubmitting}
+              onClick={handleConfirm}
+              className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#E5383B] hover:bg-[#c92a2a] text-white font-bold text-sm shadow-md transition cursor-pointer disabled:opacity-50"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader inline size="w-4 h-4" />
+                  <span>Cancelling trial...</span>
+                </>
+              ) : (
+                <span>Cancel free trial</span>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>
