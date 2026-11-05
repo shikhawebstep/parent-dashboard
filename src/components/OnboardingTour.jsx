@@ -4,24 +4,33 @@ import {
     getPendingRedirectUrl,
     clearPendingRedirectUrl,
     isBookMembershipUrl,
-    getTourKey
+    getTourKey,
+    hasCompletedOnboarding,
+    markOnboardingCompleted,
+    getSavedOnboardingStep,
+    saveOnboardingStep
 } from '../../utils/redirectHelper';
 
 const OnboardingTour = () => {
+    let initialParentData = null;
+    try {
+        initialParentData = JSON.parse(localStorage.getItem("parentData"));
+    } catch {
+        initialParentData = null;
+    }
+
     const [isOpen, setIsOpen] = useState(() => {
         if (typeof window === "undefined") return false;
-        if (window.location.pathname.startsWith('/book-membership')) return false;
-        let pData = null;
-        try {
-            pData = JSON.parse(localStorage.getItem("parentData"));
-        } catch {
-            pData = null;
+        if (window.location.pathname.startsWith('/book-membership') || window.location.pathname.startsWith('/book-a-membership')) {
+            return false;
         }
-        const key = getTourKey(pData);
-        if (!key) return false;
-        return localStorage.getItem(key) !== "true";
+        return !hasCompletedOnboarding(initialParentData);
     });
-    const [currentStep, setCurrentStep] = useState(0);
+
+    const [currentStep, setCurrentStep] = useState(() => {
+        return getSavedOnboardingStep(initialParentData);
+    });
+
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -32,14 +41,26 @@ const OnboardingTour = () => {
         parentData = null;
     }
 
-    // Build the same key everywhere so read & write never go out of sync
-    const tourKey = getTourKey(parentData);
+    // Save step progress whenever currentStep changes
+    useEffect(() => {
+        if (isOpen) {
+            saveOnboardingStep(parentData, currentStep);
+        }
+    }, [currentStep, isOpen]);
+
+    // Listen for manual restart event (e.g. from Settings)
+    useEffect(() => {
+        const handleRestart = () => {
+            setCurrentStep(0);
+            setIsOpen(true);
+        };
+        window.addEventListener('restart-onboarding-tour', handleRestart);
+        return () => window.removeEventListener('restart-onboarding-tour', handleRestart);
+    }, []);
 
     const handleClose = () => {
         setIsOpen(false);
-        if (tourKey) {
-            localStorage.setItem(tourKey, 'true');
-        }
+        markOnboardingCompleted(parentData);
         const pendingUrl = getPendingRedirectUrl();
         if (pendingUrl && isBookMembershipUrl(pendingUrl)) {
             clearPendingRedirectUrl();
@@ -54,11 +75,11 @@ const OnboardingTour = () => {
     };
 
     const handleNext = () => {
-        setCurrentStep((prev) => prev + 1);
+        setCurrentStep((prev) => Math.min(steps.length - 1, prev + 1));
     };
 
     const handleBack = () => {
-        setCurrentStep((prev) => prev - 1);
+        setCurrentStep((prev) => Math.max(0, prev - 1));
     };
 
     const userName = parentData?.firstName || "NA";
@@ -89,7 +110,7 @@ const OnboardingTour = () => {
             title: "Rewards",
             description: "Refer friends and collect points for free kit.",
             icon: '/Samba-connect-images/icon-gift-white.png',
-            route: '/refer',
+            route: '/rewards',
             isGreenBadge: false,
         },
         {
@@ -108,19 +129,22 @@ const OnboardingTour = () => {
         }
     ];
 
-    // Navigate to the real page for each step so the actual screen shows behind the card
+    // Navigate to the real page for each step so the actual screen shows behind the modal
     useEffect(() => {
         if (!isOpen) return;
         const route = steps[currentStep]?.route;
-        if (route) {
+        if (route && location.pathname !== route) {
             navigate(route);
         }
     }, [currentStep, isOpen]);
 
-    if (location.pathname.startsWith('/book-membership')) return null;
+    // Don't show modal during checkout/membership reservation
+    if (location.pathname.startsWith('/book-membership') || location.pathname.startsWith('/book-a-membership')) {
+        return null;
+    }
     if (!isOpen) return null;
 
-    const currentStepData = steps[currentStep];
+    const currentStepData = steps[currentStep] || steps[0];
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-fadeIn">
@@ -161,7 +185,7 @@ const OnboardingTour = () => {
                         {currentStepData.description}
                     </p>
 
-                    {/* 6 Dots Indicator */}
+                    {/* Dots Indicator */}
                     <div className="flex gap-1.5 mb-6">
                         {steps.map((_, idx) => (
                             <div
@@ -177,6 +201,7 @@ const OnboardingTour = () => {
                     <div className="flex gap-3 w-full">
                         {currentStep === 0 ? (
                             <button
+                                type="button"
                                 onClick={handleSkip}
                                 className="flex-1 py-2.5 rounded-full border border-[#042C89] text-xs sm:text-sm font-bold text-[#042C89] hover:bg-gray-50 transition cursor-pointer"
                             >
@@ -184,6 +209,7 @@ const OnboardingTour = () => {
                             </button>
                         ) : (
                             <button
+                                type="button"
                                 onClick={handleBack}
                                 className="flex-1 py-2.5 rounded-full border border-[#042C89] text-xs sm:text-sm font-bold text-[#042C89] hover:bg-gray-50 transition cursor-pointer"
                             >
@@ -193,6 +219,7 @@ const OnboardingTour = () => {
 
                         {currentStep < steps.length - 1 ? (
                             <button
+                                type="button"
                                 onClick={handleNext}
                                 className="flex-1 py-2.5 rounded-full bg-[#042C89] hover:bg-[#032063] text-white text-xs sm:text-sm font-bold transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                             >
@@ -201,6 +228,7 @@ const OnboardingTour = () => {
                             </button>
                         ) : (
                             <button
+                                type="button"
                                 onClick={handleClose}
                                 className="flex-1 py-2.5 rounded-full bg-[#00D084] hover:bg-[#00ba76] text-white text-xs sm:text-sm font-bold transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                             >

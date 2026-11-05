@@ -1,10 +1,116 @@
-import React, { useMemo } from "react";
-import { ChevronDown, Upload, AlertTriangle, Send, ShieldAlert, Check, X } from "lucide-react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { ChevronDown, Upload, X } from "lucide-react";
 import { useSavedStudents } from "../../../booking/SavedChildrenSelector";
 import { useProfile } from "../../../../context/ProfileContext";
 
-const fieldBase =
-  "w-full px-4 py-3 rounded-xl border border-[#D9DEEF] text-xs text-[#042C89] bg-white focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] transition";
+const CATEGORIES = [
+  "Payment",
+  "Coach",
+  "Venue",
+  "Kit or delivery",
+  "Booking",
+  "Samba Connect",
+  "Safety",
+  "Other"
+];
+
+const REPLY_METHODS = ["Email", "Phone call", "Text"];
+
+// Safely extract venue name as a clean string (never [object Object])
+const resolveVenueName = (b) => {
+  if (!b) return "";
+  if (typeof b.venue === "string" && b.venue.trim()) return b.venue.trim();
+  if (b.venue?.name && typeof b.venue.name === "string") return b.venue.name.trim();
+  if (b.venue?.area && typeof b.venue.area === "string") return b.venue.area.trim();
+  if (b.classSchedule?.venue?.name) return b.classSchedule.venue.name.trim();
+  if (b.holidayVenue?.name) return b.holidayVenue.name.trim();
+  if (b.holidayCamp?.venue?.name) return b.holidayCamp.venue.name.trim();
+  if (typeof b.venueName === "string" && b.venueName.trim()) return b.venueName.trim();
+  if (typeof b.location === "string" && b.location.trim()) return b.location.trim();
+  return "";
+};
+
+// Safely extract child / student name without fake static fallbacks
+const resolveChildName = (b, profile, savedStudents) => {
+  if (!b) return "";
+  if (typeof b.studentName === "string" && b.studentName.trim()) return b.studentName.trim();
+  if (typeof b.childName === "string" && b.childName.trim()) return b.childName.trim();
+  if (typeof b.studentFirstName === "string" && b.studentFirstName.trim()) {
+    return [b.studentFirstName, b.studentLastName].filter(Boolean).join(" ").trim();
+  }
+  // Array of students inside booking
+  if (Array.isArray(b.students) && b.students.length > 0) {
+    const names = b.students
+      .map((s) => s?.studentFirstName || s?.firstName || s?.name)
+      .filter(Boolean);
+    if (names.length > 0) return names.join(" & ");
+  }
+  // Single student object
+  if (b.student && typeof b.student === "object") {
+    const sName =
+      b.student.studentFirstName ||
+      b.student.firstName ||
+      b.student.name ||
+      [b.student.studentFirstName, b.student.studentLastName].filter(Boolean).join(" ");
+    if (sName && typeof sName === "string") return sName.trim();
+  }
+  // If parent only has 1 student across profile/saved students
+  if (Array.isArray(profile?.students) && profile.students.length === 1) {
+    const s = profile.students[0];
+    const name = s?.studentFirstName || s?.firstName || s?.name;
+    if (name) return String(name).trim();
+  }
+  if (Array.isArray(savedStudents) && savedStudents.length === 1) {
+    const s = savedStudents[0];
+    const name = s?.name || s?.studentFirstName || s?.firstName;
+    if (name) return String(name).trim();
+  }
+  return "";
+};
+
+// Safely extract plan or service title
+const resolvePlanName = (b) => {
+  if (!b) return "";
+  if (b.paymentPlan?.title) return String(b.paymentPlan.title).trim();
+  if (b.paymentPlan?.name) return String(b.paymentPlan.name).trim();
+  if (b.plan?.title) return String(b.plan.title).trim();
+  if (b.plan?.name) return String(b.plan.name).trim();
+  if (b.planTitle) return String(b.planTitle).trim();
+  if (b.planName) return String(b.planName).trim();
+  if (b.membershipType) return String(b.membershipType).trim();
+  if (b.package?.packageName) return String(b.package.packageName).trim();
+  if (b.packageName) return String(b.packageName).trim();
+  if (b.holidayCamp?.name) return String(b.holidayCamp.name).trim();
+  if (b.className) return String(b.className).trim();
+  if (b.classSchedule?.className) return String(b.classSchedule.className).trim();
+  if (b.serviceType) {
+    const clean = String(b.serviceType).replace(/_/g, " ").trim();
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  }
+  if (b.bookingType) {
+    const clean = String(b.bookingType).replace(/_/g, " ").trim();
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  }
+  return "";
+};
+
+// Safely extract schedule day
+const resolveDay = (b) => {
+  if (!b) return "";
+  if (b.classSchedule?.day) return String(b.classSchedule.day).trim();
+  if (b.scheduleDay) return String(b.scheduleDay).trim();
+  if (b.day && typeof b.day === "string") return b.day.trim();
+  if (b.selectedClass?.day) return String(b.selectedClass.day).trim();
+  const dateStr = b.startDate || b.date || b.createdAt || b.sessionDate;
+  if (dateStr) {
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) {
+      const days = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+      return days[d.getDay()];
+    }
+  }
+  return "";
+};
 
 const IssueReportForm = ({
   regardingOptions = [],
@@ -16,7 +122,15 @@ const IssueReportForm = ({
   setIssueSubject,
   issueMessage,
   setIssueMessage,
-  replyMethod,
+  issueBooking,
+  setIssueBooking,
+  issueBookingId,
+  setIssueBookingId,
+  issueCategory = "Payment",
+  setIssueCategory,
+  issueDescription,
+  setIssueDescription,
+  replyMethod = "Email",
   setReplyMethod,
   attachmentFile,
   setAttachmentFile,
@@ -24,257 +138,361 @@ const IssueReportForm = ({
   onSubmit,
   onAttachmentChange,
 }) => {
+  const fileInputRef = useRef(null);
   const savedStudents = useSavedStudents();
   const { profile } = useProfile();
+  const [remoteBookings, setRemoteBookings] = useState([]);
 
-  // Extract all children known to this parent account
-  const childrenList = useMemo(() => {
-    const map = new Map();
-    const add = (name) => {
-      if (!name) return;
-      const clean = String(name).trim();
-      if (clean && !map.has(clean.toLowerCase())) {
-        map.set(clean.toLowerCase(), clean);
-      }
+  // Fetch bookings dynamically from parent API if not yet present in profile/storage
+  useEffect(() => {
+    let isMounted = true;
+    const fetchRemote = async () => {
+      try {
+        const token =
+          localStorage.getItem("parentToken") ||
+          localStorage.getItem("token") ||
+          localStorage.getItem("parent_token");
+        if (!token) return;
+
+        const rawBase = import.meta.env.VITE_API_BASE_URL || "https://api.grabbite.com/";
+        const primaryBase = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
+        const res = await fetch(`${primaryBase}api/parent/my-bookings`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const list = json?.bookings || json?.data?.bookings || json?.data || [];
+          if (Array.isArray(list) && list.length > 0 && isMounted) {
+            setRemoteBookings(list);
+          }
+        }
+      } catch (_) {}
     };
 
-    if (Array.isArray(savedStudents)) {
-      savedStudents.forEach((s) => {
-        add(s.studentFirstName || s.firstName || s.name);
+    fetchRemote();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Consolidate real bookings from all available contexts
+  const rawBookings = useMemo(() => {
+    const pData = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("parentData") || "{}");
+      } catch (_) {
+        return {};
+      }
+    })();
+
+    const fromProfile =
+      (Array.isArray(profile?.bookings) && profile.bookings.length > 0 && profile.bookings) ||
+      (profile?.groupedBookings && typeof profile.groupedBookings === "object"
+        ? Object.values(profile.groupedBookings).filter(Array.isArray).flat()
+        : null) ||
+      (Array.isArray(profile?.combinedBookings) && profile.combinedBookings.length > 0 && profile.combinedBookings) ||
+      [];
+
+    const fromPData = Array.isArray(pData?.bookings) ? pData.bookings : [];
+
+    if (fromProfile.length > 0) return fromProfile;
+    if (fromPData.length > 0) return fromPData;
+    if (remoteBookings.length > 0) return remoteBookings;
+    return [];
+  }, [profile, remoteBookings]);
+
+  // Construct clean, formatted options without [object Object] and without dummy static data
+  const bookingOptions = useMemo(() => {
+    const list = [];
+
+    if (Array.isArray(rawBookings) && rawBookings.length > 0) {
+      rawBookings.forEach((b, idx) => {
+        const id = b?.id || b?.bookingId || b?._id || String(idx + 1);
+        const child = resolveChildName(b, profile, savedStudents);
+        const plan = resolvePlanName(b);
+        const venue = resolveVenueName(b);
+        const day = resolveDay(b);
+
+        const venueAndDay = [venue, day].filter(Boolean).join(", ");
+        const pieces = [child, plan, venueAndDay].filter(Boolean);
+
+        const label =
+          pieces.length > 0
+            ? pieces.join(" · ")
+            : `Booking #${id}`;
+
+        list.push({
+          id: String(id),
+          label,
+          childName: child,
+          raw: b,
+        });
       });
     }
 
-    if (Array.isArray(profile?.students)) {
-      profile.students.forEach((s) => {
-        add(s.studentFirstName || s.firstName || s.name);
-      });
-    }
+    // If user has no active bookings, never show dummy static bookings like "Leo" / "Mia"
+    if (list.length === 0) {
+      const studentNames = (profile?.students || savedStudents || [])
+        .map((s) => s.studentFirstName || s.firstName || s.name)
+        .filter(Boolean);
 
-    try {
-      const stored = JSON.parse(localStorage.getItem("parentData") || "{}");
-      if (Array.isArray(stored?.students)) {
-        stored.students.forEach((s) => {
-          add(s.studentFirstName || s.firstName || s.name);
+      if (studentNames.length > 0) {
+        studentNames.forEach((name, i) => {
+          list.push({
+            id: `student-${i}`,
+            label: `${name} · General issue (No active booking)`,
+            childName: name,
+          });
+        });
+      } else {
+        list.push({
+          id: "general",
+          label: "General / No specific booking",
+          childName: "",
         });
       }
-    } catch (_) {}
+    }
 
-    const res = Array.from(map.values());
-    // If empty in mock environment, default to Leo & Mia from client requirements
-    return res.length > 0 ? res : ["Leo", "Mia"];
-  }, [savedStudents, profile]);
+    return list;
+  }, [rawBookings, profile, savedStudents]);
 
-  const hasMultipleChildren = childrenList.length > 1;
+  // Match active selection by ID or by label
+  const activeOption = useMemo(() => {
+    if (!bookingOptions.length) return null;
+    if (issueBookingId) {
+      const found = bookingOptions.find((opt) => String(opt.id) === String(issueBookingId));
+      if (found) return found;
+    }
+    if (issueBooking) {
+      const found = bookingOptions.find((opt) => opt.label === issueBooking);
+      if (found) return found;
+    }
+    return bookingOptions[0];
+  }, [bookingOptions, issueBookingId, issueBooking]);
 
-  // Check if safety / safeguarding is selected
-  const isSafety =
-    /safety|safeguarding/i.test(issueRegarding || "");
+  // Keep parent state in sync with valid booking on load or change
+  useEffect(() => {
+    if (activeOption) {
+      if (setIssueBooking && issueBooking !== activeOption.label) {
+        setIssueBooking(activeOption.label);
+      }
+      if (setIssueBookingId && issueBookingId !== activeOption.id && activeOption.id !== "general" && !String(activeOption.id).startsWith("student-")) {
+        setIssueBookingId(activeOption.id);
+      }
+      if (setIssueChild && activeOption.childName && !issueChild) {
+        setIssueChild(activeOption.childName);
+      }
+    }
+  }, [activeOption, issueBooking, issueBookingId, issueChild, setIssueBooking, setIssueBookingId, setIssueChild]);
+
+  const activeCategory = issueCategory || issueRegarding || "Payment";
+  const activeReply = replyMethod || "Email";
+
+  const handleCategorySelect = (cat) => {
+    if (setIssueCategory) setIssueCategory(cat);
+    if (setIssueRegarding) setIssueRegarding(cat);
+  };
+
+  const handleReplySelect = (method) => {
+    if (setReplyMethod) setReplyMethod(method);
+  };
+
+  const handleBookingSelectChange = (e) => {
+    const chosenId = e.target.value;
+    const match = bookingOptions.find((opt) => String(opt.id) === String(chosenId));
+    if (match) {
+      if (setIssueBooking) setIssueBooking(match.label);
+      if (setIssueBookingId) {
+        setIssueBookingId(match.id === "general" || String(match.id).startsWith("student-") ? "" : match.id);
+      }
+      if (setIssueChild && match.childName) {
+        setIssueChild(match.childName);
+      }
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (setAttachmentFile) setAttachmentFile(file);
+      if (onAttachmentChange) onAttachmentChange(e);
+    }
+  };
+
+  const handleRemoveFile = (e) => {
+    e.stopPropagation();
+    if (setAttachmentFile) setAttachmentFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const currentDesc = issueDescription || issueMessage || "";
+  const handleDescChange = (e) => {
+    const val = e.target.value;
+    if (setIssueDescription) setIssueDescription(val);
+    if (setIssueMessage) setIssueMessage(val);
+  };
 
   return (
     <div className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 border border-[#042C89]/10 shadow-xs space-y-6">
-      <div className="flex items-center justify-between pb-4 border-b border-[#042C89]/10">
-        <div>
-          <h3 className="text-lg font-bold text-[#042C89]">Report an Issue / Feedback</h3>
-          <p className="text-xs text-[#797A88] mt-0.5">
-            Your issue is routed automatically to the venue franchisee. HQ maintains oversight.
-          </p>
-        </div>
-        {isSafety && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
-            <ShieldAlert size={14} className="stroke-[2.5]" />
-            High Priority Urgent
-          </span>
-        )}
-      </div>
+      {/* Title */}
+      <h3 className="text-[22px] sm:text-[24px] font-bold text-[#042C89]">
+        What’s the problem?
+      </h3>
 
-      <form onSubmit={onSubmit} className="space-y-5">
-        {/* FIELD 1: What's it regarding? (Dropdown - Admin editable) */}
+      <form onSubmit={onSubmit} className="space-y-6">
+        {/* Field 1: Which booking is it about? */}
         <div>
-          <label className="block text-xs font-bold text-[#042C89] mb-1.5">
-            What&apos;s it regarding? <span className="text-rose-500">*</span>
+          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2">
+            Which booking is it about?
           </label>
           <div className="relative">
             <select
-              value={issueRegarding}
-              onChange={(e) => setIssueRegarding(e.target.value)}
-              className={`${fieldBase} appearance-none font-bold cursor-pointer pr-10`}
+              value={activeOption?.id || bookingOptions[0]?.id || ""}
+              onChange={handleBookingSelectChange}
+              className="w-full h-12 px-4 pr-10 rounded-xl border border-[#D9DEEF] text-[13.5px] sm:text-[14px] font-bold text-[#042C89] bg-white appearance-none focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] cursor-pointer transition"
             >
-              {regardingOptions.map((opt) => (
-                <option key={opt.id || opt.label} value={opt.label}>
-                  {opt.label} {opt.priority === "urgent" ? "(Urgent · Priority)" : ""}
+              {bookingOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
                 </option>
               ))}
             </select>
             <ChevronDown
-              size={16}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-[#797A88] pointer-events-none"
+              size={18}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#042C89] pointer-events-none stroke-[2.5]"
             />
           </div>
         </div>
 
-        {/* Safety Urgent Alert Banner */}
-        {isSafety && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3 text-xs text-rose-800 animate-fadeIn">
-            <AlertTriangle size={18} className="text-rose-600 shrink-0 mt-0.5 stroke-[2.5]" />
-            <div>
-              <p className="font-bold">Safety &amp; Safeguarding issues are prioritized immediately.</p>
-              <p className="text-[11px] text-rose-700 mt-0.5 leading-snug">
-                Synco HQ and your local franchisee leadership are alerted simultaneously so this is handled with urgency.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* FIELD 2: Which child (Leo / Mia) - HIDDEN / BLANK IF ONLY 1 CHILD */}
-        {hasMultipleChildren && (
-          <div className="animate-fadeIn">
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold text-[#042C89]">
-                Which child is this regarding?
-              </label>
-              <span className="text-[10px] text-[#797A88]">Optional if general</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {childrenList.map((cName) => {
-                const isSelected = issueChild === cName;
-                return (
-                  <button
-                    key={cName}
-                    type="button"
-                    onClick={() => setIssueChild(isSelected ? "" : cName)}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-between cursor-pointer ${
-                      isSelected
-                        ? "bg-[#E3F4FC] border-2 border-[#042C89] text-[#042C89]"
-                        : "bg-[#F8FAFC] border border-[#D9DEEF] text-[#797A88] hover:border-[#042C89]/40"
-                    }`}
-                  >
-                    <span>{cName}</span>
-                    {isSelected && (
-                      <span className="w-2 h-2 rounded-full bg-[#042C89]" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* FIELD 3: Subject / Summary */}
+        {/* Field 2: What's it about? (8 Chips) */}
         <div>
-          <label className="block text-xs font-bold text-[#042C89] mb-1.5">
-            Subject / Summary
+          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2.5">
+            What’s it about?
+          </label>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {CATEGORIES.map((cat) => {
+              const isSelected = activeCategory.toLowerCase() === cat.toLowerCase();
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => handleCategorySelect(cat)}
+                  className={`h-11 px-3 sm:px-4 rounded-full font-bold text-[13px] sm:text-[14px] transition-all flex items-center justify-center cursor-pointer ${
+                    isSelected
+                      ? "border-2 border-[#042C89] bg-[#EBF7FD] text-[#042C89] shadow-xs"
+                      : "border border-[#D9DEEF] text-[#1E1E2E] bg-white hover:border-[#042C89]/50"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Field 3: Subject */}
+        <div>
+          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2">
+            Subject
           </label>
           <input
             type="text"
             value={issueSubject || ""}
             onChange={(e) => setIssueSubject && setIssueSubject(e.target.value)}
-            placeholder="e.g. Goalpost fence is broken and sharp wire exposed"
-            className={fieldBase}
+            placeholder="Charged twice in October"
+            className="w-full h-12 px-4 rounded-xl border border-[#D9DEEF] text-[14px] text-[#1E1E2E] placeholder:text-[#9AA3B8] focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] transition font-medium"
           />
         </div>
 
-        {/* FIELD 4: Message */}
+        {/* Field 4: Describe the problem */}
         <div>
-          <label className="block text-xs font-bold text-[#042C89] mb-1.5">
-            Message <span className="text-rose-500">*</span>
+          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2">
+            Describe the problem
           </label>
           <textarea
-            required
-            rows={5}
-            value={issueMessage}
-            onChange={(e) => setIssueMessage(e.target.value)}
-            placeholder="Please explain what happened or what you need assistance with..."
-            className={`${fieldBase} resize-none`}
+            rows={4}
+            value={currentDesc}
+            onChange={handleDescChange}
+            placeholder="I can see two payments of £82.83 on 17 October on my bank statement. Could you check please?"
+            className="w-full p-4 rounded-xl border border-[#D9DEEF] text-[14px] text-[#1E1E2E] placeholder:text-[#9AA3B8] focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] transition font-medium resize-none leading-relaxed"
           />
-          <p className="text-[11px] text-[#797A88] mt-1">
-            You will be able to review your full submitted message anytime in your issues history.
-          </p>
         </div>
 
-        {/* Optional attachment (screenshot / photo) */}
+        {/* Field 5: Add a photo or screenshot (optional) */}
         <div>
-          <label
-            htmlFor="issue-attachment"
-            className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-[#00A6E3] bg-[#F0FAFE] hover:bg-[#E3F4FC] flex items-center justify-between gap-2 text-xs font-bold text-[#00A6E3] cursor-pointer transition"
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,.pdf"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-[#00A6E3] bg-[#F4FBFE] text-[#00A6E3] text-[13px] sm:text-[14px] font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-[#EBF7FD] transition"
           >
-            <div className="flex items-center gap-2 truncate">
-              {attachmentFile ? (
-                <Check size={15} className="text-[#00D084] shrink-0 stroke-[2.5]" />
-              ) : (
-                <Upload size={14} strokeWidth={2.5} className="shrink-0" />
-              )}
-              <span className="truncate">
-                {attachmentFile ? attachmentFile.name : "Add photo or document (optional)"}
-              </span>
-            </div>
-            {attachmentFile ? (
+            <Upload size={17} strokeWidth={2.5} />
+            <span>
+              {attachmentFile
+                ? `Attached: ${attachmentFile.name}`
+                : "Add a photo or screenshot (optional)"}
+            </span>
+            {attachmentFile && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (setAttachmentFile) setAttachmentFile(null);
-                }}
-                className="text-rose-500 hover:text-rose-700 text-[11px] font-bold px-2 py-0.5 rounded-md hover:bg-rose-50 flex items-center gap-1 shrink-0"
+                onClick={handleRemoveFile}
+                className="ml-2 p-1 hover:bg-rose-100 text-rose-500 rounded-full"
               >
-                <X size={12} /> Remove
+                <X size={14} />
               </button>
-            ) : (
-              <span className="text-[10px] text-[#797A88] font-normal shrink-0">PNG, JPG, PDF</span>
             )}
-            <input
-              id="issue-attachment"
-              type="file"
-              accept="image/*,.pdf"
-              className="hidden"
-              onChange={onAttachmentChange}
-            />
-          </label>
-        </div>
-
-        {/* Preferred reply method */}
-        <div>
-          <label className="block text-xs font-bold text-[#042C89] mb-1.5">
-            Preferred reply method
-          </label>
-          <div className="flex gap-2">
-            {["Email", "Phone call", "Text"].map((method) => (
-              <button
-                key={method}
-                type="button"
-                onClick={() => setReplyMethod(method)}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  replyMethod === method
-                    ? "bg-[#042C89] text-white"
-                    : "bg-[#F8FAFC] text-[#042C89] border border-[#D9DEEF] hover:border-[#042C89]/40"
-                }`}
-              >
-                {method}
-              </button>
-            ))}
           </div>
         </div>
 
-        {/* Submit Button */}
-        <div className="pt-2">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full h-12 rounded-full bg-[#042C89] hover:bg-[#032066] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-md"
-          >
-            {isSubmitting ? (
-              <>
-                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Submitting issue...</span>
-              </>
-            ) : (
-              <>
-                <Send size={15} />
-                <span>Submit issue &amp; get reference number</span>
-              </>
-            )}
-          </button>
+        {/* Field 6: How should we reply? */}
+        <div>
+          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2.5">
+            How should we reply?
+          </label>
+          <div className="grid grid-cols-3 gap-3">
+            {REPLY_METHODS.map((method) => {
+              const isSelected = activeReply.toLowerCase() === method.toLowerCase();
+              return (
+                <button
+                  key={method}
+                  type="button"
+                  onClick={() => handleReplySelect(method)}
+                  className={`h-11 px-3 sm:px-4 rounded-full font-bold text-[13px] sm:text-[14px] transition-all flex items-center justify-center cursor-pointer ${
+                    isSelected
+                      ? "border-2 border-[#042C89] bg-[#EBF7FD] text-[#042C89] shadow-xs"
+                      : "border border-[#D9DEEF] text-[#1E1E2E] bg-white hover:border-[#042C89]/50"
+                  }`}
+                >
+                  {method}
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        {/* Submit issue button */}
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full py-3.5 px-6 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[15px] sm:text-[16px] flex items-center justify-center gap-2 shadow-sm hover:shadow transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+        >
+          {isSubmitting ? (
+            <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <>
+              <span>Submit issue</span>
+              <span className="text-base font-bold">→</span>
+            </>
+          )}
+        </button>
       </form>
     </div>
   );

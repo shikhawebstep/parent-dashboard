@@ -101,6 +101,32 @@ const genderOptions = [
   { value: "Female", label: "Female" },
 ];
 
+const relationOptions = [
+  { value: "Mother", label: "Mother" },
+  { value: "Father", label: "Father" },
+  { value: "Guardian", label: "Guardian" },
+  { value: "Grandparent", label: "Grandparent" },
+  { value: "Other", label: "Other" },
+];
+
+const hearOptions = [
+  { value: "Friend or family", label: "Friend or family" },
+  { value: "Google search", label: "Google search" },
+  { value: "Social media (Facebook, Instagram, TikTok)", label: "Social media (Facebook, Instagram, TikTok)" },
+  { value: "Flyer / Banner at venue", label: "Flyer / Banner at venue" },
+  { value: "School / Nursery recommendation", label: "School / Nursery recommendation" },
+  { value: "Other", label: "Other" },
+];
+
+const interestReasonOptions = [
+  { value: "To build their confidence", label: "To build their confidence" },
+  { value: "To improve their technical football skills", label: "To improve their technical football skills" },
+  { value: "To make new friends and socialise", label: "To make new friends and socialise" },
+  { value: "To stay active and healthy", label: "To stay active and healthy" },
+  { value: "To prepare for joining a team", label: "To prepare for joining a team" },
+  { value: "Other", label: "Other" },
+];
+
 const getRecommendedSize = (age) => {
   const num = Number(age);
   if (!num || Number.isNaN(num)) return "M";
@@ -340,13 +366,62 @@ const countryOptions = [
   { value: "Australia", label: "Australia" },
 ];
 
+const VARIANT_SIZE_MAP = {
+  S: 'Small',
+  M: 'Medium',
+  L: 'Large',
+  XL: 'XL',
+  XXL: 'XXL',
+  SMALL: 'Small',
+  MEDIUM: 'Medium',
+  LARGE: 'Large',
+  'X-LARGE': 'XL',
+  'XX-LARGE': 'XXL',
+  'EXTRA LARGE': 'XL',
+};
+
+const toVariantSize = (size) => {
+  if (!size) return 'Small';
+  const clean = String(size).trim().toUpperCase();
+  return VARIANT_SIZE_MAP[clean] || size;
+};
+
 // ── Component ─────────────────────────────────────────────
 const BookMembership = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   // ── Reserved booking via URL (?bookingId=&venueId=&createdAt=) ──
   const searchParams = new URLSearchParams(location.search);
   const urlBookingId = searchParams.get("bookingId");
   const conversionToken = searchParams.get("token");
   const urlVenueId = searchParams.get("venueId");
+
+  // ── 24-Hour Starter Pack Discount: only active if specific discount param present in URL
+  const hasDiscountParam = useMemo(() => {
+    if (searchParams.has("discount")) {
+      const v = (searchParams.get("discount") || "").toLowerCase().trim();
+      if (v !== "false" && v !== "0" && v !== "no") return true;
+    }
+    if (searchParams.has("offer")) {
+      const v = (searchParams.get("offer") || "").toLowerCase().trim();
+      if (v === "24h" || v === "true" || v.includes("discount") || v.includes("starter")) return true;
+    }
+    if (searchParams.get("isTrialConversion") === "true" || searchParams.get("isTrialConversion") === "1") {
+      return true;
+    }
+    if (searchParams.get("completedTrial") === "true" || searchParams.get("trialOffer") === "true") {
+      return true;
+    }
+    if (searchParams.has("starterPackDiscount") || searchParams.has("trialDiscount")) {
+      const v = (searchParams.get("starterPackDiscount") || searchParams.get("trialDiscount") || "").toLowerCase().trim();
+      if (v !== "false" && v !== "0" && v !== "no") return true;
+    }
+    if (searchParams.get("trialId")) {
+      return true;
+    }
+    return false;
+  }, [searchParams]);
   const urlCreatedAt =
     searchParams.get("createdAt") ||
     searchParams.get("created_at") ||
@@ -375,9 +450,6 @@ const BookMembership = () => {
   const { fetchVenues, venues } = useCommon();
   const [submitResultMessage, setSubmitResultMessage] = useState("");
   const { profile, fetchProfileData, loading: profileLoading } = useProfile();
-  const location = useLocation();
-  const navigate = useNavigate();
-
   const [tokenValidation, setTokenValidation] = useState(null); // null = not checked yet, otherwise { valid, data }
   const [tokenValidationLoading, setTokenValidationLoading] = useState(false);
 
@@ -397,23 +469,6 @@ const BookMembership = () => {
 
   const booking = location?.state?.booking || matchedBooking;
   const bookingSource = location?.state?.bookingsource || null;
-
-  // Genuine reservation link: has createdAt and venue (from URL or selected)
-  const isReservedBookingFlow = Boolean(
-    urlCreatedAt &&
-      !bookingSource &&
-      (!conversionToken || tokenValidation === null || tokenValidation?.valid === true),
-  );
-
-  const bookingIdValid = true; // URL-provided booking ID in genuine reservation flow is valid
-  const bookingOwnershipChecked = true;
-
-  // { [tmpId]: 'membership' | 'waitlist' } — per-child choice when a class is over capacity
-  const [studentAssignment, setStudentAssignment] = useState({});
-
-  const setAssignment = (tmpId, value) => {
-    setStudentAssignment((prev) => ({ ...prev, [tmpId]: value }));
-  };
 
   const RESERVATION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hr
   const [reservationTimeLeft, setReservationTimeLeft] = useState(() => {
@@ -441,6 +496,21 @@ const BookMembership = () => {
     if (Number.isNaN(t.getTime())) return false;
     return t.getTime() + 24 * 60 * 60 * 1000 - Date.now() <= 0;
   });
+
+  // Genuine reservation link: has createdAt and venue (from URL or selected)
+  const isReservedBookingFlow = Boolean(
+    hasDiscountParam && !reservationExpired
+  );
+
+  const bookingIdValid = true; // URL-provided booking ID in genuine reservation flow is valid
+  const bookingOwnershipChecked = true;
+
+  // { [tmpId]: 'membership' | 'waitlist' } — per-child choice when a class is over capacity
+  const [studentAssignment, setStudentAssignment] = useState({});
+
+  const setAssignment = (tmpId, value) => {
+    setStudentAssignment((prev) => ({ ...prev, [tmpId]: value }));
+  };
 
   const isLinkExpired = Boolean(
     conversionToken &&
@@ -504,6 +574,7 @@ const BookMembership = () => {
   // Field-level errors for payment screens
   const [cardErrors, setCardErrors] = useState({});
   const [ddErrors, setDdErrors] = useState({});
+  const [detailsErrors, setDetailsErrors] = useState({});
 
   const hasInitialized = useRef(false);
 
@@ -1010,26 +1081,61 @@ const BookMembership = () => {
     return membershipCount <= group.capacity;
   });
 
-  // ── 24-Hour Countdown Timer based on original createdAt timestamp ─────────
+  // ── 24-Hour Countdown Timer based on persistent deadline ─────────
   useEffect(() => {
-    const targetCreatedAt = urlCreatedAt || booking?.createdAt;
-    if (!targetCreatedAt) return;
+    if (!hasDiscountParam) {
+      setReservationTimeLeft(null);
+      setReservationExpired(false);
+      return;
+    }
 
-    if (urlBookingId && typeof window !== "undefined") {
+    const storageKey = urlBookingId
+      ? `samba_discount_deadline_${urlBookingId}`
+      : `samba_discount_deadline_default`;
+
+    let expiryEpoch = null;
+    const rawUrlCreatedAt =
+      searchParams.get("createdAt") ||
+      searchParams.get("created_at") ||
+      searchParams.get("CreatedAt");
+
+    if (rawUrlCreatedAt) {
+      let createdTime = new Date(rawUrlCreatedAt);
+      if (Number.isNaN(createdTime.getTime())) {
+        try {
+          createdTime = new Date(decodeURIComponent(rawUrlCreatedAt));
+        } catch (_) {}
+      }
+      if (!Number.isNaN(createdTime.getTime())) {
+        expiryEpoch = createdTime.getTime() + RESERVATION_DURATION_MS;
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem(storageKey, String(expiryEpoch));
+          } catch (_) {}
+        }
+      }
+    }
+
+    if (!expiryEpoch && typeof window !== "undefined") {
       try {
-        localStorage.setItem(`samba_booking_createdAt_${urlBookingId}`, targetCreatedAt);
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = Number(saved);
+          if (!Number.isNaN(parsed) && parsed > 0) {
+            expiryEpoch = parsed;
+          }
+        }
       } catch (_) {}
     }
 
-    let createdTime = new Date(targetCreatedAt);
-    if (Number.isNaN(createdTime.getTime())) {
-      try {
-        createdTime = new Date(decodeURIComponent(targetCreatedAt));
-      } catch (_) {}
+    if (!expiryEpoch) {
+      expiryEpoch = Date.now() + RESERVATION_DURATION_MS;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(storageKey, String(expiryEpoch));
+        } catch (_) {}
+      }
     }
-    if (Number.isNaN(createdTime.getTime())) return;
-
-    const expiryEpoch = createdTime.getTime() + RESERVATION_DURATION_MS;
 
     const tick = () => {
       const now = Date.now();
@@ -1046,7 +1152,7 @@ const BookMembership = () => {
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [urlCreatedAt, booking?.createdAt, urlBookingId]);
+  }, [hasDiscountParam, urlBookingId, searchParams]);
 
   // ── Auto-select venue from URL param (?venueId=...) ──────────────────────
   useEffect(() => {
@@ -1084,10 +1190,6 @@ const BookMembership = () => {
         setSelectedVenue({
           value: match.venueId ?? match.id,
           label: match.venueName || booking?.venue?.name || match.name || "Venue",
-          all: match,
-        });
-      }
-    }
           all: match,
         });
       }
@@ -1441,6 +1543,102 @@ const BookMembership = () => {
       setDdErrors((errs) => ({ ...errs, account_number: "" }));
   };
 
+  // ── Details validation (Step B) ──────────────────────────
+  const validateDetails = () => {
+    const errs = {};
+    if (!membershipPlan) {
+      errs.membershipPlan = "Please select a membership plan";
+    }
+    if (!selectedDate) {
+      errs.selectedDate = "Please choose a start date";
+    }
+
+    // Validate active students
+    activeStudents.forEach((st, idx) => {
+      const pfx = `st_${st._tmpId ?? idx}`;
+      if (!(st.studentFirstName || "").trim()) {
+        errs[`${pfx}_firstName`] = "First name is required";
+      }
+      if (!(st.studentLastName || "").trim()) {
+        errs[`${pfx}_lastName`] = "Last name is required";
+      }
+      if (!(st.dateOfBirth || "").trim()) {
+        errs[`${pfx}_dob`] = "Date of birth is required";
+      } else if (!isValidDOB(st.dateOfBirth)) {
+        errs[`${pfx}_dob`] = "Enter a valid date (DD/MM/YYYY)";
+      }
+      if (!(st.gender || "").trim()) {
+        errs[`${pfx}_gender`] = "Gender is required";
+      }
+      if (!st.selectedClassId && !st.selectedClassData) {
+        errs[`${pfx}_class`] = "Please select a class";
+      }
+      if (showStarterPack && !studentSizes[st._tmpId] && !st.starterPackSize) {
+        errs[`${pfx}_kitSize`] = "Please select a uniform size";
+      }
+    });
+
+    // Validate parent
+    const p0 = parents[0] || {};
+    if (!(p0.parentFirstName || "").trim()) {
+      errs.p_firstName = "First name is required";
+    }
+    if (!(p0.parentLastName || "").trim()) {
+      errs.p_lastName = "Last name is required";
+    }
+    if (!(p0.parentEmail || "").trim()) {
+      errs.p_email = "Email address is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p0.parentEmail.trim())) {
+      errs.p_email = "Enter a valid email address";
+    }
+    if (!(p0.parentPhoneNumber || "").trim()) {
+      errs.p_phone = "Phone number is required";
+    }
+
+    // Validate emergency
+    if (!emergency.sameAsAbove) {
+      if (!(emergency.emergencyFirstName || "").trim()) {
+        errs.e_firstName = "Emergency first name is required";
+      }
+      if (!(emergency.emergencyLastName || "").trim()) {
+        errs.e_lastName = "Emergency last name is required";
+      }
+      if (!(emergency.emergencyPhoneNumber || "").trim()) {
+        errs.e_phone = "Emergency phone number is required";
+      }
+      if (!(emergency.emergencyRelation || "").trim()) {
+        errs.e_relation = "Relation to child is required";
+      }
+    }
+
+    // Validate delivery address
+    if (showStarterPack && !isStarterPackOptional) {
+      if (!selectedAddress && !selectedAddressData?.line1 && !postcode.trim()) {
+        errs.deliveryAddress = "Please provide a delivery address for the starter pack";
+      }
+    }
+
+    if (hasOverCapacity && !isCapacityResolved) {
+      errs.capacity = "Please resolve the class capacity choice";
+    }
+
+    setDetailsErrors(errs);
+
+    if (Object.keys(errs).length > 0) {
+      showErrorToast("Incomplete details", "Please fill in all required fields marked in red.");
+      return false;
+    }
+    return true;
+  };
+
+  const handleContinueToPayment = () => {
+    if (!validateDetails()) return;
+    setFlowStep("C");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   // ── DD validation ─────────────────────────────────────
   const validateDD = () => {
     const errs = {};
@@ -1587,11 +1785,12 @@ const BookMembership = () => {
       const isBookAgain = urlBookingId && !conversionToken;
 
       const buildStudentPayload = (student) => {
-        const studentSize =
+        const studentSize = toVariantSize(
           studentSizes[student._tmpId] ||
           student?.starterPackSize ||
           student?.size ||
-          getRecommendedSize(student?.age);
+          getRecommendedSize(student?.age)
+        );
         return {
           ...(isBookAgain && student?.id ? { id: student.id } : {}),
           studentFirstName: student?.studentFirstName || "",
@@ -1602,7 +1801,6 @@ const BookMembership = () => {
           medicalInformation: student?.medicalInformation || "NA",
           classScheduleId: Number(student?.selectedClassId) || 1,
           starterPackSize: studentSize,
-          size: studentSize,
         };
       };
 
@@ -1663,17 +1861,9 @@ const BookMembership = () => {
             isApplied && appliedDiscount?.data?.id
               ? appliedDiscount.data.id
               : null,
-          size: primarySize,
-          starterPackSize: primarySize,
           emergency: emergencyPayload,
-          paymentPlanId: Number(membershipPlan?.value) || 1,
+          paymentPlanId: Number(membershipPlan?.value) || null ,
           payment: {
-            paymentType: "bank",
-            firstName: payment.firstName || holderParts[0] || "NA",
-            lastName:
-              payment.lastName || holderParts.slice(1).join(" ") || "NA",
-            account_number: payment.account_number || "",
-            branch_code: (payment.branch_code || "").replace(/\D/g, ""),
             account_holder_name: payment.account_holder_name || "",
             authorise: payment.authorise || false,
             price: Number(pricingBreakdown.nextMonthPayment) || 0,
@@ -1938,7 +2128,7 @@ const BookMembership = () => {
             );
           })}
         </div>
-        {urlCreatedAt &&
+        {hasDiscountParam &&
           !reservationExpired &&
           (reservationTimeLeft !== null && reservationTimeLeft > 0 ? (
             (() => {
@@ -1978,7 +2168,7 @@ const BookMembership = () => {
             })()
           ) : null)}
 
-        {urlCreatedAt && reservationExpired && (
+        {hasDiscountParam && reservationExpired && (
           <div className="mx-auto md:px-6 px-2 mt-4">
             <div className="bg-[#fff5f5] border border-[#feb2b2] text-[#c53030] rounded-[14px] px-5 py-3.5 flex items-center gap-2.5 font-semibold text-[14px]">
               <AlertTriangle size={18} />
@@ -2278,6 +2468,151 @@ const BookMembership = () => {
                           </div>
                         )}
                       </div>
+                      {/* Student personal details */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 mt-2 pt-3 border-t border-[#e7ebf1]">
+                        <div>
+                          <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">
+                            First name *
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="First name"
+                            className={inputClass(!!detailsErrors[`st_${s._tmpId}_firstName`])}
+                            value={s.studentFirstName || ""}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^A-Za-z\s]/g, "");
+                              setStudents((prev) =>
+                                prev.map((item) =>
+                                  item._tmpId === s._tmpId ? { ...item, studentFirstName: val } : item
+                                )
+                              );
+                              if (detailsErrors[`st_${s._tmpId}_firstName`]) {
+                                setDetailsErrors((errs) => ({ ...errs, [`st_${s._tmpId}_firstName`]: "" }));
+                              }
+                            }}
+                          />
+                          {detailsErrors[`st_${s._tmpId}_firstName`] && (
+                            <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors[`st_${s._tmpId}_firstName`]}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">
+                            Last name *
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Last name"
+                            className={inputClass(!!detailsErrors[`st_${s._tmpId}_lastName`])}
+                            value={s.studentLastName || ""}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^A-Za-z\s]/g, "");
+                              setStudents((prev) =>
+                                prev.map((item) =>
+                                  item._tmpId === s._tmpId ? { ...item, studentLastName: val } : item
+                                )
+                              );
+                              if (detailsErrors[`st_${s._tmpId}_lastName`]) {
+                                setDetailsErrors((errs) => ({ ...errs, [`st_${s._tmpId}_lastName`]: "" }));
+                              }
+                            }}
+                          />
+                          {detailsErrors[`st_${s._tmpId}_lastName`] && (
+                            <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors[`st_${s._tmpId}_lastName`]}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">
+                            Date of birth (DD/MM/YYYY) *
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="DD/MM/YYYY"
+                            maxLength={10}
+                            inputMode="numeric"
+                            className={inputClass(!!detailsErrors[`st_${s._tmpId}_dob`])}
+                            value={s.dateOfBirth || ""}
+                            onChange={(e) => {
+                              const formatted = formatDOBInput(e.target.value);
+                              const computedAge = calculateAge(formatted);
+                              setStudents((prev) =>
+                                prev.map((item) =>
+                                  item._tmpId === s._tmpId
+                                    ? { ...item, dateOfBirth: formatted, age: computedAge || item.age }
+                                    : item
+                                )
+                              );
+                              if (detailsErrors[`st_${s._tmpId}_dob`]) {
+                                setDetailsErrors((errs) => ({ ...errs, [`st_${s._tmpId}_dob`]: "" }));
+                              }
+                            }}
+                          />
+                          {detailsErrors[`st_${s._tmpId}_dob`] && (
+                            <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors[`st_${s._tmpId}_dob`]}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">
+                            Age
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Age"
+                            readOnly
+                            disabled
+                            className="w-full font-inherit text-[13px] border border-[#e7ebf1] bg-[#f4f6f9] text-[#6b7685] rounded-[10px] px-3.5 py-2.5 cursor-not-allowed"
+                            value={s.age ? `${s.age} years` : (calculateAge(s.dateOfBirth) ? `${calculateAge(s.dateOfBirth)} years` : "-")}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">
+                            Gender *
+                          </label>
+                          <Select
+                            styles={rsStyles(!!detailsErrors[`st_${s._tmpId}_gender`])}
+                            options={genderOptions}
+                            value={genderOptions.find((o) => o.value.toLowerCase() === (s.gender || "").toLowerCase()) || null}
+                            placeholder="Select gender"
+                            onChange={(opt) => {
+                              setStudents((prev) =>
+                                prev.map((item) =>
+                                  item._tmpId === s._tmpId ? { ...item, gender: opt?.value || "" } : item
+                                )
+                              );
+                              if (detailsErrors[`st_${s._tmpId}_gender`]) {
+                                setDetailsErrors((errs) => ({ ...errs, [`st_${s._tmpId}_gender`]: "" }));
+                              }
+                            }}
+                          />
+                          {detailsErrors[`st_${s._tmpId}_gender`] && (
+                            <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors[`st_${s._tmpId}_gender`]}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">
+                            Medical information
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Asthma, allergies, or None"
+                            className={inputClass(false)}
+                            value={s.medicalInformation || ""}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setStudents((prev) =>
+                                prev.map((item) =>
+                                  item._tmpId === s._tmpId ? { ...item, medicalInformation: val } : item
+                                )
+                              );
+                            }}
+                          />
+                        </div>
+                      </div>
+
                       {showSelector && (
                         <div className="flex items-end gap-3">
                           <div className="flex-1">
@@ -2414,6 +2749,276 @@ const BookMembership = () => {
                     </div>
                   );
                 })}
+                {/* Parent / Guardian Details Card */}
+                <div className="border border-[#e7ebf1] rounded-[14px] p-4 sm:p-5 my-5 bg-[#fdfdfd]">
+                  <div className="flex items-center gap-2.5 mb-3.5 pb-2.5 border-b border-[#e7ebf1]">
+                    <div className="w-8 h-8 rounded-lg bg-[#f3e8ff] flex items-center justify-center text-[#9333ea]">
+                      <User size={16} />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-[15px] text-[#1f2733]">Parent / Guardian details</h4>
+                      <p className="text-[12px] text-[#6b7685]">Primary contact for booking notifications and updates</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">First name *</label>
+                      <input
+                        type="text"
+                        placeholder="First name"
+                        className={inputClass(!!detailsErrors.p_firstName)}
+                        value={parents[0]?.parentFirstName || ""}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^A-Za-z\s]/g, "");
+                          setParents((prev) => [{ ...prev[0], parentFirstName: val }]);
+                          if (detailsErrors.p_firstName) setDetailsErrors((errs) => ({ ...errs, p_firstName: "" }));
+                        }}
+                      />
+                      {detailsErrors.p_firstName && (
+                        <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors.p_firstName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Last name *</label>
+                      <input
+                        type="text"
+                        placeholder="Last name"
+                        className={inputClass(!!detailsErrors.p_lastName)}
+                        value={parents[0]?.parentLastName || ""}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^A-Za-z\s]/g, "");
+                          setParents((prev) => [{ ...prev[0], parentLastName: val }]);
+                          if (detailsErrors.p_lastName) setDetailsErrors((errs) => ({ ...errs, p_lastName: "" }));
+                        }}
+                      />
+                      {detailsErrors.p_lastName && (
+                        <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors.p_lastName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Email address *</label>
+                      <input
+                        type="email"
+                        placeholder="email@example.com"
+                        className={inputClass(!!detailsErrors.p_email)}
+                        value={parents[0]?.parentEmail || ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setParents((prev) => [{ ...prev[0], parentEmail: val }]);
+                          if (detailsErrors.p_email) setDetailsErrors((errs) => ({ ...errs, p_email: "" }));
+                        }}
+                      />
+                      {detailsErrors.p_email && (
+                        <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors.p_email}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Phone number *</label>
+                      <PhoneNumberInput
+                        value={parents[0]?.parentPhoneNumber || ""}
+                        onChange={(val) => {
+                          setParents((prev) => [{ ...prev[0], parentPhoneNumber: val }]);
+                          if (detailsErrors.p_phone) setDetailsErrors((errs) => ({ ...errs, p_phone: "" }));
+                        }}
+                        placeholder="Enter phone number"
+                        className={detailsErrors.p_phone ? "border-[#e53e3e] bg-[#fff5f5]" : ""}
+                      />
+                      {detailsErrors.p_phone && (
+                        <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors.p_phone}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Relation to child</label>
+                      <Select
+                        styles={rsStyles(false)}
+                        options={relationOptions}
+                        value={relationOptions.find((o) => o.value.toLowerCase() === (parents[0]?.relationToChild || "").toLowerCase()) || null}
+                        placeholder="Select relation"
+                        onChange={(opt) => {
+                          setParents((prev) => [{ ...prev[0], relationToChild: opt?.value || "" }]);
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">How did you hear about us?</label>
+                      <Select
+                        styles={rsStyles(false)}
+                        options={hearOptions}
+                        value={hearOptions.find((o) => o.value.toLowerCase() === (parents[0]?.howDidYouHear || "").toLowerCase()) || null}
+                        placeholder="Select option"
+                        onChange={(opt) => {
+                          setParents((prev) => [{ ...prev[0], howDidYouHear: opt?.value || "" }]);
+                        }}
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Why are you interested in Samba?</label>
+                      {parents[0]?.isCustomReason ? (
+                        <div className="relative">
+                          <input
+                            placeholder="Please specify your reason"
+                            className={inputClass(false)}
+                            value={parents[0]?.interestReason || ""}
+                            onChange={(e) => {
+                              setParents((prev) => [{ ...prev[0], interestReason: e.target.value }]);
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setParents((prev) => [{ ...prev[0], interestReason: "", isCustomReason: false }]);
+                            }}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#3b7df6] font-bold cursor-pointer"
+                          >
+                            ← Back to List
+                          </button>
+                        </div>
+                      ) : (
+                        <Select
+                          styles={rsStyles(false)}
+                          placeholder="Select your goal / reason"
+                          options={interestReasonOptions}
+                          value={interestReasonOptions.find((o) => o.value === (parents[0]?.interestReason || "")) || null}
+                          onChange={(opt) => {
+                            if (opt?.value === "Other") {
+                              setParents((prev) => [{ ...prev[0], interestReason: "", isCustomReason: true }]);
+                            } else {
+                              setParents((prev) => [{ ...prev[0], interestReason: opt?.value || "", isCustomReason: false }]);
+                            }
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Emergency Contact Card */}
+                <div className="border border-[#e7ebf1] rounded-[14px] p-4 sm:p-5 mb-5 bg-[#fdfdfd]">
+                  <div className="flex items-center gap-2.5 mb-3.5 pb-2.5 border-b border-[#e7ebf1]">
+                    <div className="w-8 h-8 rounded-lg bg-[#ffe4e6] flex items-center justify-center text-[#e11d48]">
+                      <AlertTriangle size={16} />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-[15px] text-[#1f2733]">Emergency contact</h4>
+                      <p className="text-[12px] text-[#6b7685]">Required for student safety during training sessions</p>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2.5 cursor-pointer mb-3.5 select-none">
+                    <input
+                      type="checkbox"
+                      checked={emergency.sameAsAbove}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        const p0 = parents[0] || {};
+                        setEmergency({
+                          sameAsAbove: checked,
+                          emergencyFirstName: checked ? p0.parentFirstName || "" : "",
+                          emergencyLastName: checked ? p0.parentLastName || "" : "",
+                          emergencyPhoneNumber: checked ? p0.parentPhoneNumber || "" : "",
+                          emergencyRelation: checked ? p0.relationToChild || "Mother" : "",
+                        });
+                        if (checked) {
+                          setDetailsErrors((errs) => {
+                            const next = { ...errs };
+                            delete next.e_firstName;
+                            delete next.e_lastName;
+                            delete next.e_phone;
+                            delete next.e_relation;
+                            return next;
+                          });
+                        }
+                      }}
+                      className="rounded border-[#e7ebf1] text-[#3b7df6] focus:ring-[#3b7df6] w-4 h-4 cursor-pointer"
+                    />
+                    <span className="text-[13px] text-[#6b7685] font-semibold">
+                      Same as Parent / Guardian details above
+                    </span>
+                  </label>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Emergency First name *</label>
+                      <input
+                        type="text"
+                        placeholder="First name"
+                        disabled={emergency.sameAsAbove}
+                        className={inputClass(!!detailsErrors.e_firstName)}
+                        value={emergency.emergencyFirstName || ""}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^A-Za-z\s]/g, "");
+                          setEmergency((prev) => ({ ...prev, emergencyFirstName: val }));
+                          if (detailsErrors.e_firstName) setDetailsErrors((errs) => ({ ...errs, e_firstName: "" }));
+                        }}
+                      />
+                      {detailsErrors.e_firstName && (
+                        <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors.e_firstName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Emergency Last name *</label>
+                      <input
+                        type="text"
+                        placeholder="Last name"
+                        disabled={emergency.sameAsAbove}
+                        className={inputClass(!!detailsErrors.e_lastName)}
+                        value={emergency.emergencyLastName || ""}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^A-Za-z\s]/g, "");
+                          setEmergency((prev) => ({ ...prev, emergencyLastName: val }));
+                          if (detailsErrors.e_lastName) setDetailsErrors((errs) => ({ ...errs, e_lastName: "" }));
+                        }}
+                      />
+                      {detailsErrors.e_lastName && (
+                        <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors.e_lastName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Emergency Phone number *</label>
+                      <PhoneNumberInput
+                        value={emergency.emergencyPhoneNumber || ""}
+                        readOnly={emergency.sameAsAbove}
+                        onChange={(val) => {
+                          setEmergency((prev) => ({ ...prev, emergencyPhoneNumber: val }));
+                          if (detailsErrors.e_phone) setDetailsErrors((errs) => ({ ...errs, e_phone: "" }));
+                        }}
+                        placeholder="Enter phone number"
+                        className={detailsErrors.e_phone ? "border-[#e53e3e] bg-[#fff5f5]" : ""}
+                      />
+                      {detailsErrors.e_phone && (
+                        <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors.e_phone}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[13px] font-semibold text-[#1f2733] mb-1">Relation to child</label>
+                      <Select
+                        styles={rsStyles(!!detailsErrors.e_relation)}
+                        options={relationOptions}
+                        isDisabled={emergency.sameAsAbove}
+                        value={relationOptions.find((o) => o.value.toLowerCase() === (emergency.emergencyRelation || "").toLowerCase()) || null}
+                        placeholder="Select relation"
+                        onChange={(opt) => {
+                          setEmergency((prev) => ({ ...prev, emergencyRelation: opt?.value || "" }));
+                          if (detailsErrors.e_relation) setDetailsErrors((errs) => ({ ...errs, e_relation: "" }));
+                        }}
+                      />
+                      {detailsErrors.e_relation && (
+                        <p className="text-[11px] text-[#e53e3e] mt-1">{detailsErrors.e_relation}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
               {/* Starter pack section */}
               {showStarterPack && (
                 <>
@@ -3052,7 +3657,7 @@ const BookMembership = () => {
                     activeStudents.some((s) => !s.selectedClassData) ||
                     (hasOverCapacity && !isCapacityResolved)
                   }
-                  onClick={() => setFlowStep("C")}
+                  onClick={handleContinueToPayment}
                   className="sm:w-auto font-semibold text-[15px] rounded-[12px] px-[34px] py-3.5 border border-[#3b7df6] text-white bg-[#3b7df6] disabled:opacity-50 hover:bg-[#2f6ae0]"
                 >
                   Continue to payment
@@ -3548,7 +4153,7 @@ const BookMembership = () => {
 
               <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#e7ebf1] p-4 z-40 flex gap-3 w-full sm:relative sm:bottom-auto sm:left-auto sm:right-auto sm:bg-transparent sm:border-t-0 sm:p-0 sm:z-auto justify-center sm:mt-[28px] sm:w-auto">
                 <button
-                  onClick={() => setFlowStep("C")}
+                  onClick={handleContinueToPayment}
                   className="sm:w-auto font-semibold text-[15px] rounded-[12px] px-[34px] py-3.5 border border-[#e7ebf1] text-[#1f2733] bg-white"
                 >
                   Back

@@ -1,3 +1,24 @@
+import { formatInternationalPhone } from '../../utils/phoneHelper';
+const VARIANT_SIZE_MAP = {
+  S: 'Small',
+  M: 'Medium',
+  L: 'Large',
+  XL: 'XL',
+  XXL: 'XXL',
+  SMALL: 'Small',
+  MEDIUM: 'Medium',
+  LARGE: 'Large',
+  'X-LARGE': 'XL',
+  'XX-LARGE': 'XXL',
+  'EXTRA LARGE': 'XL',
+};
+
+const toVariantSize = (size) => {
+  if (!size) return 'Small';
+  const clean = String(size).trim().toUpperCase();
+  return VARIANT_SIZE_MAP[clean] || size;
+};
+
 import { VENUES_DATA } from '../data/findAClassData.js';
 
 export const BASE_URL =
@@ -564,7 +585,7 @@ export async function bookFreeTrial(payload) {
       parentFirstName: p.parentFirstName || p.firstName,
       parentLastName: p.parentLastName || p.lastName,
       parentEmail: p.parentEmail || p.email,
-      parentPhoneNumber: p.parentPhoneNumber || p.phone,
+      parentPhoneNumber: formatInternationalPhone(p.parentPhoneNumber || p.phone || '', '+44'),
       relationToChild: p.relationToChild || 'Father',
       howDidYouHear: p.howDidYouHear || 'Social Media',
     })),
@@ -846,45 +867,88 @@ export async function bookMembership(payload) {
     myHeaders.append('Authorization', `Bearer ${token}`);
   }
 
+  const resolvedStarterPackSize = toVariantSize(
+    payload.starterPackSize ||
+    payload.kitSize ||
+    payload.students?.[0]?.starterPackSize ||
+    payload.students?.[0]?.size ||
+    payload.kitsData?.[0]?.kitSize ||
+    'Small'
+  );
+
+  const defaultStarterPackPrice = payload.isTrialOffer ? 44.99 : 89.99;
+  const calculatedStarterPackAmount = Number(
+    payload.starterPack ||
+    payload.starterPackTotal ||
+    (defaultStarterPackPrice * (payload.totalStudents || payload.students?.length || 1))
+  );
+
   const enrichedPayload = {
     venueId: Number(payload.venueId),
     startDate: payload.startDate,
     totalStudents: Number(payload.totalStudents || payload.students?.length || 1),
-    students: (payload.students || []).map((s) => ({
-      studentFirstName: s.studentFirstName || s.firstName,
-      studentLastName: s.studentLastName || s.lastName || 'Student',
-      dateOfBirth: s.dateOfBirth,
-      age: Number(s.age) || 5,
-      gender: s.gender || 'male',
-      medicalInformation: s.medicalInformation || 'NA',
-      selectedClassId: Number(s.selectedClassId || s.classScheduleId),
-      initialClassId: s.initialClassId ?? null,
-      classScheduleId: Number(s.classScheduleId || s.selectedClassId),
-      id: s.id !== undefined && s.id !== null ? s.id : '',
-    })),
-    parents: (payload.parents || []).map((p, idx) => ({
+    students: (payload.students || []).map((s, idx) => {
+      const childKit = payload.kitsData?.[idx] || payload.kitsData?.find((k) => k.childIndex === idx);
+      const studentKitSize = toVariantSize(
+        s.starterPackSize ||
+        s.size ||
+        childKit?.kitSize ||
+        resolvedStarterPackSize
+      );
+
+      const studentStarterPrice = Number(
+        s.starterPackPrice ?? (calculatedStarterPackAmount / (payload.totalStudents || payload.students?.length || 1))
+      );
+
+      return {
+        studentFirstName: s.studentFirstName || s.firstName,
+        studentLastName: s.studentLastName || s.lastName || 'Student',
+        dateOfBirth: s.dateOfBirth,
+        age: Number(s.age) || 5,
+        gender: s.gender || 'male',
+        medicalInformation: s.medicalInformation || 'NA',
+        classScheduleId: Number(s.classScheduleId || s.selectedClassId),
+        id: s.id !== undefined && s.id !== null ? String(s.id) : '',
+        starterPackSize: studentKitSize,
+      };
+    }),
+    parents: (payload.parents || []).map((p) => ({
       parentFirstName: p.parentFirstName || p.firstName,
       parentLastName: p.parentLastName || p.lastName,
       parentEmail: p.parentEmail || p.email,
-      parentPhoneNumber: p.parentPhoneNumber || p.phone,
+      parentPhoneNumber: formatInternationalPhone(p.parentPhoneNumber || p.phone || '', '+44'),
       interestReason: p.interestReason || 'To improve their technical football skills',
       interestReasonOther: p.interestReasonOther || 'NA',
       relationToChild: p.relationToChild || 'Father',
       howDidYouHear: p.howDidYouHear || 'Instagram',
       isCustomReason: Boolean(p.isCustomReason),
-      starterPackSize: p.starterPackSize || null,
       id: p.id !== undefined && p.id !== null ? p.id : undefined,
     })),
-    starterPack: Number(payload.starterPack || 0),
+    starterPack: calculatedStarterPackAmount,
+    starterPackSize: resolvedStarterPackSize,
     discountId: payload.discountId ?? null,
-    size: payload.size ?? null,
+    starterPackDiscount: payload.starterPackDiscount !== undefined ? payload.starterPackDiscount : (payload.isTrialOffer ? (45.00 * (payload.totalStudents || 1)) : 0),
+    deliveryFee: Number(payload.deliveryFee || (payload.totalStudents === 1 ? 4.99 : 4.99 + (payload.totalStudents - 1) * 2.0)),
+    deliveryAddress: payload.deliveryAddress || {
+      street: payload.payment?.line1 || '',
+      line1: payload.payment?.line1 || '',
+      city: payload.payment?.city || '',
+      postcode: payload.payment?.postalCode || '',
+      postalCode: payload.payment?.postalCode || '',
+      country: 'United Kingdom'
+    },
+    starterPackDeliveryAddress: payload.starterPackDeliveryAddress || {
+      line1: payload.deliveryAddress?.street || payload.deliveryAddress?.line1 || payload.payment?.line1 || '',
+      city: payload.deliveryAddress?.city || payload.payment?.city || '',
+      postcode: payload.deliveryAddress?.postcode || payload.payment?.postalCode || '',
+      country: 'United Kingdom'
+    },
     emergency: payload.emergency || {
       sameAsAbove: true,
       emergencyFirstName: payload.parents?.[0]?.parentFirstName || 'Parent',
       emergencyLastName: payload.parents?.[0]?.parentLastName || 'Guardian',
-      emergencyPhoneNumber: payload.parents?.[0]?.parentPhoneNumber || '',
+      emergencyPhoneNumber: formatInternationalPhone(payload.emergency?.emergencyPhoneNumber || payload.parents?.[0]?.parentPhoneNumber || '', '+44'),
       emergencyRelation: payload.parents?.[0]?.relationToChild || 'Father',
-      
     },
     paymentPlanId: Number(payload.paymentPlanId) || 58,
     payment: {
@@ -900,7 +964,13 @@ export async function bookMembership(payload) {
       line1: payload.payment?.line1 || payload.deliveryAddress?.street || payload.paymentDetails?.line1 || '',
       city: payload.payment?.city || payload.deliveryAddress?.city || payload.paymentDetails?.city || '',
       postalCode: payload.payment?.postalCode || payload.deliveryAddress?.postcode || payload.paymentDetails?.postCode || '',
+      postCode: payload.payment?.postalCode || payload.deliveryAddress?.postcode || payload.paymentDetails?.postCode || '',
       country: payload.payment?.country || payload.paymentDetails?.country || 'United Kingdom',
+      nameOnCard: payload.payment?.nameOnCard || payload.paymentDetails?.nameOnCard || '',
+      cardNumber: payload.payment?.cardNumber || payload.paymentDetails?.cardNumber || '',
+      expiryDate: payload.payment?.expiryDate || payload.paymentDetails?.expiryDate || payload.payment?.expiry || '',
+      cvc: payload.payment?.cvc || payload.paymentDetails?.cvc || '',
+      zipCode: payload.payment?.zipCode || payload.payment?.postCode || payload.paymentDetails?.zipCode || payload.paymentDetails?.postCode || payload.deliveryAddress?.postcode || '',
     },
   };
 

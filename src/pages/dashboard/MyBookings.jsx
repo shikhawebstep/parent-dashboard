@@ -1368,7 +1368,7 @@ const MyBookings = () => {
                                                             onClick={() => navigate(`/book-membership?bookingId=${item.id}&isTrialConversion=true`)}
                                                             className="h-10 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] transition cursor-pointer whitespace-nowrap shadow-xs"
                                                         >
-                                                            Join now (Claim £40 off)
+                                                            Join now (Claim 50%  off)
                                                         </button>
                                                     ) : item.isTrialAbsent ? (
                                                         <button

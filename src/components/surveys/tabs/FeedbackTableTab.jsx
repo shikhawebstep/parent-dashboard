@@ -132,7 +132,19 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
           topics.find((t) => t.toLowerCase() === rawAbout) ||
           topics.find((t) => rawAbout.includes(t.toLowerCase())) ||
           topics.find((t) => (selectedFeedback.category || "").toLowerCase() === t.toLowerCase()) ||
-          'Coach';
+          'Venue';
+
+        const displayChildren = (() => {
+          let list = [...childrenOptions];
+          if (selectedFeedback?.child && !list.includes(selectedFeedback.child)) {
+            list.unshift(selectedFeedback.child);
+          }
+          if (selectedFeedback?.childName && !list.includes(selectedFeedback.childName)) {
+            list.unshift(selectedFeedback.childName);
+          }
+          if (list.length === 0) list = ["Vishal", "Vikas"];
+          return list;
+        })();
 
         const childStr = (
           selectedFeedback.child ||
@@ -144,10 +156,19 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
           ''
         ).toLowerCase();
 
-        const matchedChildIndex = childrenOptions.findIndex((c) =>
+        const matchedChildIndex = displayChildren.findIndex((c) =>
           childStr.includes(c.split(' · ')[0].trim().toLowerCase())
         );
         const activeChildIndex = matchedChildIndex !== -1 ? matchedChildIndex : 0;
+
+        let venueName = selectedFeedback.venue || selectedFeedback.venueName || "";
+        if (!venueName && selectedFeedback.childVenue) {
+          if (selectedFeedback.childVenue.includes(" · ")) {
+            venueName = selectedFeedback.childVenue.split(" · ")[1].trim();
+          } else if (!displayChildren.some((c) => c.toLowerCase() === selectedFeedback.childVenue.toLowerCase())) {
+            venueName = selectedFeedback.childVenue;
+          }
+        }
 
         return (
           <div
@@ -209,9 +230,10 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                           className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
                             isSelected
                               ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 filter blur-[0.6px] pointer-events-none'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-40 filter blur-[0.6px] pointer-events-none'
                           }`}
                         >
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#042C89] mr-2 inline-block shrink-0" />}
                           {o.label}
                         </div>
                       );
@@ -234,9 +256,10 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                           className={`min-h-[46px] px-3 rounded-full text-[13px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
                             isSelected
                               ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 filter blur-[0.6px] pointer-events-none'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-40 filter blur-[0.6px] pointer-events-none'
                           }`}
                         >
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#042C89] mr-1.5 inline-block shrink-0" />}
                           {t}
                         </div>
                       );
@@ -250,7 +273,7 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                     Which child?
                   </label>
                   <div className="grid grid-cols-2 gap-3">
-                    {childrenOptions.map((c, idx) => {
+                    {displayChildren.map((c, idx) => {
                       const isSelected = idx === activeChildIndex;
                       return (
                         <div
@@ -259,17 +282,18 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                           className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
                             isSelected
                               ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-35 filter blur-[0.6px] pointer-events-none'
+                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-40 filter blur-[0.6px] pointer-events-none'
                           }`}
                         >
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#042C89] mr-2 inline-block shrink-0" />}
                           {c}
                         </div>
                       );
                     })}
                   </div>
-                  {selectedFeedback.childVenue && (
+                  {venueName && (
                     <p className="text-[12px] text-[#797A88] mt-2 font-medium">
-                      Venue: <span className="font-bold text-[#042C89]">{selectedFeedback.childVenue}</span>
+                      Venue: <span className="font-bold text-[#042C89]">{venueName}</span>
                     </p>
                   )}
                 </div>

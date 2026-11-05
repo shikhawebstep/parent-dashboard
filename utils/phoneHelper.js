@@ -141,3 +141,56 @@ export const detectCountryFromPhone = (phoneNumber) => {
     
     return null;
 };
+
+/**
+ * Ensures a phone number is formatted as a full international number with + and dial code.
+ * Defaults to UK +44.
+ * Examples:
+ *   '7700900123' -> '+447700900123'
+ *   '07700900123' -> '+447700900123'
+ *   '+447700900123' -> '+447700900123'
+ *   '+14155552671' -> '+14155552671'
+ *   '447700900123' -> '+447700900123'
+ */
+export const formatInternationalPhone = (rawInput, defaultDialCode = '+44') => {
+    if (!rawInput) return '';
+    let clean = String(rawInput).trim();
+    if (!clean) return '';
+
+    // If it already starts with +, clean formatting characters
+    if (clean.startsWith('+')) {
+        return '+' + clean.slice(1).replace(/[\s\-()]/g, '');
+    }
+
+    // If it starts with 00 (e.g. 0044...), treat as international +
+    if (clean.startsWith('00')) {
+        return '+' + clean.slice(2).replace(/[\s\-()]/g, '');
+    }
+
+    // Remove any non-digits
+    let digits = clean.replace(/\D/g, '');
+    if (!digits) return '';
+
+    const dial = defaultDialCode.startsWith('+') ? defaultDialCode : `+${defaultDialCode}`;
+    const dialDigits = dial.replace(/\D/g, '');
+
+    // If already starts with the dial digits without +, e.g. '447700900123'
+    if (digits.startsWith(dialDigits) && digits.length > dialDigits.length) {
+        return `+${digits}`;
+    }
+
+    // Check if it starts with any known dial code without plus
+    for (const entry of DIAL_CODES) {
+        const codeDigits = entry.dialCode.replace(/\D/g, '');
+        if (codeDigits.length >= 2 && digits.startsWith(codeDigits) && digits.length >= codeDigits.length + 7) {
+            return `+${digits}`;
+        }
+    }
+
+    // If it has leading zero (e.g. UK local mobile 07700900123), strip the 0
+    if (digits.startsWith('0')) {
+        digits = digits.replace(/^0+/, '');
+    }
+
+    return `${dial}${digits}`;
+};

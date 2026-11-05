@@ -23,24 +23,55 @@ import { StepMonthlyPayments } from './StepMonthlyPayments';
 import { Step8Success } from './Step8Success';
 import { SambaLoginModal } from './SambaLoginModal';
 import { useProfile } from '../../../context/ProfileContext';
+import { formatInternationalPhone } from '../../../../utils/phoneHelper';
 
 const pad = (n) => String(Math.max(0, n)).padStart(2, '0');
 
+const VARIANT_SIZE_MAP = {
+  S: 'Small',
+  M: 'Medium',
+  L: 'Large',
+  XL: 'XL',
+  XXL: 'XXL',
+  SMALL: 'Small',
+  MEDIUM: 'Medium',
+  LARGE: 'Large',
+  'X-LARGE': 'XL',
+  'XX-LARGE': 'XXL',
+  'EXTRA LARGE': 'XL'
+};
+
+const toVariantSize = (size) => {
+  if (!size) return 'Small';
+  const clean = String(size).trim().toUpperCase();
+  return VARIANT_SIZE_MAP[clean] || size;
+};
+
 function useOfferCountdown(deadlineMs) {
-  const [target] = useState(() => deadlineMs || Date.now() + 23 * 3600 * 1000 + 41 * 60 * 1000 + 8 * 1000);
-  const calc = () => Math.max(0, Math.floor((target - Date.now()) / 1000));
+  const calc = () => {
+    if (!deadlineMs) return 0;
+    return Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
+  };
   const [left, setLeft] = useState(calc);
 
   useEffect(() => {
-    const timer = setInterval(() => setLeft(calc()), 1000);
+    setLeft(calc());
+    if (!deadlineMs) return;
+    const timer = setInterval(() => {
+      const remaining = calc();
+      setLeft(remaining);
+      if (remaining <= 0) clearInterval(timer);
+    }, 1000);
     return () => clearInterval(timer);
-  }, [target]);
+  }, [deadlineMs]);
 
   return {
     hours: pad(Math.floor(left / 3600)),
     mins: pad(Math.floor((left % 3600) / 60)),
     secs: pad(left % 60),
-    expired: left === 0
+    expired: deadlineMs ? left <= 0 : false,
+    hasTarget: Boolean(deadlineMs),
+    totalSeconds: left
   };
 }
 
@@ -206,18 +237,105 @@ export function MembershipPage() {
   const [paymentBreakdown, setPaymentBreakdown] = useState(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
-  // 24-Hour Trial Offer & Countdown state
-  const isTrialOffer = Boolean(
-    searchParams.get('trialId') ||
-    searchParams.get('completedTrial') === 'true' ||
-    searchParams.get('offer') === '24h'
-  );
+  // ── 24-Hour Starter Pack Discount & Countdown state ─────────────
+  // Detect if specific discount parameter is present in URL
+  const hasDiscountParam = useMemo(() => {
+    // 1. Primary 'discount' parameter: e.g. ?discount=true, ?discount=24h, ?discount=starter-pack, ?discount
+    if (searchParams.has('discount')) {
+      const v = (searchParams.get('discount') || '').toLowerCase().trim();
+      if (v !== 'false' && v !== '0' && v !== 'no') return true;
+    }
+    // 2. 'offer' parameter: e.g. ?offer=24h, ?offer=true, ?offer=starter-pack, ?offer=discount
+    if (searchParams.has('offer')) {
+      const v = (searchParams.get('offer') || '').toLowerCase().trim();
+      if (v === '24h' || v === 'true' || v.includes('discount') || v.includes('starter')) return true;
+    }
+    // 3. 'isTrialConversion' parameter from dashboard navigation
+    if (searchParams.get('isTrialConversion') === 'true' || searchParams.get('isTrialConversion') === '1') {
+      return true;
+    }
+    // 4. 'completedTrial' or 'trialOffer'
+    if (searchParams.get('completedTrial') === 'true' || searchParams.get('trialOffer') === 'true') {
+      return true;
+    }
+    // 5. 'starterPackDiscount' or 'trialDiscount'
+    if (searchParams.has('starterPackDiscount') || searchParams.has('trialDiscount')) {
+      const v = (searchParams.get('starterPackDiscount') || searchParams.get('trialDiscount') || '').toLowerCase().trim();
+      if (v !== 'false' && v !== '0' && v !== 'no') return true;
+    }
+    // 6. 'trialId'
+    if (searchParams.get('trialId')) {
+      return true;
+    }
+    return false;
+  }, [searchParams]);
+
+  const DURATION_24H_MS = 24 * 60 * 60 * 1000;
+
+  // Compute 24-hour expiry: starts only when discount param is in URL; does NOT reset on refresh
+  const deadlineMs = useMemo(() => {
+    if (!hasDiscountParam) return null;
+
+    const storageKey = bookingIdParam
+      ? `samba_discount_deadline_${bookingIdParam}`
+      : `samba_discount_deadline_default`;
+
+    // 1. Check for explicit creation timestamp in URL
+    const rawUrlCreatedAt =
+      searchParams.get('createdAt') ||
+      searchParams.get('created_at') ||
+      searchParams.get('CreatedAt');
+
+    if (rawUrlCreatedAt) {
+      let t = new Date(rawUrlCreatedAt);
+      if (Number.isNaN(t.getTime())) {
+        try {
+          t = new Date(decodeURIComponent(rawUrlCreatedAt));
+        } catch (_) {}
+      }
+      if (!Number.isNaN(t.getTime())) {
+        const explicitDeadline = t.getTime() + DURATION_24H_MS;
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(storageKey, String(explicitDeadline));
+          } catch (_) {}
+        }
+        return explicitDeadline;
+      }
+    }
+
+    // 2. Check localStorage to maintain original expiry time across refreshes
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = Number(saved);
+          if (!Number.isNaN(parsed) && parsed > 0) {
+            return parsed;
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 3. First time arriving with discount param: start new 24h countdown
+    const newDeadline = Date.now() + DURATION_24H_MS;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(storageKey, String(newDeadline));
+      } catch (_) {}
+    }
+    return newDeadline;
+  }, [hasDiscountParam, bookingIdParam, searchParams]);
+
+  const trialCountdown = useOfferCountdown(deadlineMs);
+
+  // Discount is active ONLY when the URL contains the discount parameter AND timer is not expired
+  const isTrialOffer = Boolean(hasDiscountParam && !trialCountdown.expired);
   const isTransfer = Boolean(
     searchParams.get('transfer') === 'true' ||
     searchParams.get('type') === 'transfer'
   );
   const trialChildName = searchParams.get('child') || searchParams.get('childName') || '';
-  const trialCountdown = useOfferCountdown();
 
   // If trialChildName in URL, prefill child 0
   useEffect(() => {
@@ -483,11 +601,24 @@ export function MembershipPage() {
       const trialDate = selectedDate?.isoDate || '';
       const totalStudents = childrenCount || 1;
 
+      const resolvedPrimarySize = toVariantSize(
+        kitSize ||
+        kitsData?.[0]?.kitSize ||
+        childrenData?.[0]?.starterPackSize ||
+        childrenData?.[0]?.kitSize ||
+        'Small'
+      );
+
+      const baseStarterPrice = isTransfer ? 0 : (isTrialOffer ? 44.99 : 89.99);
+      const totalStarterPackAmount = baseStarterPrice * totalStudents;
+      const starterPackDiscountAmount = isTrialOffer ? (45.00 * totalStudents) : 0;
+      const deliveryFeeAmount = isTransfer ? 0 : (totalStudents === 1 ? 4.99 : 4.99 + (totalStudents - 1) * 2.0);
+
       const students = childrenData.slice(0, childrenCount).map((c, idx) => {
         const y = c.dobYear || '';
         const m = c.dobMonth ? String(c.dobMonth).padStart(2, '0') : '';
         const d = c.dobDay ? String(c.dobDay).padStart(2, '0') : '';
-        const dateOfBirth = y && m && d ? `${y}-${m}-${d}` : '';
+        const dateOfBirth = y && m && d ? `${y}-${m}-${d}` : (c.dateOfBirth || '');
 
         let gender = 'male';
         if (c.gender) {
@@ -496,33 +627,34 @@ export function MembershipPage() {
         }
 
         const medicalInformation =
-          c.hasMedical === 'Yes' && c.medicalDetails ? c.medicalDetails : 'NA';
+          c.hasMedical === 'Yes' && c.medicalDetails ? c.medicalDetails : (c.medicalInformation || 'NA');
         const classScheduleId = Number(
           selectedClass?.id || selectedClass?.classScheduleId || venue?.schedule?.classes?.[0]?.classId || 0
         );
 
+        const childKit = kitsData?.[idx] || kitsData?.find((k) => k.childIndex === idx);
+        const studentKitSize = toVariantSize(
+          childKit?.kitSize ||
+          c.starterPackSize ||
+          c.kitSize ||
+          kitSize ||
+          'Small'
+        );
+
         return {
-          studentFirstName: c.firstName || `Child ${idx + 1}`,
-          studentLastName: c.lastName || parentData.lastName || '',
+          studentFirstName: c.firstName || c.studentFirstName || `Child ${idx + 1}`,
+          studentLastName: c.lastName || c.studentLastName || parentData.lastName || '',
           dateOfBirth,
           age: Number(c.age) || undefined,
           gender,
           medicalInformation,
-          classScheduleId
+          classScheduleId,
+          id: c.id !== undefined && c.id !== null ? String(c.id) : '',
+          starterPackSize: studentKitSize
         };
       });
 
-      let phone = (parentData.phone || '').trim();
-      let dialCode = '44';
-      if (phone.startsWith('+')) {
-        if (phone.startsWith('+91')) {
-          dialCode = '91';
-          phone = phone.slice(3);
-        } else if (phone.startsWith('+44')) {
-          dialCode = '44';
-          phone = phone.slice(3);
-        }
-      }
+      const fullParentPhone = formatInternationalPhone(parentData.phone || '', '+44');
 
       let relation = (parentData.relationship || '').toLowerCase();
       if (relation.includes('mum') || relation.includes('mom')) relation = 'mother';
@@ -542,13 +674,12 @@ export function MembershipPage() {
           parentFirstName: parentData.firstName || '',
           parentLastName: parentData.lastName || '',
           parentEmail: parentData.email || '',
-          parentPhoneNumber: phone || '',
-          dialCode,
-          relationToChild: relation,
-          howDidYouHear: parentData.hearAbout || 'NA',
+          parentPhoneNumber: fullParentPhone || '',
           interestReason,
           interestReasonOther: 'NA',
-          password: parentData.password || ''
+          relationToChild: relation,
+          howDidYouHear: parentData.hearAbout || 'Friend or family',
+          isCustomReason: false
         }
       ];
 
@@ -556,7 +687,7 @@ export function MembershipPage() {
         sameAsAbove: true,
         emergencyFirstName: parentData.firstName || '',
         emergencyLastName: parentData.lastName || '',
-        emergencyPhoneNumber: phone || '',
+        emergencyPhoneNumber: fullParentPhone || '',
         emergencyRelation: relation
       };
 
@@ -578,22 +709,32 @@ export function MembershipPage() {
       };
 
       const payload = {
-        id: bookingIdParam ? Number(bookingIdParam) : undefined,
-        bookingId: bookingIdParam ? Number(bookingIdParam) : undefined,
-        isTrialConversion,
-        isWaitingListConversion,
         venueId,
         startDate: trialDate,
         totalStudents,
         students,
-        password: parentData.password || '',
         parents,
+        starterPack: totalStarterPackAmount,
+        starterPackSize: resolvedPrimarySize,
+        discountId: null,
+        starterPackDiscount: starterPackDiscountAmount,
+        deliveryFee: deliveryFeeAmount,
+        deliveryAddress: {
+          line1: deliveryAddress?.street || deliveryAddress?.line1 || '',
+          street: deliveryAddress?.street || deliveryAddress?.line1 || '',
+          city: deliveryAddress?.city || '',
+          postcode: deliveryAddress?.postcode || '',
+          postalCode: deliveryAddress?.postcode || '',
+          country: 'United Kingdom'
+        },
+        starterPackDeliveryAddress: {
+          line1: deliveryAddress?.street || deliveryAddress?.line1 || '',
+          city: deliveryAddress?.city || '',
+          postcode: deliveryAddress?.postcode || '',
+          country: 'United Kingdom'
+        },
         emergency,
         paymentPlanId: Number(selectedPlan?.id) || undefined,
-        kitSize,
-        kitsData: kitsData.slice(0, childrenCount),
-        deliveryAddress,
-        paymentDetails: combinedPaymentDetails,
         payment: {
           paymentType: 'bank',
           firstName: ddFirstName,
@@ -607,15 +748,14 @@ export function MembershipPage() {
           line1: deliveryAddress?.street || '',
           city: deliveryAddress?.city || '',
           postalCode: deliveryAddress?.postcode || '',
-          country: 'United Kingdom'
-        },
-        selectedPlan: {
-          id: selectedPlan?.id,
-          duration: selectedPlan?.duration,
-          monthlyPrice: selectedPlan?.monthlyPrice
-        },
-        paymentBreakdown,
-        isTrialOffer
+          postCode: deliveryAddress?.postcode || '',
+          country: 'United Kingdom',
+          nameOnCard: cardPaymentDetails?.nameOnCard || `${parentData.firstName || ''} ${parentData.lastName || ''}`.trim(),
+          cardNumber: (cardPaymentDetails?.cardNumber || '').replace(/\s/g, ''),
+          expiryDate: cardPaymentDetails?.expiryDate || cardPaymentDetails?.expiry || '',
+          cvc: cardPaymentDetails?.cvc || '',
+          zipCode: cardPaymentDetails?.zipCode || cardPaymentDetails?.postCode || deliveryAddress?.postcode || ''
+        }
       };
 
       console.log('Submitting Book Membership payload:', payload);
@@ -666,6 +806,38 @@ export function MembershipPage() {
                 Find another class
               </button>
             </div>
+            {/* 24-Hour Special Offer Countdown Banner */}
+            {hasDiscountParam && (
+              trialCountdown?.expired ? (
+                <div className="mb-5 rounded-2xl bg-[#FFF5F5] border border-[#FEB2B2] p-4 flex items-center gap-3 text-[#C53030] text-[13px] sm:text-sm font-medium">
+                  <span className="text-lg">⚠️</span>
+                  <span>Your 24-hour reservation discount has expired. You can still continue your membership booking below.</span>
+                </div>
+              ) : (
+                <div className="mb-5 rounded-2xl bg-gradient-to-r from-[#FFF4E0] to-[#FFE9C7] border border-[#FFD9A0] p-4 sm:p-5 flex items-center justify-between gap-4 flex-wrap shadow-xs">
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">⚡</span>
+                    <div>
+                      <h4 className="text-[14px] sm:text-[15px] font-bold text-[#92561A]">
+                        Book within 24 hours for <strong className="text-[#B45309]">50% off</strong> the full Samba starter pack!
+                      </h4>
+                      <p className="text-[12px] sm:text-[13px] text-[#A26829] mt-0.5">
+                        Offer automatically applied. Complete your booking before the timer expires.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-[#7A4310] text-white px-3.5 py-1.5 rounded-xl font-mono font-bold text-[15px] shadow-xs">
+                    <span>{trialCountdown.hours}</span>
+                    <span className="opacity-70">:</span>
+                    <span>{trialCountdown.mins}</span>
+                    <span className="opacity-70">:</span>
+                    <span>{trialCountdown.secs}</span>
+                    <span className="text-[10px] uppercase font-sans font-semibold tracking-wider text-[#FFD9A0] ml-1.5">Left</span>
+                  </div>
+                </div>
+              )
+            )}
+
             <div className="flex justify-between items-start">
               {/* Left Column: Progress Bar + Step Content */}
               <div className="lg:w-[60%]">

@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Check, ArrowRight, ArrowLeft, Ruler, MapPin, Truck, Sparkles } from 'lucide-react';
 import { KitSizeGuideModal } from './KitSizeGuideModal';
 import { ChildAvatar } from './ChildAvatar';
+import { getAddressesByPostcode } from '../../../commom/getAddressesByPostcode';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
 const STARTER_BOX_IMG = '/images/find-a-class/starter-box.png';
@@ -52,6 +53,10 @@ export function Step6StarterPack({
   const [postcodeInput, setPostcodeInput] = useState(deliveryAddress?.postcode || '');
   const [addressLine, setAddressLine] = useState(deliveryAddress?.street || '');
   const [cityLine, setCityLine] = useState(deliveryAddress?.city || '');
+  const [addressLoading, setAddressLoading] = useState(false);
+  const [addressError, setAddressError] = useState('');
+  const [addressList, setAddressList] = useState([]);
+  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
 
   const totalChildren = childrenData.length || 1;
 
@@ -128,16 +133,55 @@ export function Step6StarterPack({
     setIsEditingAddress(false);
   };
 
-  // Postcode lookup placeholder: saves postcode and opens street/city confirm panel
-  const handleFindAddress = () => {
+  // Postcode lookup via getAddressesByPostcode API
+  const handleFindAddress = async () => {
+    const clean = (postcodeInput || '').trim();
+    if (!clean) {
+      setAddressError('Please enter a postcode');
+      return;
+    }
+    setAddressLoading(true);
+    setAddressError('');
+    setShowAddressDropdown(false);
+    try {
+      const res = await getAddressesByPostcode(clean);
+      if (res?.success && Array.isArray(res.addresses) && res.addresses.length > 0) {
+        setAddressList(res.addresses);
+        setShowAddressDropdown(true);
+        setIsEditingAddress(false);
+      } else {
+        setAddressError(res?.message || 'No addresses found for this postcode.');
+        setShowAddressDropdown(false);
+        setIsEditingAddress(true);
+      }
+    } catch (err) {
+      setAddressError(err?.message || 'Could not fetch addresses for this postcode.');
+      setShowAddressDropdown(false);
+      setIsEditingAddress(true);
+    } finally {
+      setAddressLoading(false);
+    }
+  };
+
+  const handleSelectAddress = (addr) => {
+    const street = addr.line1 || addr.address || '';
+    const city = addr.city || '';
+    const code = addr.postcode || postcodeInput;
+    setAddressLine(street);
+    setCityLine(city);
+    setPostcodeInput(code);
     if (setDeliveryAddress) {
       setDeliveryAddress({
-        postcode: postcodeInput,
-        street: addressLine,
-        city: cityLine
+        postcode: code,
+        postalCode: code,
+        street: street,
+        line1: street,
+        city: city,
+        buildingNumber: addr.buildingNumber || ''
       });
     }
-    setIsEditingAddress(true);
+    setShowAddressDropdown(false);
+    setIsEditingAddress(false);
   };
 
   return (
@@ -359,9 +403,10 @@ export function Step6StarterPack({
             <button
               type="button"
               onClick={handleFindAddress}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-bold text-[#00A3E0] hover:underline cursor-pointer"
+              disabled={addressLoading || !postcodeInput.trim()}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-bold text-[#00A3E0] hover:underline cursor-pointer disabled:opacity-50"
             >
-              Find address
+              {addressLoading ? 'Searching...' : 'Find address'}
             </button>
           </div>
 
@@ -387,6 +432,59 @@ export function Step6StarterPack({
             </button>
           </div>
         </div>
+
+        {/* Address lookup results dropdown */}
+        {showAddressDropdown && addressList.length > 0 && (
+          <div className="bg-white rounded-2xl border-2 border-[#0B2A8A]/20 p-4 shadow-lg space-y-2.5 animate-fadeIn">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-[#0B2A8A]">
+                Select your address ({addressList.length} found):
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddressDropdown(false);
+                  setIsEditingAddress(true);
+                }}
+                className="text-xs text-[#00A3E0] hover:underline font-bold cursor-pointer"
+              >
+                Enter manually
+              </button>
+            </div>
+            <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {addressList.map((addr, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleSelectAddress(addr)}
+                  className="w-full text-left px-3.5 py-2.5 hover:bg-[#EBF7FD] transition-colors text-xs sm:text-[13px] font-medium text-[#1E1E2E] flex items-center justify-between group cursor-pointer"
+                >
+                  <span className="truncate">{addr.address || `${addr.line1}, ${addr.city}`}</span>
+                  <span className="text-[#00A6E3] font-bold opacity-0 group-hover:opacity-100 text-xs shrink-0 ml-2">
+                    Select
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Address lookup error */}
+        {addressError && (
+          <div className="bg-red-50 border border-red-200 text-red-600 rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2">
+            <span>{addressError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setAddressError('');
+                setIsEditingAddress(true);
+              }}
+              className="text-xs underline font-bold hover:text-red-800 shrink-0 cursor-pointer"
+            >
+              Enter manually
+            </button>
+          </div>
+        )}
 
         {/* Edit panel */}
         {isEditingAddress && (

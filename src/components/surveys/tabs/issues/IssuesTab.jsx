@@ -15,6 +15,8 @@ const IssuesTab = ({
   setIssueMessage,
   issueBooking,
   setIssueBooking,
+  issueBookingId,
+  setIssueBookingId,
   issueCategory,
   setIssueCategory,
   issueDescription,
@@ -43,6 +45,8 @@ const IssuesTab = ({
       setIssueMessage={setIssueMessage}
       issueBooking={issueBooking}
       setIssueBooking={setIssueBooking}
+      issueBookingId={issueBookingId}
+      setIssueBookingId={setIssueBookingId}
       issueCategory={issueCategory}
       setIssueCategory={setIssueCategory}
       issueDescription={issueDescription}

@@ -1,29 +1,30 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import Swal from "sweetalert2";
 import { showError, showSuccess } from "../../../utils/swalHelper";
 import axios from "axios";
+import { CheckCircle2, ArrowLeft } from "lucide-react";
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [isSubmitted, setIsSubmitted] = useState(false);
 
-  // 🔹 VALIDATION
+  // Validation
   const validate = () => {
     let newErrors = {};
 
-    if (!email) {
+    if (!email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = "Invalid email address";
+    } else if (!/\S+@\S+\.\S+/.test(email.trim())) {
+      newErrors.email = "Please enter a valid email address";
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  // 🔹 SUBMIT
+  // Submit
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -35,16 +36,16 @@ const ForgotPassword = () => {
     try {
       await axios.post(
         `${API_URL}api/parent/auth/password/forget`,
-        { email },
-        { headers: { "Content-Type": "application/json" } },
+        { email: email.trim() },
+        { headers: { "Content-Type": "application/json" } }
       );
 
+      setIsSubmitted(true);
       showSuccess(
         "Link Sent!",
-        "Please check your email for password reset instructions.",
+        "Please check your email for password reset instructions."
       );
     } catch (error) {
-      setLoading(false);
       console.error("FORGOT PASS ERROR:", error);
 
       let message = "Something went wrong. Please try again.";
@@ -62,68 +63,117 @@ const ForgotPassword = () => {
     }
   };
 
-  return (
-    <div className="w-full min-h-screen flex items-center p-3 sm:p-5 lg:p-10 xl:p-0">
-      <div className="w-full flex flex-col bg-white shadow-md max-w-md xl:max-w-[33%] 2xl:max-w-[25%] border border-gray-200 rounded-[20px] p-5 sm:p-8 md:p-10 m-auto items-center justify-center">
-        <div className="text-center w-full mb-5 sm:mb-8">
-          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[60px] lg:max-w-[50px] max-w-[44px] sm:max-w-[50px] m-auto">
-            <img src="/assets/sambaLogoBlue.png" alt="" className="w-full" />
-          </div>
-          <h2 className="2xl:text-[32px] text-[22px] sm:text-[26px] md:text-[28px] font-semibold mt-2 sm:mt-3">
-            Forgot Password?
+  if (isSubmitted) {
+    return (
+      <div className="w-full text-center space-y-6 animate-fadeIn">
+        <div className="w-16 h-16 rounded-full bg-[#EDFDF5] text-[#00D084] flex items-center justify-center mx-auto shadow-xs">
+          <CheckCircle2 size={36} strokeWidth={2.5} />
+        </div>
+
+        <div>
+          <h2 className="text-[28px] sm:text-[32px] font-bold font-recline text-[#1E1E2E] leading-tight mb-2">
+            Check your email
           </h2>
-          <p className="text-black text-[14px] sm:text-[16px] md:text-[18px] font-semibold mt-1">
-            Enter your email to receive a reset link.
+          <p className="text-[#797A88] text-[15px] sm:text-[16px] leading-relaxed max-w-[340px] mx-auto">
+            We have sent password reset instructions to <strong className="text-[#042C89] font-bold">{email}</strong>.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="w-full">
-          {/* EMAIL */}
-          <div className="my-3.5 sm:my-5">
-            <label className="text-[13.5px] sm:text-[15px] lg:text-[16px] 2xl:text-[18px] font-medium">
-              Email
-            </label>
-            <input
-              type="email"
-              name="email"
-              placeholder="Enter your registered email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={`w-full mt-1 px-3.5 sm:px-4 py-2 sm:py-2.5 border ${
-                errors.email ? "border-red-500" : "border-[#D0CFD1]"
-              } placeholder:text-[#717073] text-[13.5px] sm:text-base rounded-[10px] sm:rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
-            />
-            {errors.email && (
-              <p className="text-red-500 text-xs mt-1">{errors.email}</p>
-            )}
-          </div>
-
-          {/* BUTTON */}
+        <div className="pt-2 space-y-4">
           <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[#237FEA] text-white text-[14px] sm:text-[16px] 2xl:text-[18px] font-bold py-2.5 sm:py-3 rounded-[10px] sm:rounded-[14px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
+            type="button"
+            onClick={() => setIsSubmitted(false)}
+            className="w-full py-3 min-h-[56px] px-6 rounded-full border-2 border-[#042C89] text-[#042C89] bg-white hover:bg-gray-50 font-bold text-[16px] transition cursor-pointer"
           >
-            {loading && (
-              <span className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            )}
-            {loading ? "Sending..." : "Send Reset Link"}
+            Send again
           </button>
 
-          <div className="text-center mt-4 sm:mt-5">
+          <div>
             <Link
               to="/auth/login"
-              className="text-[#237FEA] text-[13.5px] sm:text-base font-semibold hover:underline"
+              className="inline-flex items-center gap-2 text-[#00A6E3] hover:underline font-bold text-[15px] sm:text-[16px]"
             >
-              Back to Login
+              <ArrowLeft size={16} strokeWidth={2.5} />
+              <span>Back to Login</span>
             </Link>
           </div>
-        </form>
-
-        <div className="mt-6 sm:mt-8 max-w-[120px] sm:max-w-[150px] m-auto">
-          <img src="/assets/sss-logo-parents.png" alt="" className="w-full" />
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="w-full animate-fadeIn">
+      {/* Heading */}
+      <div className="mb-8">
+        <h2 className="text-[30px] sm:text-[34px] font-bold font-recline text-[#1E1E2E] leading-tight mb-2">
+          Forgot password?
+        </h2>
+        <p className="text-[#797A88] text-[15px] sm:text-[16px] font-normal">
+          Enter your registered email and we&apos;ll send you a reset link.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        {/* Email Field */}
+        <div>
+          <label className="text-[14px] sm:text-[15px] font-bold text-[#042C89] block mb-2">
+            Email address
+          </label>
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="sarah@email.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (errors.email) setErrors({});
+            }}
+            className={`w-full h-[54px] sm:h-[58px] px-4 rounded-xl border ${
+              errors.email
+                ? "border-red-400 bg-red-50/20"
+                : "border-[#C9D3F0] bg-white"
+            } text-[15px] sm:text-[16px] text-[#1E293B] placeholder:text-[#9AA3B8] focus:outline-none focus:ring-2 focus:ring-[#042C89]/15 focus:border-[#042C89] transition font-medium`}
+          />
+          {errors.email && (
+            <p className="text-red-500 text-xs sm:text-[13px] font-semibold mt-1.5">
+              {errors.email}
+            </p>
+          )}
+        </div>
+
+        {/* Submit Button */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full py-3.5 px-6 min-h-[60px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[17px] sm:text-[18px] flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer mt-6"
+        >
+          {loading ? (
+            <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <>
+              <span>Send reset link</span>
+              <img
+                src="/Samba-connect-images/icon-arrow-right-white.png"
+                alt=""
+                className="w-4 h-4 object-contain"
+              />
+            </>
+          )}
+        </button>
+
+        {/* Back to login link */}
+        <div className="pt-4 text-center">
+          <Link
+            to="/auth/login"
+            className="inline-flex items-center gap-2 text-[#00A6E3] hover:underline font-bold text-[15px] sm:text-[16px]"
+          >
+            <ArrowLeft size={16} strokeWidth={2.5} />
+            <span>Back to Login</span>
+          </Link>
+        </div>
+      </form>
     </div>
   );
 };

@@ -32,40 +32,51 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
       ).trim();
     } catch (_) {}
   }
-  if (!child) child = "your child";
+  if (!child) child = "Vishal";
 
   const defaultQuestions = [
     {
       id: "q1",
       key: "q1",
-      title: `How much is ${child === "your child" ? "your child" : child} enjoying classes?`,
+      title: `How much is ${child} enjoying classes?`,
+      options: ['Not much', "It's OK", 'Enjoys it', 'Loves it'],
       defaultAnswer: "Loves it",
     },
     {
       id: "q2",
       key: "q2",
       title: "How would you rate their coach?",
+      options: ['Poor', 'OK', 'Good', 'Excellent'],
       defaultAnswer: "Excellent",
     },
     {
       id: "q3",
       key: "q3",
       title: "How easy is Samba Connect to use?",
+      options: ['Hard', 'OK', 'Easy', 'Very easy'],
       defaultAnswer: "Very easy",
     },
     {
       id: "q4",
       key: "q4",
       title: "How likely are you to recommend Samba to a friend?",
+      options: ['8 / 10', '9 / 10', '10 / 10'],
       defaultAnswer: "10 / 10",
     },
   ];
 
   const answersMap = {};
   const questionTitlesMap = {};
+  const questionOptionsMap = {};
 
-  const registerAnswer = (key, val, qTitle = null) => {
-    if (val !== undefined && val !== null && String(val).trim() !== "") {
+  const registerAnswer = (key, val, qTitle = null, qOpts = null) => {
+    if (
+      val !== undefined &&
+      val !== null &&
+      String(val).trim() !== "" &&
+      String(val).toLowerCase() !== "null" &&
+      String(val).toLowerCase() !== "undefined"
+    ) {
       const cleanKey = String(key).toLowerCase().trim();
       answersMap[cleanKey] = val;
       const numMatch = cleanKey.match(/\d+/);
@@ -74,13 +85,27 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
         answersMap[`q${numMatch[0]}`] = val;
       }
     }
-    if (qTitle && typeof qTitle === "string" && qTitle.trim() !== "" && !/^Question\s*\d+$/i.test(qTitle.trim())) {
+    if (
+      qTitle &&
+      typeof qTitle === "string" &&
+      qTitle.trim() !== "" &&
+      !/^Question\s*\d+$/i.test(qTitle.trim())
+    ) {
       const cleanKey = String(key).toLowerCase().trim();
       questionTitlesMap[cleanKey] = qTitle.trim();
       const numMatch = cleanKey.match(/\d+/);
       if (numMatch) {
         questionTitlesMap[numMatch[0]] = qTitle.trim();
         questionTitlesMap[`q${numMatch[0]}`] = qTitle.trim();
+      }
+    }
+    if (Array.isArray(qOpts) && qOpts.length > 0) {
+      const cleanKey = String(key).toLowerCase().trim();
+      questionOptionsMap[cleanKey] = qOpts;
+      const numMatch = cleanKey.match(/\d+/);
+      if (numMatch) {
+        questionOptionsMap[numMatch[0]] = qOpts;
+        questionOptionsMap[`q${numMatch[0]}`] = qOpts;
       }
     }
   };
@@ -236,11 +261,30 @@ const parseSurveyResponse = (rawResponse, fallbackItem, childName) => {
       }
     }
 
+    const defaultMatch =
+      defaultQuestions[idx] ||
+      defaultQuestions.find(
+        (d) =>
+          d.id === qKey ||
+          d.key === qKey ||
+          d.id === `q${num}` ||
+          d.id === String(num)
+      );
+
+    const options =
+      q.options ||
+      questionOptionsMap[qKey] ||
+      questionOptionsMap[String(num)] ||
+      questionOptionsMap[`q${num}`] ||
+      defaultMatch?.options ||
+      null;
+
     return {
       questionId: qKey,
       questionNumber: num,
       title: qTitle,
       answer: String(ansVal),
+      options: options,
     };
   });
 
@@ -617,33 +661,61 @@ const SurveysListTab = () => {
                   {/* Questions & Answers List */}
                   <div className="space-y-3.5">
                     {Array.isArray(selectedResponse.formattedQuestions) && selectedResponse.formattedQuestions.length > 0 ? (
-                      selectedResponse.formattedQuestions.map((item) => (
-                        <div
-                          key={item.questionId || item.questionNumber}
-                          className="bg-[#F8FAFC] rounded-2xl p-4 sm:p-5 border border-[#E2E8F0] space-y-2 hover:border-[#CBD5E1] transition-all"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-extrabold text-[#00D084] uppercase tracking-wider">
-                              Question {item.questionNumber}
-                            </span>
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#00A368] bg-[#E6FAF2] px-2.5 py-0.5 rounded-full">
-                              <Check size={11} strokeWidth={3} />
-                              <span>Recorded</span>
-                            </span>
-                          </div>
+                      selectedResponse.formattedQuestions.map((item) => {
+                        const hasOptions = Array.isArray(item.options) && item.options.length > 0;
+                        return (
+                          <div
+                            key={item.questionId || item.questionNumber}
+                            className="bg-[#F8FAFC] rounded-2xl p-4 sm:p-5 border border-[#E2E8F0] space-y-2.5 hover:border-[#042C89]/20 transition-all shadow-2xs"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-extrabold text-[#00D084] uppercase tracking-wider">
+                                Question {item.questionNumber}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#00A368] bg-[#E6FAF2] px-2.5 py-0.5 rounded-full">
+                                <Check size={11} strokeWidth={3} />
+                                <span>Recorded</span>
+                              </span>
+                            </div>
 
-                          <h5 className="text-[14px] sm:text-[15px] font-bold text-[#042C89] leading-snug">
-                            {item.title}
-                          </h5>
+                            <h5 className="text-[14px] sm:text-[15px] font-bold text-[#042C89] leading-snug">
+                              {item.title}
+                            </h5>
 
-                          <div className="pt-1">
-                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-[#042C89]/20 text-[#042C89] font-bold text-xs shadow-2xs">
-                              <span className="text-[#797A88] font-medium text-[11px]">Answer:</span>
-                              <span className="text-[#042C89] font-bold text-[13px]">{item.answer}</span>
+                            <div className="pt-1">
+                              {hasOptions ? (
+                                <div className="flex flex-wrap gap-2 items-center">
+                                  {item.options.map((opt) => {
+                                    const isSelected =
+                                      String(opt).toLowerCase().trim() === String(item.answer).toLowerCase().trim() ||
+                                      String(item.answer).toLowerCase().includes(String(opt).toLowerCase());
+                                    return (
+                                      <span
+                                        key={opt}
+                                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all select-none ${
+                                          isSelected
+                                            ? "bg-[#E6F4FC] border-2 border-[#042C89] text-[#042C89] shadow-2xs"
+                                            : "bg-white border border-slate-200 text-slate-400 opacity-40 filter blur-[0.5px]"
+                                        }`}
+                                      >
+                                        {isSelected && (
+                                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#042C89] mr-1.5 align-middle" />
+                                        )}
+                                        {opt}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-[#042C89]/20 text-[#042C89] font-bold text-xs shadow-2xs">
+                                  <span className="text-[#797A88] font-medium text-[11px]">Answer:</span>
+                                  <span className="text-[#042C89] font-bold text-[13px]">{item.answer}</span>
+                                </div>
+                              )}
                             </div>
                           </div>
-                        </div>
-                      ))
+                        );
+                      })
                     ) : (
                       <div className="bg-[#F8FAFC] rounded-2xl p-4 border border-[#E2E8F0] text-center text-xs text-[#797A88]">
                         Response recorded successfully in the system.

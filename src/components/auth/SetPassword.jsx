@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
-import Swal from "sweetalert2";
+import { Eye, EyeOff, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { showError, showSuccess } from "../../../utils/swalHelper";
 import axios from "axios";
 
@@ -15,7 +14,6 @@ const SetPassword = () => {
     confirmPassword: "",
   });
   const [loading, setLoading] = useState(false);
-
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
@@ -24,16 +22,17 @@ const SetPassword = () => {
     if (!token) {
       showError(
         "Invalid Link",
-        "Reset token is missing. Please request a new password reset link.",
+        "Reset token is missing. Please request a new password reset link."
       ).then(() => {
         navigate("/auth/login");
       });
     }
-  }, [token]); // navigate ko dependency se hatao
+  }, [token, navigate]);
+
   const safeNavigate = (path) => {
     try {
       navigate(path);
-    } catch (e) {
+    } catch {
       window.location.href = path;
     }
   };
@@ -43,6 +42,9 @@ const SetPassword = () => {
       ...passwords,
       [e.target.name]: e.target.value,
     });
+    if (errors[e.target.name]) {
+      setErrors((prev) => ({ ...prev, [e.target.name]: "" }));
+    }
   };
 
   const validate = () => {
@@ -54,7 +56,9 @@ const SetPassword = () => {
       newErrors.password = "Minimum 6 characters required";
     }
 
-    if (passwords.password !== passwords.confirmPassword) {
+    if (!passwords.confirmPassword) {
+      newErrors.confirmPassword = "Confirm password is required";
+    } else if (passwords.password !== passwords.confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match";
     }
 
@@ -79,12 +83,12 @@ const SetPassword = () => {
           newPassword: passwords.password,
           confirmPassword: passwords.confirmPassword,
         },
-        { headers: { "Content-Type": "application/json" } },
+        { headers: { "Content-Type": "application/json" } }
       );
 
       await showSuccess(
         "Password Reset Successful",
-        "You can now login with your new password.",
+        "You can now login with your new password."
       );
       safeNavigate("/auth/login");
     } catch (error) {
@@ -105,111 +109,221 @@ const SetPassword = () => {
     }
   };
 
-  if (!token) return null;
-
   return (
-    <div className="w-full h-screen  flex items-center p-5  lg:p-10 xl:p-0">
-      <div className="w-full flex flex-col 2xl:max-w-[25%] md:max-w-[33%]  bg-white shadow-md border border-gray-200 rounded-[20px]  p-10  m-auto items-center justify-center">
-        <div className="text-center w-full mb-8">
-          <div className="text-5xl font-bold text-blue-700 2xl:max-w-[80px] lg:w-[50px] w-[50px] m-auto">
-            <img src="/assets/sambaLogoBlue.png" alt="" className="w-full" />
+    <div className="w-full min-h-screen bg-white flex flex-col lg:flex-row overflow-x-hidden">
+      {/* LEFT SECTION (HERO ON DESKTOP & TABLET) */}
+      <div className="hidden lg:flex lg:w-1/2 relative bg-[#042C89] flex-col justify-between p-8 xl:p-14 xl:pb-4 overflow-hidden select-none min-h-screen">
+        {/* Background textured animal-spot pattern */}
+        <img
+          src="/Samba-connect-images/bg-samba-pattern-navy-optimized.png"
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none"
+        />
+
+        {/* Cyan curved shape swooping upwards */}
+        <img
+          src="/Samba-connect-images/bg-shape-cyan-curve.png"
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+        />
+
+        {/* Brand & Content */}
+        <div className="relative z-10 max-w-lg">
+          <img
+            src="/Samba-connect-images/samba-connect-logo.png"
+            alt="Samba Connect"
+            className="w-[194px] mb-14 object-contain"
+          />
+
+          <span className="text-[13px] font-bold text-[#FFDE14] uppercase block mb-4 tracking-wider">
+            SAMBA CONNECT
+          </span>
+
+          <h1 className="text-[36px] xl:text-[46px] font-recline font-bold text-white leading-[1.15]">
+            Set new,
+          </h1>
+          <div className="relative inline-block mb-8">
+            <span className="text-[45px] xl:text-[56px] font-gasoek text-[#FFDE14] leading-[1.15] block">
+              password.
+            </span>
+            <img
+              src="/Samba-connect-images/swoosh-underline-white.png"
+              alt=""
+              className="w-full h-2.5 object-cover"
+            />
           </div>
-          <h2 className="2xl:text-[36px] text-[26px] lg:text-[32px] font-semibold mt-3">
-            Set Password
-          </h2>
-          <p className="text-black xl:text-[20px] md:text-[16px] font-semibold">
-            Enter your password below.
-          </p>
+
+          {/* Bullet points with green checkmarks */}
+          <div className="space-y-4 pt-4 text-white text-sm xl:text-[16px] font-bold">
+            <div className="flex items-center gap-3">
+              <img
+                src="/Samba-connect-images/icon-check-green.png"
+                alt=""
+                className="w-4 h-4 object-contain flex-shrink-0"
+              />
+              <span>Choose a strong, memorable password</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <img
+                src="/Samba-connect-images/icon-check-green.png"
+                alt=""
+                className="w-4 h-4 object-contain flex-shrink-0"
+              />
+              <span>Instant access to your bookings &amp; profile</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <img
+                src="/Samba-connect-images/icon-check-green.png"
+                alt=""
+                className="w-4 h-4 object-contain flex-shrink-0"
+              />
+              <span>Keep your family&apos;s details protected</span>
+            </div>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="w-full">
-          {/* <div className="bg-gray-50 border border-gray-200 rounded-[16px] shadow-sm px-6 py-6 mb-6"> */}
+        {/* Kids Cutout Image anchored at bottom */}
+        <div className="relative z-10 w-full flex justify-center mt-auto pt-12">
+          <img
+            src="/Samba-connect-images/photo-kids-soccer-training-cutout.png"
+            alt="Kids soccer training"
+            className="w-full max-w-[420px] xl:max-w-[460px] object-contain drop-shadow-2xl"
+          />
+        </div>
+      </div>
 
-          {/* NEW PASSWORD */}
-          <div className="my-5">
-            <label className="2xl:text-[18px] lg:text-[16px] font-medium">
-              New Password
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                placeholder="Enter new password"
-                value={passwords.password}
-                onChange={handleChange}
-                className={`w-full mt-1 px-4 py-2.5 border ${
-                  errors.password ? "border-red-500" : "border-[#D0CFD1]"
-                } placeholder:text-[#717073] rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
-              >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </button>
-            </div>
-            {errors.password && (
-              <p className="text-red-500 text-xs mt-1">{errors.password}</p>
-            )}
-          </div>
+      {/* MOBILE HEADER FOR SMALL SCREENS */}
+      <div className="lg:hidden bg-[#042C89] px-6 py-8 relative overflow-hidden flex flex-col items-center text-center">
+        <img
+          src="/Samba-connect-images/bg-samba-pattern-navy-optimized.png"
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none"
+        />
+        <div className="relative z-10 flex flex-col items-center">
+          <img
+            src="/Samba-connect-images/samba-connect-logo.png"
+            alt="Samba Connect"
+            className="w-36 mb-2 object-contain"
+          />
+          <p className="text-white text-xs font-semibold">Set password</p>
+        </div>
+      </div>
 
-          {/* CONFIRM PASSWORD */}
+      {/* RIGHT SECTION: FORM */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-12 bg-white min-h-screen">
+        <div className="w-full max-w-[400px] animate-fadeIn">
+          {/* Heading */}
           <div className="mb-8">
-            <label className="2xl:text-[18px] lg:text-[16px] font-medium">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                name="confirmPassword"
-                placeholder="Confirm new password"
-                value={passwords.confirmPassword}
-                onPaste={(e) => e.preventDefault()} // ← add this line
-                onChange={handleChange}
-                className={`w-full mt-1 px-4 py-2.5 border ${
-                  errors.confirmPassword ? "border-red-500" : "border-[#D0CFD1]"
-                } placeholder:text-[#717073] rounded-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-3 text-gray-500 2xl:text-[18px] lg:text-[16px]"
-              >
-                {showConfirmPassword ? <EyeOff /> : <Eye />}
-              </button>
+            <h2 className="text-[30px] sm:text-[34px] font-bold font-recline text-[#1E1E2E] leading-tight mb-2">
+              Set new password
+            </h2>
+            <p className="text-[#797A88] text-[15px] sm:text-[16px] font-normal">
+              Enter your new password below to secure your account.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            {/* New Password */}
+            <div>
+              <label className="text-[14px] sm:text-[15px] font-bold text-[#042C89] block mb-2">
+                New password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  autoComplete="new-password"
+                  placeholder="Enter new password"
+                  value={passwords.password}
+                  onChange={handleChange}
+                  className={`w-full h-[54px] sm:h-[58px] px-4 pr-12 rounded-xl border ${
+                    errors.password
+                      ? "border-red-400 bg-red-50/20"
+                      : "border-[#C9D3F0] bg-white"
+                  } text-[15px] sm:text-[16px] text-[#1E293B] placeholder:text-[#9AA3B8] focus:outline-none focus:ring-2 focus:ring-[#042C89]/15 focus:border-[#042C89] transition font-medium`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#797A88] hover:text-[#042C89] transition cursor-pointer p-1"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="text-red-500 text-xs sm:text-[13px] font-semibold mt-1.5">
+                  {errors.password}
+                </p>
+              )}
             </div>
-            {errors.confirmPassword && (
-              <p className="text-red-500 text-xs mt-1">
-                {errors.confirmPassword}
-              </p>
-            )}
-          </div>
-          {/* </div> */}
-          {/* BUTTON */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[#237FEA] text-white 2xl:text-[18px] lg:text-[16px] font-bold py-2.5 rounded-[14px] hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
-          >
-            {loading && (
-              <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            )}
-            {loading ? "Setting your password..." : "Set Password"}
-          </button>
 
-          <div className="text-center mt-5">
-            <Link
-              to="/auth/login"
-              className="text-[#237FEA] font-semibold hover:underline"
+            {/* Confirm Password */}
+            <div>
+              <label className="text-[14px] sm:text-[15px] font-bold text-[#042C89] block mb-2">
+                Confirm new password
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  name="confirmPassword"
+                  autoComplete="new-password"
+                  placeholder="Confirm new password"
+                  value={passwords.confirmPassword}
+                  onChange={handleChange}
+                  className={`w-full h-[54px] sm:h-[58px] px-4 pr-12 rounded-xl border ${
+                    errors.confirmPassword
+                      ? "border-red-400 bg-red-50/20"
+                      : "border-[#C9D3F0] bg-white"
+                  } text-[15px] sm:text-[16px] text-[#1E293B] placeholder:text-[#9AA3B8] focus:outline-none focus:ring-2 focus:ring-[#042C89]/15 focus:border-[#042C89] transition font-medium`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#797A88] hover:text-[#042C89] transition cursor-pointer p-1"
+                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                >
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.confirmPassword && (
+                <p className="text-red-500 text-xs sm:text-[13px] font-semibold mt-1.5">
+                  {errors.confirmPassword}
+                </p>
+              )}
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 px-6 min-h-[60px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[17px] sm:text-[18px] flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer mt-6"
             >
-              Back to Login
-            </Link>
-          </div>
-        </form>
+              {loading ? (
+                <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <>
+                  <span>Set Password</span>
+                  <img
+                    src="/Samba-connect-images/icon-arrow-right-white.png"
+                    alt=""
+                    className="w-4 h-4 object-contain"
+                  />
+                </>
+              )}
+            </button>
 
-        <div className="mt-8 max-w-[130px] m-auto">
-          <img src="/assets/sss-logo-parents.png" alt="" className="w-full" />
+            {/* Back to login */}
+            <div className="pt-4 text-center">
+              <Link
+                to="/auth/login"
+                className="inline-flex items-center gap-2 text-[#00A6E3] hover:underline font-bold text-[15px] sm:text-[16px]"
+              >
+                <ArrowLeft size={16} strokeWidth={2.5} />
+                <span>Back to Login</span>
+              </Link>
+            </div>
+          </form>
         </div>
       </div>
     </div>

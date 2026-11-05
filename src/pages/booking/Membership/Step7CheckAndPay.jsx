@@ -51,7 +51,7 @@ export function Step7CheckAndPay({
 
   // Starter pack calculation
   const baseStarterPrice = 89.99;
-  const trialDiscountPerChild = isTrialOffer ? 40.0 : 0.0;
+  const trialDiscountPerChild = isTrialOffer ? (baseStarterPrice * 0.5) : 0.0;
   const starterPricePerChild = isTransfer ? 0.0 : (baseStarterPrice - trialDiscountPerChild);
   const starterPackTotal = starterPricePerChild * totalChildren;
 
@@ -153,7 +153,7 @@ export function Step7CheckAndPay({
                 24-Hour Trial Offer Applied!
               </p>
               <p className="text-[11px] sm:text-xs text-[#0369A1]">
-                You’ve saved <strong>£{(trialDiscountPerChild * totalChildren).toFixed(2)}</strong> (£40 per child) on the starter packs.
+                You’ve saved <strong>£{(trialDiscountPerChild * totalChildren).toFixed(2)}</strong> (50% off per child) on the starter packs.
               </p>
             </div>
           </div>

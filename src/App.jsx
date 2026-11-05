@@ -37,7 +37,7 @@ import MyFamily from "./pages/dashboard/MyFamily";
 import PlansAndPayments from "./pages/dashboard/PlansAndPayments";
 import PlanDetails from "./pages/dashboard/PlanDetails";
 
-// Layout wrapper route — renders sidebar + header around its children
+// Layout wrapper route â€” renders sidebar + header around its children
 function LayoutRoute({ children }) {
   return <Layout>{children}</Layout>;
 }
@@ -54,23 +54,23 @@ function App() {
                   <CommonProvider>
                     <Routes>
 
-                      {/* ── Auth pages — NO sidebar/header ── */}
+                      {/* â”€â”€ Auth pages â€” NO sidebar/header â”€â”€ */}
                       <Route path="/auth/login"           element={<LoginPage />} />
                       <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
                       <Route path="/auth/reset-password"  element={<ResetPasswordPage />} />
                       <Route path="/auth/set-password"    element={<SetPassword />} />
 
-                      {/* ── Booking Flows — WITH Parent Portal Header and Sidebar ── */}
+                      {/* â”€â”€ Booking Flows â€” WITH Parent Portal Header and Sidebar â”€â”€ */}
                       <Route element={<LayoutRoute><FreeTrialPage /></LayoutRoute>}   path="/book-free-trial" />
                       <Route element={<LayoutRoute><FreeTrialPage /></LayoutRoute>}   path="/book-trial" />
                       <Route element={<LayoutRoute><WaitingListPage /></LayoutRoute>} path="/waiting-list" />
                       <Route element={<LayoutRoute><MembershipPage /></LayoutRoute>}  path="/book-membership" />
                       <Route element={<LayoutRoute><MembershipPage /></LayoutRoute>}  path="/book-a-membership" />
 
-                      {/* ── 404 — NO sidebar/header ── */}
+                      {/* â”€â”€ 404 â€” NO sidebar/header â”€â”€ */}
                       <Route path="*" element={<NotFound />} />
 
-                      {/* ── Dashboard routes — WITH sidebar/header via Layout ── */}
+                      {/* â”€â”€ Dashboard routes â€” WITH sidebar/header via Layout â”€â”€ */}
                       <Route element={<LayoutRoute><Surveys /></LayoutRoute>} path="/surveys" />
                       <Route element={<LayoutRoute><SurveyDetail /></LayoutRoute>} path="/surveys/:id" />
                       <Route element={<LayoutRoute><AccountInformation /></LayoutRoute>} path="/" />

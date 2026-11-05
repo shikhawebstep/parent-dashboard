@@ -56,7 +56,7 @@ export function MembershipSidebar({
     const sessions = Number(paymentBreakdown?.sessionsLeft) || 0;
     const perSession = Number(paymentBreakdown?.perSession) || (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0);
     const sessionsCost = sessions * perSession * childrenCount;
-    const kitPrice = isTransfer ? 0 : (89.99 - (isTrialOffer ? 40.0 : 0));
+    const kitPrice = isTransfer ? 0 : (89.99 - (isTrialOffer ? 45.0 : 0));
     const kitsCost = kitPrice * childrenCount;
     const delivery = isTransfer ? 0 : (childrenCount === 1 ? 4.99 : 4.99 + (childrenCount - 1) * 2.0);
     return (sessionsCost + kitsCost + delivery).toFixed(2);
@@ -195,7 +195,7 @@ export function MembershipSidebar({
 
               {!isTransfer && isTrialOffer && (
                 <p className="text-[11px] font-bold text-[#0D7A4A] bg-[#ECFDF5] px-2.5 py-1 rounded-lg">
-                  Includes £40 Trial discount per child
+                  Includes 50% (£45.00) 24h Offer discount per child
                 </p>
               )}
             </div>

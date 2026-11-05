@@ -1,7 +1,7 @@
-import ResetPassword from "../../components/auth/ResetPassword";
+import SetPassword from "../../components/auth/SetPassword";
 
 const ResetPasswordPage = () => {
-    return <ResetPassword />;
+  return <SetPassword />;
 };
 
 export default ResetPasswordPage;

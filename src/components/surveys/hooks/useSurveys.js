@@ -45,7 +45,14 @@ export const useSurveys = () => {
       if (Array.isArray(saved)) {
         // Strip out any stale demo / static dummy items
         const real = saved.filter(
-          (item) => item?.referenceNo !== "REF-482019" && item?.referenceNo !== "REF-918231"
+          (item) =>
+            item?.referenceNo !== "REF-482019" &&
+            item?.referenceNo !== "REF-918231" &&
+            !String(item?.id).startsWith("sample-") &&
+            item?.title !== "Charged twice in October" &&
+            item?.subject !== "Charged twice in October" &&
+            item?.title !== "Shorts too big" &&
+            item?.title !== "Parking at Greenwich"
         );
         return real;
       }

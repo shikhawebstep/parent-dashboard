@@ -29,6 +29,8 @@ const Surveys = () => {
     setIssueMessage,
     issueBooking,
     setIssueBooking,
+    issueBookingId,
+    setIssueBookingId,
     issueCategory,
     setIssueCategory,
     issueDescription,
@@ -43,24 +45,26 @@ const Surveys = () => {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-fadeIn">
-      {/* Heading */}
-      <SurveysHeader
-        activeTab={activeTab}
-        onOpenFeedbackModal={() => setIsFeedbackModalOpen(true)}
-      />
+      {/* Heading (shown on Surveys & Your feedback tabs) */}
+      {activeTab !== "Issues" && (
+        <SurveysHeader
+          activeTab={activeTab}
+          onOpenFeedbackModal={() => setIsFeedbackModalOpen(true)}
+        />
+      )}
 
       {/* Tabs */}
       <SurveysTabs activeTab={activeTab} onTabChange={handleTabChange} />
 
-      {/* TAB 1: SURVEYS (Screen 13) */}
+      {/* TAB 1: SURVEYS */}
       {activeTab === "Surveys" && <SurveysListTab />}
 
-      {/* TAB 2: YOUR FEEDBACK (Screen 15) */}
+      {/* TAB 2: YOUR FEEDBACK */}
       {activeTab === "Your feedback" && (
         <FeedbackTableTab feedbackList={feedbackList} />
       )}
 
-      {/* TAB 3: ISSUES (Screen 25 - Issues) */}
+      {/* TAB 3: ISSUES */}
       {activeTab === "Issues" && (
         <IssuesTab
           regardingOptions={regardingOptions}
@@ -74,6 +78,8 @@ const Surveys = () => {
           setIssueMessage={setIssueMessage}
           issueBooking={issueBooking}
           setIssueBooking={setIssueBooking}
+          issueBookingId={issueBookingId}
+          setIssueBookingId={setIssueBookingId}
           issueCategory={issueCategory}
           setIssueCategory={setIssueCategory}
           issueDescription={issueDescription}

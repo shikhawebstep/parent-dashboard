@@ -82,19 +82,97 @@ export const clearPendingRedirectUrl = () => {
  * Generates the tour storage key for a parent.
  */
 export const getTourKey = (parentData) => {
-  const id = parentData?.id || parentData?.email;
-  return id ? `hasSeenOnboardingTour_${id}` : null;
+  const id =
+    parentData?.id ||
+    parentData?._id ||
+    parentData?.userId ||
+    parentData?.parentAdminId ||
+    parentData?.email ||
+    (typeof window !== "undefined" ? localStorage.getItem("parentEmail") : null);
+  return id ? `hasSeenOnboardingTour_${id}` : "hasSeenOnboardingTour_default";
+};
+
+export const getOnboardingStepKey = (parentData) => {
+  const id =
+    parentData?.id ||
+    parentData?._id ||
+    parentData?.userId ||
+    parentData?.parentAdminId ||
+    parentData?.email ||
+    (typeof window !== "undefined" ? localStorage.getItem("parentEmail") : null);
+  return id ? `onboardingTourStep_${id}` : "onboardingTourStep_default";
 };
 
 /**
  * Checks if the parent has already completed the onboarding tour.
  */
 export const hasCompletedOnboarding = (parentData) => {
-  const key = getTourKey(parentData);
+  let data = parentData;
+  if (!data) {
+    try {
+      data = JSON.parse(localStorage.getItem("parentData") || "{}");
+    } catch {
+      data = {};
+    }
+  }
+
+  // If backend account status explicitly marks onboarding complete
+  if (
+    data?.isOnboarded === true ||
+    data?.hasCompletedOnboarding === true ||
+    data?.hasSeenTour === true ||
+    data?.adminMeta?.hasSeenTour === true
+  ) {
+    return true;
+  }
+
+  const key = getTourKey(data);
   if (!key) return false;
   try {
     return localStorage.getItem(key) === "true";
   } catch {
     return false;
+  }
+};
+
+/**
+ * Marks onboarding completed for the parent.
+ */
+export const markOnboardingCompleted = (parentData) => {
+  const key = getTourKey(parentData);
+  const stepKey = getOnboardingStepKey(parentData);
+  try {
+    if (key) localStorage.setItem(key, "true");
+    if (stepKey) localStorage.removeItem(stepKey);
+  } catch {
+    // ignore
+  }
+};
+
+/**
+ * Retrieves the user's saved onboarding step progress.
+ */
+export const getSavedOnboardingStep = (parentData) => {
+  const stepKey = getOnboardingStepKey(parentData);
+  try {
+    const val = localStorage.getItem(stepKey);
+    if (val !== null && !Number.isNaN(Number(val))) {
+      return Number(val);
+    }
+  } catch {
+    // ignore
+  }
+  return 0;
+};
+
+/**
+ * Saves current onboarding step progress.
+ */
+export const saveOnboardingStep = (parentData, step) => {
+  const stepKey = getOnboardingStepKey(parentData);
+  try {
+    localStorage.setItem(stepKey, String(step));
+  } catch {
+    // ignore
   }
 };

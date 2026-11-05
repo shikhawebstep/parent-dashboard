@@ -313,49 +313,6 @@ export function Step1ChildrenCount({
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-badge-fade-in">
-      {/* 24-Hour Trial Offer Countdown Banner (if trial-to-membership) */}
-      {isTrialOffer && trialCountdown && (
-        <div className="bg-[#042C89] text-white rounded-[20px] p-4 sm:p-5 shadow-sm border border-[#0B2A8A]">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span className="inline-block bg-[#FFE600] text-[#042C89] font-extrabold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1">
-                24-Hour Special Offer
-              </span>
-              <h3 className="text-[16px] sm:text-[18px] font-bold text-white leading-tight">
-                {trialChildName ? `Space reserved for ${trialChildName}!` : 'Trial Completed – Space Reserved!'}
-              </h3>
-              <p className="text-white/80 text-[12px] sm:text-[13px] mt-0.5">
-                Sign up before the timer expires to claim your <strong>£40 starter pack discount</strong>.
-              </p>
-            </div>
-
-            {/* Countdown timer pill */}
-            <div className="flex items-center gap-1.5 bg-white/10 px-3.5 py-2 rounded-2xl border border-white/20 shrink-0 self-start sm:self-center">
-              <div className="text-center">
-                <span className="text-[18px] sm:text-[20px] font-black text-[#FFE600] leading-none block">
-                  {trialCountdown.hours}
-                </span>
-                <span className="text-[9px] uppercase tracking-wider text-white/70">hrs</span>
-              </div>
-              <span className="text-white/40 font-bold text-sm">:</span>
-              <div className="text-center">
-                <span className="text-[18px] sm:text-[20px] font-black text-[#FFE600] leading-none block">
-                  {trialCountdown.mins}
-                </span>
-                <span className="text-[9px] uppercase tracking-wider text-white/70">min</span>
-              </div>
-              <span className="text-white/40 font-bold text-sm">:</span>
-              <div className="text-center">
-                <span className="text-[18px] sm:text-[20px] font-black text-[#FFE600] leading-none block">
-                  {trialCountdown.secs}
-                </span>
-                <span className="text-[9px] uppercase tracking-wider text-white/70">sec</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Heading: Matches Screenshot typography */}
       <div>
         <h1 className="text-[34px] sm:text-[38px] lg:text-[42px] font-recline font-bold text-[#042C89] leading-[1.0] block">
@@ -375,6 +332,26 @@ export function Step1ChildrenCount({
           Pick from your children. Details are already saved.
         </p>
       </div>
+
+      {/* 24-Hour Special Offer Banner */}
+      {isTrialOffer && trialCountdown && !trialCountdown.expired && (
+        <div className="bg-gradient-to-r from-[#FFF4E0] to-[#FFE9C7] border border-[#FFD9A0] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl">⚡</span>
+            <div>
+              <p className="text-[13px] sm:text-[14px] font-bold text-[#92561A]">
+                24-Hour Offer: 50% Off Starter Pack Active!
+              </p>
+              <p className="text-[11px] sm:text-[12px] text-[#A26829]">
+                Expires in {trialCountdown.hours}h {trialCountdown.mins}m {trialCountdown.secs}s
+              </p>
+            </div>
+          </div>
+          <div className="bg-[#7A4310] text-white px-3 py-1.5 rounded-xl font-mono font-bold text-xs sm:text-sm">
+            {trialCountdown.hours}:{trialCountdown.mins}:{trialCountdown.secs}
+          </div>
+        </div>
+      )}
 
       {/* Children Cards List: Matches Screenshot pixel-perfect */}
       <div className="space-y-3.5">

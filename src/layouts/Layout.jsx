@@ -12,7 +12,7 @@ const Layout = ({ children }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // 🔒 Public Pages (No Middleware, No Sidebar/Header)
-  const publicPaths = ["/auth/login", "/auth/forgot-password", "/auth/reset-password","/auth/set-password"];
+  const publicPaths = ["/auth/login", "/auth/forgot-password", "/auth/reset-password", "/auth/set-password"];
   
   if (publicPaths.includes(location.pathname)) {
     return (
@@ -23,6 +23,15 @@ const Layout = ({ children }) => {
       </div>
     );
   }
+
+  // 🚫 Full-page standalone booking flows where onboarding tour should not pop up
+  const isBookingFlow =
+    location.pathname.startsWith("/book-") ||
+    location.pathname === "/booking" ||
+    location.pathname === "/find-a-class" ||
+    location.pathname.startsWith("/waiting-list") ||
+    location.pathname.startsWith("/holiday-waiting-list") ||
+    location.pathname.startsWith("/one-to-one-booking");
 
   // 🛡️ Protected Pages (Wrapped in Middleware)
   return (
@@ -39,11 +48,11 @@ const Layout = ({ children }) => {
             <HeaderBanner />
           </div>
           {children}
-          {!location.pathname.startsWith("/book") && !location.pathname.startsWith("/waiting-list") && <OnboardingTour />}
+          {!isBookingFlow && <OnboardingTour />}
         </main>
       </div>
     </Middleware>
   );
 };
 
-export default Layout; 
+export default Layout;

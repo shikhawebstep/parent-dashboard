@@ -9,9 +9,12 @@ export function PaymentModal({
   onPay,
   isProcessing = false
 }) {
+  const [nameOnCard, setNameOnCard] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvc, setCvc] = useState('');
+  const [country, setCountry] = useState('United Kingdom');
+  const [zipCode, setZipCode] = useState('');
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
@@ -40,6 +43,10 @@ export function PaymentModal({
 
   const handleSubmit = (e) => {
     if (e) e.preventDefault();
+    if (!nameOnCard.trim()) {
+      setError('Please enter the name on card');
+      return;
+    }
     if (!cardNumber || cardNumber.replace(/\s/g, '').length < 15) {
       setError('Please enter a valid card number');
       return;
@@ -52,12 +59,23 @@ export function PaymentModal({
       setError('Please enter a valid 3-digit CVC');
       return;
     }
+    if (!zipCode.trim()) {
+      setError('Please enter billing postcode / zip code');
+      return;
+    }
     setError('');
     if (onPay) {
       onPay({
         method: 'card',
-        last4: cardNumber.slice(-4),
-        expiry
+        nameOnCard: nameOnCard.trim(),
+        cardNumber: cardNumber.replace(/\s/g, ''),
+        last4: cardNumber.replace(/\s/g, '').slice(-4),
+        expiryDate: expiry.trim(),
+        expiry: expiry.trim(),
+        cvc: cvc.trim(),
+        country: country || 'United Kingdom',
+        zipCode: zipCode.trim(),
+        postCode: zipCode.trim()
       });
     }
   };
@@ -65,7 +83,10 @@ export function PaymentModal({
   const handleApplePay = () => {
     if (onPay) {
       onPay({
-        method: 'apple_pay'
+        method: 'apple_pay',
+        nameOnCard: nameOnCard.trim() || 'Apple Pay User',
+        country: country || 'United Kingdom',
+        zipCode: zipCode.trim() || 'SW1A 2AA'
       });
     }
   };
@@ -76,7 +97,7 @@ export function PaymentModal({
       <div className="absolute inset-0" onClick={onClose} />
 
       {/* Modal Dialog */}
-      <div className="relative bg-white rounded-[28px] max-w-[480px] w-full p-6 sm:p-7 shadow-2xl z-10 animate-scaleUp">
+      <div className="relative bg-white rounded-[28px] max-w-[500px] w-full p-6 sm:p-7 shadow-2xl z-10 animate-scaleUp max-h-[92vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between mb-5">
           <div>
@@ -84,7 +105,7 @@ export function PaymentModal({
               Pay £{totalToday} today
             </h2>
             <p className="text-[13px] text-[#64748B] mt-0.5">
-              Sessions, starter pack and delivery.
+              Starter pack and delivery collected securely by card.
             </p>
           </div>
 
@@ -129,10 +150,23 @@ export function PaymentModal({
         )}
 
         {/* Card Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
-              Card number
+              Name on card *
+            </label>
+            <input
+              type="text"
+              value={nameOnCard}
+              onChange={(e) => setNameOnCard(e.target.value)}
+              placeholder="e.g. John Doe"
+              className="w-full h-11 px-4 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#0B2A8A]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
+              Card number *
             </label>
             <input
               type="text"
@@ -146,7 +180,7 @@ export function PaymentModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
-                Expiry
+                Expiry date (MM / YY) *
               </label>
               <input
                 type="text"
@@ -158,7 +192,7 @@ export function PaymentModal({
             </div>
             <div>
               <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
-                CVC
+                CVC *
               </label>
               <input
                 type="text"
@@ -170,11 +204,38 @@ export function PaymentModal({
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
+                Country
+              </label>
+              <input
+                type="text"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder="United Kingdom"
+                className="w-full h-11 px-4 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#0B2A8A]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
+                Billing Postcode / Zip *
+              </label>
+              <input
+                type="text"
+                value={zipCode}
+                onChange={(e) => setZipCode(e.target.value)}
+                placeholder="e.g. SW19 1AB"
+                className="w-full h-11 px-4 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#0B2A8A]"
+              />
+            </div>
+          </div>
+
           {/* Pay Button */}
           <button
             type="submit"
             disabled={isProcessing}
-            className="w-full h-[50px] bg-[#00D084] hover:bg-[#00b875] text-white font-bold text-[15px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98 shadow-sm disabled:opacity-60 mt-5"
+            className="w-full h-[50px] bg-[#00D084] hover:bg-[#00b875] text-white font-bold text-[15px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98 shadow-sm disabled:opacity-60 mt-4"
           >
             {isProcessing ? (
               <>
@@ -198,5 +259,3 @@ export function PaymentModal({
     </div>
   );
 }
-
-export default PaymentModal;
