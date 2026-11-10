@@ -1,8 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Phone, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import Loader from '../Loader';
-import { showError, showSuccess } from '../../../utils/swalHelper';
+import { X, ChevronDown } from 'lucide-react';
 import axios from 'axios';
+import { showSuccess } from '../../../utils/swalHelper';
+
+const COUNTRY_OPTIONS = [
+  { iso: 'GB', code: '+44', label: 'GB +44' },
+  { iso: 'IE', code: '+353', label: 'IE +353' },
+  { iso: 'US', code: '+1', label: 'US +1' },
+  { iso: 'AU', code: '+61', label: 'AU +61' },
+  { iso: 'NZ', code: '+64', label: 'NZ +64' },
+  { iso: 'CA', code: '+1', label: 'CA +1' },
+  { iso: 'IN', code: '+91', label: 'IN +91' },
+  { iso: 'ES', code: '+34', label: 'ES +34' },
+  { iso: 'FR', code: '+33', label: 'FR +33' },
+  { iso: 'DE', code: '+49', label: 'DE +49' },
+  { iso: 'AE', code: '+971', label: 'AE +971' },
+];
 
 const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
   const [step, setStep] = useState('phone'); // 'phone' | 'otp'
@@ -48,11 +61,13 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
     onClose?.();
   };
 
+  const isPhoneValid = phone.trim().replace(/\D/g, '').length >= 7;
+
   // 1. Send SMS Code
   const handleSendCode = async (e) => {
     e?.preventDefault();
     const cleanNumber = phone.trim().replace(/\s+/g, '');
-    if (!cleanNumber || cleanNumber.length < 7) {
+    if (!cleanNumber || cleanNumber.replace(/\D/g, '').length < 7) {
       setErrorMessage('Please enter a valid mobile number.');
       return;
     }
@@ -85,7 +100,7 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
       setCanResend(false);
       setTimeout(() => {
         otpInputsRef.current[0]?.focus();
-      }, 100);
+      }, 120);
     } catch (err) {
       setErrorMessage(err?.response?.data?.message || 'Could not send login code. Please try again.');
     } finally {
@@ -140,10 +155,10 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
     setIsLoading(true);
     setErrorMessage('');
 
-    const rawPhoneDigits = phone.trim().replace(/\D/g, '');
-    const cleanPhone = rawPhoneDigits.length === 10 ? rawPhoneDigits : (
-      phone.trim().startsWith('+') ? phone.trim() : `${dialCode}${phone.trim().replace(/^0/, '')}`
-    );
+    const rawDigits = phone.trim().replace(/\s+/g, '');
+    const cleanPhone = rawDigits.startsWith('+')
+      ? rawDigits
+      : `${dialCode}${rawDigits.replace(/^0/, '')}`;
 
     try {
       const rawApi = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
@@ -193,7 +208,7 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
 
       if (onLoginSuccess) {
         onLoginSuccess({
-          phoneNumber: fullPhoneNumber,
+          phoneNumber: cleanPhone,
           token,
         });
       }
@@ -206,17 +221,25 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
       window.location.replace(redirectTo);
     } catch (err) {
       console.error('OTP Verification Error:', err);
-      setErrorMessage(err?.response?.data?.message || 'Invalid or expired login code. Please try again.');
+      setErrorMessage(
+        err?.response?.data?.message || 'Invalid or expired login code. Please try again.'
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fadeIn">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
       <div className="bg-white rounded-[24px] sm:rounded-[28px] w-full max-w-[440px] p-6 sm:p-8 relative shadow-2xl border border-[#042C89]/10 animate-scaleUp">
         {/* Close button */}
         <button
+          type="button"
           onClick={handleClose}
           className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F5F7FC] hover:bg-[#EAF0FF] text-[#042C89] flex items-center justify-center transition-colors cursor-pointer"
           aria-label="Close"
@@ -224,15 +247,23 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
           <X size={16} strokeWidth={2.5} />
         </button>
 
-        {/* Header Branding */}
+        {/* Header with Samba Connect Phone Icon */}
         <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-[#042C89]/5 text-[#042C89] flex items-center justify-center mx-auto mb-3">
-            <Phone size={24} className="text-[#042C89]" />
+          <div className="w-14 h-14 rounded-2xl bg-[#F0F3F9] border border-[#C9D3F0]/60 flex items-center justify-center mx-auto mb-3.5">
+            <img
+              src={
+                step === 'phone'
+                  ? '/Samba-connect-images/icon-phone-navy.png'
+                  : '/Samba-connect-images/icon-check-green.png'
+              }
+              alt="Phone icon"
+              className="w-6 h-6 object-contain"
+            />
           </div>
           <h3 className="text-[22px] sm:text-[24px] font-bold text-[#042C89] font-poppins leading-tight">
             {step === 'phone' ? 'Text me a login code' : 'Enter 6-digit code'}
           </h3>
-          <p className="text-[13px] sm:text-[14px] text-[#797A88] mt-1.5 px-2">
+          <p className="text-[14px] text-[#797A88] mt-1.5 px-2">
             {step === 'phone'
               ? "We'll send a one-time 6-digit verification code to your mobile phone."
               : `Code sent via SMS to ${dialCode} ${phone.trim()}`}
@@ -250,21 +281,33 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
         {step === 'phone' && (
           <form onSubmit={handleSendCode} className="space-y-4">
             <div>
-              <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-1.5">
+              <label className="text-[14px] font-bold text-[#042C89] mb-1.5 block">
                 Mobile Number
               </label>
+
+              {/* Input matching Login.jsx styles */}
               <div className="flex items-center rounded-xl border border-[#C9D3F0] focus-within:border-[#042C89] focus-within:ring-2 focus-within:ring-[#042C89]/20 transition overflow-hidden bg-white">
-                <select
-                  value={dialCode}
-                  onChange={(e) => setDialCode(e.target.value)}
-                  className="px-3 py-3 bg-[#F8FAFC] border-r border-[#C9D3F0] text-[14px] font-bold text-[#042C89] outline-none cursor-pointer"
-                >
-                  <option value="+44">🇬🇧 +44</option>
-                  <option value="+1">🇺🇸 +1</option>
-                  <option value="+91">🇮🇳 +91</option>
-                  <option value="+353">🇮🇪 +353</option>
-                  <option value="+61">🇦🇺 +61</option>
-                </select>
+                {/* Country Dial Code Selector */}
+                <div className="relative flex items-center shrink-0 bg-[#F8FAFC] border-r border-[#C9D3F0] px-3 py-3.5">
+                  <select
+                    value={dialCode}
+                    onChange={(e) => setDialCode(e.target.value)}
+                    aria-label="Country dial code"
+                    className="bg-transparent text-[14px] font-bold text-[#042C89] outline-none cursor-pointer pr-4 appearance-none"
+                  >
+                    {COUNTRY_OPTIONS.map((c) => (
+                      <option key={`${c.iso}-${c.code}`} value={c.code} className="text-[#1E293B]">
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={13}
+                    className="text-[#042C89] absolute right-2 pointer-events-none stroke-[2.5]"
+                  />
+                </div>
+
+                {/* Number Input */}
                 <input
                   type="tel"
                   autoFocus
@@ -274,36 +317,43 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
                     setErrorMessage('');
                   }}
                   placeholder="07700 900123"
-                  className="flex-1 px-4 py-3 text-[15px] font-semibold text-[#1E293B] placeholder:text-[#94A3B8] outline-none"
+                  className="flex-1 px-4 py-3.5 text-[15px] font-semibold text-[#1E293B] placeholder:text-[#797A88] outline-none bg-white"
                 />
               </div>
-              <p className="text-[11.5px] text-[#797A88] mt-1.5 px-1">
+
+              <p className="text-[12px] text-[#797A88] mt-1.5 px-0.5">
                 Standard SMS rates may apply.
               </p>
             </div>
 
+            {/* Submit Button styled identically to Login.jsx "Log in" button */}
             <button
               type="submit"
-              disabled={isLoading || !phone.trim()}
-              className="w-full h-[54px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[16px] flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer shadow-sm hover:shadow active:scale-98"
+              disabled={isLoading || !isPhoneValid}
+              className="w-full py-3.5 px-6 min-h-[58px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[16px] flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {isLoading ? (
                 <>
-                  <Loader inline size="w-4 h-4" />
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   <span>Sending code...</span>
                 </>
               ) : (
                 <>
                   <span>Send login code</span>
-                  <ArrowRight size={17} />
+                  <img
+                    src="/Samba-connect-images/icon-arrow-right-white.png"
+                    alt=""
+                    className="w-[14px] object-contain"
+                  />
                 </>
               )}
             </button>
 
+            {/* Back to email login */}
             <button
               type="button"
               onClick={handleClose}
-              className="w-full text-center text-xs sm:text-sm font-semibold text-[#797A88] hover:text-[#042C89] pt-1 transition cursor-pointer"
+              className="w-full text-center text-[14px] font-bold text-[#797A88] hover:text-[#042C89] pt-1 transition cursor-pointer"
             >
               Back to email login
             </button>
@@ -313,7 +363,10 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
         {/* STEP 2: ENTER OTP CODE */}
         {step === 'otp' && (
           <form onSubmit={handleVerifyCode} className="space-y-4">
-            <div className="flex items-center justify-center gap-2 sm:gap-2.5 my-3" onPaste={handlePaste}>
+            <div
+              className="flex items-center justify-center gap-2 sm:gap-2.5 my-4"
+              onPaste={handlePaste}
+            >
               {otp.map((digit, idx) => (
                 <input
                   key={idx}
@@ -324,45 +377,52 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
                   value={digit}
                   onChange={(e) => handleOtpChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
-                  className="w-11 h-13 sm:w-12 sm:h-14 text-center text-[22px] font-bold text-[#042C89] rounded-xl border-2 border-[#C9D3F0] focus:border-[#042C89] focus:ring-2 focus:ring-[#042C89]/20 outline-none bg-white transition"
+                  className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-[22px] font-bold rounded-xl border border-[#C9D3F0] focus:border-[#042C89] focus:ring-2 focus:ring-[#042C89]/20 outline-none transition ${
+                    digit ? 'border-[#042C89] bg-[#F5F7FC] text-[#042C89]' : 'bg-white text-[#1E293B]'
+                  }`}
                 />
               ))}
             </div>
 
+            {/* Verify CTA matching Samba green success button */}
             <button
               type="submit"
               disabled={isLoading || otp.join('').length < 6}
-              className="w-full h-[54px] rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[16px] flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer shadow-sm hover:shadow active:scale-98"
+              className="w-full py-3.5 px-6 min-h-[58px] rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[16px] flex items-center justify-center gap-2.5 shadow-sm hover:shadow transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {isLoading ? (
                 <>
-                  <Loader inline size="w-4 h-4" />
+                  <span className="w-4 h-4 border-2 border-[#042C89] border-t-transparent rounded-full animate-spin" />
                   <span>Verifying code...</span>
                 </>
               ) : (
                 <>
                   <span>Verify &amp; Log in</span>
-                  <CheckCircle2 size={18} />
+                  <img
+                    src="/Samba-connect-images/icon-arrow-right-navy.png"
+                    alt=""
+                    className="w-[14px] object-contain"
+                  />
                 </>
               )}
             </button>
 
+            {/* Back / Resend */}
             <div className="flex items-center justify-between text-xs sm:text-[13px] pt-1 px-1">
               <button
                 type="button"
                 onClick={() => setStep('phone')}
-                className="inline-flex items-center gap-1 font-semibold text-[#797A88] hover:text-[#042C89] transition cursor-pointer"
+                className="font-bold text-[#797A88] hover:text-[#042C89] transition cursor-pointer"
               >
-                <ArrowLeft size={13} />
-                <span>Change number</span>
+                ← Change number
               </button>
 
               <button
                 type="button"
                 disabled={!canResend || isLoading}
                 onClick={handleSendCode}
-                className={`font-semibold transition cursor-pointer ${
-                  canResend ? 'text-[#00A6E3] hover:underline' : 'text-[#94A3B8] cursor-not-allowed'
+                className={`font-bold transition cursor-pointer ${
+                  canResend ? 'text-[#00A6E3] hover:underline' : 'text-[#797A88] cursor-not-allowed'
                 }`}
               >
                 {canResend ? 'Resend code' : `Resend in ${countdown}s`}

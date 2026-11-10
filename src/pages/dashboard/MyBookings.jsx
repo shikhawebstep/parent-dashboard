@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, AlertCircle, CalendarPlus, PhoneCall } from 'lucide-react';
+import { Calendar, AlertCircle, CalendarPlus, PhoneCall, ChevronDown, X, ArrowRightLeft } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useProfile } from '../../context/ProfileContext';
 import Loader from '../../components/Loader';
@@ -14,7 +14,7 @@ import CantMakeItModal from '../../components/modals/CantMakeItModal';
 import RebookTrialModal from '../../components/modals/RebookTrialModal';
 import RemoveWaitingListModal from '../../components/modals/RemoveWaitingListModal';
 import CancelMembershipModal from '../../components/membership/CancelMembershipModal';
-import { addToCalendar } from '../../utils/calendarHelper';
+import { addToCalendar, openGoogleCalendar } from '../../utils/calendarHelper';
 import { showError, showConfirm, showSuccess } from '../../../utils/swalHelper';
 
 // Calculate refund tiers for camp cancellations
@@ -84,6 +84,20 @@ const MyBookings = () => {
     const [activeTab, setActiveTab] = useState('Upcoming');
     const [selectedChildId, setSelectedChildId] = useState('Everyone');
     const [apiStudents, setApiStudents] = useState([]);
+    const [openActionMenuId, setOpenActionMenuId] = useState(null);
+
+    // Close actions dropdown on outside click
+    useEffect(() => {
+        const handleOutsideClick = (e) => {
+            if (!e.target.closest('[data-actions-menu]')) {
+                setOpenActionMenuId(null);
+            }
+        };
+        if (openActionMenuId !== null) {
+            document.addEventListener('click', handleOutsideClick);
+        }
+        return () => document.removeEventListener('click', handleOutsideClick);
+    }, [openActionMenuId]);
 
     // Pre-existing Modals state
     const [cancelModal, setCancelModal] = useState({ open: false, booking: null });
@@ -199,37 +213,57 @@ const MyBookings = () => {
             let past = [];
             let cancelled = [];
 
+            const isUpcomingStatus = (st) => {
+                const s = (st || "").toLowerCase();
+                return (
+                    s === "active" ||
+                    s === "upcoming" ||
+                    s === "booked" ||
+                    s === "confirmed" ||
+                    s === "offer made" ||
+                    s === "frozen" ||
+                    s === "freezed" ||
+                    s === "paused" ||
+                    s === "pending" ||
+                    s.includes("freeze") ||
+                    s.includes("frozen") ||
+                    s.includes("wait")
+                );
+            };
+
+            const isPastStatus = (st) => {
+                const s = (st || "").toLowerCase();
+                return (
+                    s === "completed" ||
+                    s === "past" ||
+                    s === "expired" ||
+                    s === "attended" ||
+                    s === "ended"
+                );
+            };
+
+            const isCancelledStatus = (st) => {
+                const s = (st || "").toLowerCase();
+                return (
+                    s === "cancelled" ||
+                    s === "canceled" ||
+                    s === "refunded"
+                );
+            };
+
             if (Array.isArray(data)) {
-                upcoming = data.filter((b) => {
-                    const s = (b.status || "").toLowerCase();
-                    return s === "active" || s === "upcoming" || s === "booked" || s === "confirmed" || s === "offer made";
-                });
-                past = data.filter((b) => {
-                    const s = (b.status || "").toLowerCase();
-                    return s === "completed" || s === "past" || s === "expired" || s === "attended" || s === "ended";
-                });
-                cancelled = data.filter((b) => {
-                    const s = (b.status || "").toLowerCase();
-                    return s === "cancelled" || s === "canceled" || s === "refunded";
-                });
+                upcoming = data.filter((b) => isUpcomingStatus(b.status) || (!isPastStatus(b.status) && !isCancelledStatus(b.status)));
+                past = data.filter((b) => isPastStatus(b.status));
+                cancelled = data.filter((b) => isCancelledStatus(b.status));
             } else if (data && typeof data === "object") {
                 upcoming = data.upcomingBookings || data.upcoming || [];
                 past = data.pastBookings || data.past || [];
                 cancelled = data.cancelledBookings || data.cancelled || [];
 
                 if (Array.isArray(data.bookings)) {
-                    upcoming = data.bookings.filter((b) => {
-                        const s = (b.status || "").toLowerCase();
-                        return s === "active" || s === "upcoming" || s === "booked" || s === "confirmed" || s === "offer made";
-                    });
-                    past = data.bookings.filter((b) => {
-                        const s = (b.status || "").toLowerCase();
-                        return s === "completed" || s === "past" || s === "expired" || s === "attended" || s === "ended";
-                    });
-                    cancelled = data.bookings.filter((b) => {
-                        const s = (b.status || "").toLowerCase();
-                        return s === "cancelled" || s === "canceled" || s === "refunded";
-                    });
+                    upcoming = data.bookings.filter((b) => isUpcomingStatus(b.status) || (!isPastStatus(b.status) && !isCancelledStatus(b.status)));
+                    past = data.bookings.filter((b) => isPastStatus(b.status));
+                    cancelled = data.bookings.filter((b) => isCancelledStatus(b.status));
                 }
             }
 
@@ -436,7 +470,7 @@ const MyBookings = () => {
 
         const result = await showConfirm(
             "Cancel Camp Booking",
-            `Camp: ${item.serviceTitle || 'Holiday Camp'}\n\nCancellation Policy:\n• ${refund.percentage}% refund (£${refund.refundAmount}) will be refunded back to your original payment card via Stripe.\n\nAre you sure you want to proceed?`,
+            `Camp: ${item.serviceTitle || 'Holiday Camp'}\n\nCancellation Policy:\nâ€¢ ${refund.percentage}% refund (Â£${refund.refundAmount}) will be refunded back to your original payment card via Stripe.\n\nAre you sure you want to proceed?`,
             "Yes, cancel booking"
         );
 
@@ -461,7 +495,7 @@ const MyBookings = () => {
                 throw new Error(data?.message || "Failed to cancel holiday camp");
             }
 
-            showSuccess("Camp Cancelled", data?.message || `Booking cancelled. £${refund.refundAmount} has been refunded via Stripe.`);
+            showSuccess("Camp Cancelled", data?.message || `Booking cancelled. Â£${refund.refundAmount} has been refunded via Stripe.`);
             fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId);
         } catch (err) {
             showError("Cancellation Failed", err?.message || "Something went wrong while cancelling the camp booking.");
@@ -478,22 +512,22 @@ const MyBookings = () => {
                     <p style="color:#797A88;margin-bottom:12px;">Camp: <strong>${campName || 'Holiday Camp'}</strong></p>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                         <div style="padding:10px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:18px;">👕</span> <strong style="color:#042C89;">Samba kit</strong>
+                            <span style="font-size:18px;">ðŸ‘•</span> <strong style="color:#042C89;">Samba kit</strong>
                         </div>
                         <div style="padding:10px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:18px;">👟</span> <strong style="color:#042C89;">Boots / Trainers</strong>
+                            <span style="font-size:18px;">ðŸ‘Ÿ</span> <strong style="color:#042C89;">Boots / Trainers</strong>
                         </div>
                         <div style="padding:10px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:18px;">🛡️</span> <strong style="color:#042C89;">Shin pads</strong>
+                            <span style="font-size:18px;">ðŸ›¡ï¸</span> <strong style="color:#042C89;">Shin pads</strong>
                         </div>
                         <div style="padding:10px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:18px;">💧</span> <strong style="color:#042C89;">Refillable water</strong>
+                            <span style="font-size:18px;">ðŸ’§</span> <strong style="color:#042C89;">Refillable water</strong>
                         </div>
                         <div style="padding:10px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:18px;">🥪</span> <strong style="color:#042C89;">Nut-free lunch</strong>
+                            <span style="font-size:18px;">ðŸ¥ª</span> <strong style="color:#042C89;">Nut-free lunch</strong>
                         </div>
                         <div style="padding:10px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:18px;">🌦️</span> <strong style="color:#042C89;">Weather gear</strong>
+                            <span style="font-size:18px;">ðŸŒ¦ï¸</span> <strong style="color:#042C89;">Weather gear</strong>
                         </div>
                     </div>
                     <p style="margin-top:14px;font-size:12px;color:#797A88;">* Please label all clothing & bottles. Strictly nut-free venue.</p>
@@ -516,13 +550,13 @@ const MyBookings = () => {
                     <p style="color:#797A88;margin-bottom:12px;">You can reach your 1-to-1 coach directly for session coordination:</p>
                     <div style="display:flex;flex-direction:column;gap:10px;">
                         <a href="tel:02072052723" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;color:#042C89;text-decoration:none;font-weight:bold;">
-                            <span>📞</span> Call: 020 7205 2723
+                            <span>ðŸ“ž</span> Call: 020 7205 2723
                         </a>
                         <a href="https://wa.me/442072052723" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#EAFBF3;border:1px solid #B8E8D2;color:#008A52;text-decoration:none;font-weight:bold;">
-                            <span>💬</span> WhatsApp Coach
+                            <span>ðŸ’¬</span> WhatsApp Coach
                         </a>
                         <a href="mailto:coach@sambasoccerschools.com" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;color:#042C89;text-decoration:none;font-weight:bold;">
-                            <span>✉️</span> Email: coach@sambasoccerschools.com
+                            <span>âœ‰ï¸</span> Email: coach@sambasoccerschools.com
                         </a>
                     </div>
                 </div>
@@ -542,12 +576,12 @@ const MyBookings = () => {
                 <div style="text-align:left;font-size:14px;color:#282829;line-height:1.6;margin-top:10px;">
                     <p style="color:#797A88;margin-bottom:12px;">Party booking: <strong>${booking?.childName || 'Birthday Child'}</strong></p>
                     <div style="padding:12px;border-radius:12px;background:#F8FAFD;border:1px solid #D9DEEF;margin-bottom:12px;">
-                        <p style="font-weight:bold;color:#042C89;margin-bottom:4px;">🎂 Party Package Info</p>
+                        <p style="font-weight:bold;color:#042C89;margin-bottom:4px;">ðŸŽ‚ Party Package Info</p>
                         <p style="font-size:12px;color:#797A88;">Paid upfront & non-refundable. Includes Samba coach, medals, trophies, and football games.</p>
                     </div>
                     <p style="font-size:13px;color:#282829;margin-bottom:8px;">Need to submit dietary requirements or guest count updates?</p>
                     <a href="tel:02072052723" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;background:#042C89;color:white;text-decoration:none;font-weight:bold;font-size:13px;">
-                        📞 Contact Events Team (020 7205 2723)
+                        ðŸ“ž Contact Events Team (020 7205 2723)
                     </a>
                 </div>
             `,
@@ -662,8 +696,8 @@ const MyBookings = () => {
                     const mStart = MONTHS[dStart.getMonth()] || "";
                     const mEnd = MONTHS[dEnd.getMonth()] || "";
                     dateRangeStr = mStart === mEnd
-                        ? `${dStart.getDate()} – ${dEnd.getDate()} ${mStart}`
-                        : `${dStart.getDate()} ${mStart} – ${dEnd.getDate()} ${mEnd}`;
+                        ? `${dStart.getDate()} â€“ ${dEnd.getDate()} ${mStart}`
+                        : `${dStart.getDate()} ${mStart} â€“ ${dEnd.getDate()} ${mEnd}`;
                 }
             } catch (_) {}
         }
@@ -723,7 +757,7 @@ const MyBookings = () => {
             booking?.address ||
             "";
 
-        const fullAddress = [venueName, address].filter(Boolean).join(" · ") || address || venueName;
+        const fullAddress = [venueName, address].filter(Boolean).join(" Â· ") || address || venueName;
 
         let time =
             booking?.detailsLine ||
@@ -735,7 +769,7 @@ const MyBookings = () => {
         if (!time && (classSchedule?.startTime || booking?.startTime)) {
             const start = classSchedule?.startTime || booking?.startTime;
             const end = classSchedule?.endTime || booking?.endTime;
-            time = end ? `${start} – ${end}` : start;
+            time = end ? `${start} â€“ ${end}` : start;
         }
 
         if (!time && booking?.sessionTime) {
@@ -877,7 +911,7 @@ const MyBookings = () => {
             classScheduleId,
             venueId: booking?.venueId || booking?.venue?.id,
             sessionDate: booking?.sessionDate,
-            rawSessionDate: booking?.sessionDate || booking?.nextSessionDate || startDateStr || booking?.date,
+            rawSessionDate: (typeof booking?.sessionDate === "string" ? booking.sessionDate : (booking?.sessionDate?.fullDate || booking?.sessionDate?.date)) || booking?.nextSessionDate || startDateStr || booking?.date,
             day,
             date,
             month,
@@ -974,7 +1008,7 @@ const MyBookings = () => {
                             <span className="relative z-10 gasoek">bookings.</span>
                             <img
                                 src="/Samba-connect-images/swoosh-underline-yellow.png"
-                                className="absolute left-0 right-0 -bottom-[5px] z-[99] w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
+                                className="absolute left-0 right-0 -bottom-[5px] z-[9] w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
                                 alt=""
                             />
                         </span>
@@ -1053,97 +1087,89 @@ const MyBookings = () => {
             {loading ? (
                 <Loader />
             ) : !error && visibleItems.length > 0 ? (
-                <div className="space-y-5">
+                <div className="space-y-4">
                     {visibleItems.map((item, index) => {
-                        const monthKey = `${item.fullMonth}-${item.year}`;
+                        const monthKey = `${item.isCamp ? 'camp-' : ''}${item.fullMonth || item.month}-${item.year}`;
                         let showMonthHeader = false;
-                        if (!item.isCamp && item.fullMonth && !seenMonths.has(monthKey)) {
+                        if ((item.fullMonth || item.month) && !seenMonths.has(monthKey)) {
                             if (index > 0) {
                                 showMonthHeader = true;
                             }
                             seenMonths.add(monthKey);
                         }
 
+                        const isMenuOpen = openActionMenuId === (item.id || index);
+
                         return (
-                            <div key={item.id || index} className="space-y-5">
-                                {/* Month Section Header */}
+                            <div key={item.id || index} className="space-y-4">
+                                {/* Month Section Header / Category Banner matching Figma */}
                                 {showMonthHeader && (
-                                    <div className="flex items-center gap-2.5 h-12 px-5 rounded-xl bg-[#E6F1FC] text-xs font-extrabold text-[#042C89] uppercase">
+                                    <div className="flex items-center gap-2.5 h-12 px-5 rounded-2xl bg-[#EAF2FB] text-xs font-extrabold text-[#042C89] uppercase tracking-wide">
                                         <img
-                                            src="/Samba-connect-images/icon-calendar-navy.png"
+                                            src={
+                                                item.isCamp
+                                                    ? "/Samba-connect-images/icon-camp-sun-navy.png"
+                                                    : "/Samba-connect-images/icon-calendar-navy.png"
+                                            }
                                             alt=""
                                             className="w-4 h-4 object-contain"
                                         />
-                                        <span>{item.fullMonth}</span>
+                                        <span>
+                                            {item.isCamp
+                                                ? `${item.fullMonth || item.month} · Holiday camp`
+                                                : (item.fullMonth || item.month)}
+                                        </span>
                                     </div>
                                 )}
 
-                                {item.isCamp && (
-                                    <div className="flex items-center gap-2.5 h-12 px-5 rounded-xl bg-[#E6F1FC] text-xs font-extrabold text-[#042C89] uppercase">
-                                        <img
-                                            src="/Samba-connect-images/icon-camp-sun-navy.png"
-                                            alt=""
-                                            className="w-4 h-4 object-contain"
-                                        />
-                                        <span>{item.fullMonth ? `${item.fullMonth} · Holiday camp` : 'Holiday camp'}</span>
-                                    </div>
-                                )}
-
-                                {/* Main Booking Card */}
-                                <div className="relative bg-white rounded-[20px] px-5 sm:px-6 py-4 border border-[#042C89]/10 shadow-xs">
+                                {/* Main Booking Card matching Figma */}
+                                <div className="relative bg-white rounded-[24px] sm:rounded-[26px] p-5 sm:p-6 border border-[#042C89]/10 shadow-[0_2px_12px_rgba(4,44,137,0.04)] hover:shadow-md transition-shadow">
                                     {/* Top Status Badges */}
                                     {item.isSuspended ? (
                                         <span className="absolute -top-[11px] left-6 z-10 bg-red-600 text-white font-bold text-[11px] h-[22px] px-3 rounded-full inline-flex items-center shadow-xs">
                                             Membership suspended
                                         </span>
                                     ) : item.isNextUp ? (
-                                        <span className="absolute -top-[11px] left-6 z-10 bg-[#00D084] text-[#042C89] font-bold text-[11px] h-[22px] px-3 rounded-full inline-flex items-center">
+                                        <span className="absolute -top-[11px] left-6 z-10 bg-[#00D084] text-[#042C89] font-bold text-[11px] h-[22px] px-3.5 rounded-full inline-flex items-center shadow-xs">
                                             Next up
                                         </span>
-
                                     ) : item.isOfferMade ? (
-                                        <span className="absolute -top-[11px] left-6 z-10 bg-[#FFDE14] text-[#042C89] font-extrabold text-[11px] h-[22px] px-3 rounded-full inline-flex items-center">
+                                        <span className="absolute -top-[11px] left-6 z-10 bg-[#FFDE14] text-[#042C89] font-extrabold text-[11px] h-[22px] px-3.5 rounded-full inline-flex items-center shadow-xs">
                                             Offer made · 3h to book
                                         </span>
                                     ) : item.isMembershipCancelled && item.membershipEndDate ? (
-                                        <span className="absolute -top-[11px] left-6 z-10 bg-[#EEF2F6] text-[#475569] font-bold text-[11px] h-[22px] px-3 rounded-full inline-flex items-center">
+                                        <span className="absolute -top-[11px] left-6 z-10 bg-[#EEF2F6] text-[#475569] font-bold text-[11px] h-[22px] px-3.5 rounded-full inline-flex items-center">
                                             Ends on {item.membershipEndDate}
                                         </span>
                                     ) : null}
 
-                                    {/* Card Content Grid */}
-                                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_130px_160px] lg:items-center gap-4 lg:gap-6">
+                                    {/* Horizontal Single-Row Grid on Desktop matching Figma */}
+                                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_auto_auto] items-center gap-4 lg:gap-6 xl:gap-8">
                                         {/* 1. Date & Class Details */}
-                                        <div className="flex items-center gap-5 min-w-0">
+                                        <div className="flex items-center gap-4 sm:gap-5 min-w-0">
                                             {(item.day || item.date || item.month) ? (
-                                                <div className="w-[76px] h-[84px] bg-[#FFDE14] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0 p-1 shadow-xs">
-                                                    <span className={`uppercase font-extrabold truncate ${item.day?.length > 4 ? 'text-[10px]' : 'text-[12px]'}`}>
+                                                <div className="w-[74px] h-[82px] sm:w-[78px] sm:h-[86px] bg-[#FFDE14] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0 p-1 shadow-xs">
+                                                    <span className={`uppercase font-extrabold truncate ${item.day?.length > 4 ? 'text-[10px]' : 'text-[11px]'}`}>
                                                         {item.day}
                                                     </span>
-                                                    <span className={`font-gasoek font-normal leading-none my-0.5 truncate ${item.date?.length > 2 ? 'text-[20px]' : 'text-[28px]'}`}>
+                                                    <span className={`font-gasoek font-normal leading-none my-0.5 truncate ${item.date?.length > 2 ? 'text-[22px]' : 'text-[28px]'}`}>
                                                         {item.date}
                                                     </span>
-                                                    <span className="text-[12px] uppercase font-extrabold truncate">
+                                                    <span className="text-[11px] uppercase font-extrabold truncate">
                                                         {item.month}
                                                     </span>
                                                 </div>
                                             ) : (
-                                                <div className="w-[76px] h-[84px] bg-[#EAF2FB] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0">
+                                                <div className="w-[74px] h-[82px] sm:w-[78px] sm:h-[86px] bg-[#EAF2FB] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0">
                                                     <Calendar size={24} className="text-[#00A6E3]" />
                                                 </div>
                                             )}
 
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <h3 className="text-[17px] font-poppins font-bold text-[#042C89]">
+                                                    <h3 className="text-[17px] sm:text-[18px] font-poppins font-bold text-[#042C89]">
                                                         {item.classType}
                                                     </h3>
-                                                    {item.isCamp && (
-                                                        <span className="bg-[#ECFDF5] text-[#059669] font-bold text-[11px] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 shrink-0">
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
-                                                            Booked
-                                                        </span>
-                                                    )}
                                                     {item.groupName && item.groupName !== item.classType && (
                                                         <span className="px-2.5 py-0.5 rounded-full bg-[#EBF7FD] text-[#00A6E3] text-[11px] font-bold whitespace-nowrap">
                                                             {item.groupName}
@@ -1152,13 +1178,13 @@ const MyBookings = () => {
                                                 </div>
 
                                                 {item.address && (
-                                                    <p className="text-[13px] text-[#797A88] font-normal mt-1 truncate" title={item.address}>
+                                                    <p className="text-[13px] text-[#797A88] font-normal mt-0.5 truncate max-w-md" title={item.address}>
                                                         {item.address}
                                                     </p>
                                                 )}
 
                                                 {/* Timing & Duration strip */}
-                                                <div className="flex flex-wrap items-center gap-3.5 mt-2 text-[13px] font-bold text-[#34353B]">
+                                                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[13px] font-semibold text-[#042C89]">
                                                     {item.time && (
                                                         <p className="flex items-center gap-1.5 text-[#34353B]">
                                                             <ClockIcon />
@@ -1181,18 +1207,18 @@ const MyBookings = () => {
                                         </div>
 
                                         {/* 2. Child Column */}
-                                        <div className="min-w-0">
+                                        <div className="min-w-[70px]">
                                             <p className="text-[12px] font-bold text-[#797A88]">Child</p>
-                                            <p className="font-bold text-[15px] text-[#042C89] mt-1 truncate">
+                                            <p className="font-bold text-[15px] text-[#042C89] mt-0.5 truncate">
                                                 {item.childName || "Child"}
                                             </p>
                                         </div>
 
                                         {/* 3. Coach Column */}
-                                        <div className="min-w-0">
+                                        <div className="min-w-[90px]">
                                             <p className="text-[12px] font-bold text-[#797A88]">Coach</p>
-                                            <div className="flex items-center gap-2 mt-1">
-                                                <span className="w-6 h-6 rounded-full bg-[#00A6E3] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                                            <div className="flex items-center gap-2 mt-0.5">
+                                                <span className="w-6 h-6 rounded-full bg-[#00A6E3] text-white text-[11px] font-black flex items-center justify-center shrink-0">
                                                     {(item.coachName || (item.isCamp ? "Lead Coach" : "TBC")).charAt(0).toUpperCase()}
                                                 </span>
                                                 <span className="font-bold text-[15px] text-[#042C89] truncate">
@@ -1200,9 +1226,359 @@ const MyBookings = () => {
                                                 </span>
                                             </div>
                                         </div>
+
+                                        {/* 4. Actions & Badges on the right of the row */}
+                                        <div className="flex flex-wrap items-center lg:justify-end gap-2.5 shrink-0" data-actions-menu>
+                                            {/* Marked as away badge */}
+                                            {item.isAway && (
+                                                <span className="h-10 px-4 rounded-full bg-[#FEF7E6] border border-[#FDE68A]/60 text-[#D97706] font-bold text-[12.5px] inline-flex items-center gap-1.5 whitespace-nowrap">
+                                                    <span className="w-2 h-2 rounded-full bg-[#D97706]" />
+                                                    <span>Marked as away</span>
+                                                </span>
+                                            )}
+
+                                            {/* Camp Booked badge */}
+                                            {item.isCamp && (
+                                                <span className="h-10 px-4 rounded-full bg-[#EAFBF3] text-[#00A86B] font-bold text-[12.5px] inline-flex items-center gap-1.5 whitespace-nowrap">
+                                                    <span className="w-2 h-2 rounded-full bg-[#00A86B]" />
+                                                    <span>Booked</span>
+                                                </span>
+                                            )}
+
+                                            {/* Payment failed urgent CTA */}
+                                            {item.paymentFailed && (
+                                                <button
+                                                    onClick={() => navigate('/payments')}
+                                                    className="h-10 sm:h-11 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] transition whitespace-nowrap shadow-xs cursor-pointer"
+                                                >
+                                                    Pay now
+                                                </button>
+                                            )}
+
+                                            {/* Directions button matching Figma */}
+                                            {item.address && (
+                                                <a
+                                                    href={`https://maps.google.com/?q=${encodeURIComponent(item.address)}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="h-10 sm:h-11 px-4 sm:px-5 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] sm:text-[13.5px] inline-flex items-center gap-2 transition whitespace-nowrap"
+                                                >
+                                                    <img
+                                                        src="/Samba-connect-images/icon-directions-sign-navy.png"
+                                                        alt=""
+                                                        className="w-3.5 h-3.5 object-contain"
+                                                    />
+                                                    <span>Directions</span>
+                                                </a>
+                                            )}
+
+                                            {/* Primary "Can't make it" button matching Figma */}
+                                            {item.isWeeklyMembership && activeTab === 'Upcoming' && !item.isAway && !item.isSuspended && (
+                                                <button
+                                                    onClick={() => setCantMakeItModal({ open: true, booking: item })}
+                                                    className="h-10 sm:h-11 px-4 sm:px-5 rounded-full border border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] sm:text-[13.5px] transition cursor-pointer whitespace-nowrap"
+                                                >
+                                                    Can&apos;t make it
+                                                </button>
+                                            )}
+
+                                            {/* Trial CTAs */}
+                                            {item.isTrial && item.isTrialAttended && activeTab !== 'Past' && (
+                                                <button
+                                                    onClick={() => navigate(`/book-membership?bookingId=${item.id}&isTrialConversion=true`)}
+                                                    className="h-10 sm:h-11 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] transition cursor-pointer whitespace-nowrap shadow-xs"
+                                                >
+                                                    Join now
+                                                </button>
+                                            )}
+                                            {item.isTrial && item.isTrialAbsent && (
+                                                <button
+                                                    onClick={() => setRebookTrialModal({ open: true, booking: item.bookingRaw || item })}
+                                                    className="h-10 sm:h-11 px-5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
+                                                >
+                                                    Reschedule
+                                                </button>
+                                            )}
+                                            {item.isTrial && item.isTrialCancelled && (
+                                                <button
+                                                    onClick={() => navigate('/book-free-trial')}
+                                                    className="h-10 sm:h-11 px-5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
+                                                >
+                                                    Book again
+                                                </button>
+                                            )}
+                                            {item.isWaitingList && item.isOfferMade && (
+                                                <button
+                                                    onClick={() => navigate(`/book-free-trial?bookingId=${item.id}&isWaitingListConversion=true`)}
+                                                    className="h-10 sm:h-11 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] transition cursor-pointer whitespace-nowrap shadow-xs"
+                                                >
+                                                    Book trial (3h limit)
+                                                </button>
+                                            )}
+                                            {item.isWaitingList && !item.isOfferMade && (
+                                                <button
+                                                    onClick={() => setRemoveWaitingModal({ open: true, booking: item.bookingRaw || item })}
+                                                    className="h-10 sm:h-11 px-4 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
+                                                >
+                                                    Leave waiting list
+                                                </button>
+                                            )}
+                                            {activeTab === 'Past' && item.isWeeklyMembership && (
+                                                <button
+                                                    onClick={() => navigate('/book-membership')}
+                                                    className="h-10 sm:h-11 px-5 rounded-full bg-[#042C89] text-white hover:bg-[#032066] font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
+                                                >
+                                                    Rejoin
+                                                </button>
+                                            )}
+
+                                            {/* VIEW ACTIONS DROPDOWN BUTTON */}
+                                            <div className="relative">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setOpenActionMenuId(
+                                                            isMenuOpen ? null : (item.id || index)
+                                                        )
+                                                    }
+                                                    className={`h-10 sm:h-11 px-3.5 sm:px-4 rounded-full border text-[13px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                                                        isMenuOpen
+                                                            ? 'border-[#042C89] bg-[#F5F8FF] text-[#042C89]'
+                                                            : 'border-[#C9D3F0] hover:border-[#042C89] text-[#042C89] bg-white hover:bg-[#F5F8FF]'
+                                                    }`}
+                                                >
+                                                    <span>View actions</span>
+                                                    <ChevronDown
+                                                        size={14}
+                                                        className={`transition-transform duration-200 stroke-[2.5] ${
+                                                            isMenuOpen ? 'rotate-180 text-[#042C89]' : 'text-[#797A88]'
+                                                        }`}
+                                                    />
+                                                </button>
+
+                                                {/* Actions Floating Popover */}
+                                                {isMenuOpen && (
+                                                    <div className="absolute right-0 top-full mt-2 w-56 sm:w-60 bg-white rounded-2xl shadow-2xl border border-[#042C89]/15 p-2 z-50 animate-fadeIn">
+                                                        {/* Calendar options: directly add/open with zero prompts */}
+                                                        {item.rawSessionDate && (
+                                                            <>
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setOpenActionMenuId(null);
+                                                                        addToCalendar({
+                                                                            title: `${item.childName ? item.childName + ' · ' : ''}${item.classType}`,
+                                                                            location: item.address,
+                                                                            date: item.rawSessionDate,
+                                                                            time: item.time,
+                                                                        });
+                                                                    }}
+                                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-[#042C89] hover:bg-[#F5F8FF] rounded-xl transition cursor-pointer"
+                                                                >
+                                                                    <CalendarPlus size={15} className="text-[#00A6E3] shrink-0" />
+                                                                    <span>Add to calendar (.ics)</span>
+                                                                </button>
+
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setOpenActionMenuId(null);
+                                                                        openGoogleCalendar({
+                                                                            title: `${item.childName ? item.childName + ' · ' : ''}${item.classType}`,
+                                                                            location: item.address,
+                                                                            date: item.rawSessionDate,
+                                                                            time: item.time,
+                                                                        });
+                                                                    }}
+                                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-[#042C89] hover:bg-[#F5F8FF] rounded-xl transition cursor-pointer"
+                                                                >
+                                                                    <Calendar size={15} className="text-[#00D084] shrink-0" />
+                                                                    <span>Google Calendar</span>
+                                                                </button>
+                                                            </>
+                                                        )}
+
+                                                        {/* ── Weekly membership actions ── */}
+                                                        {item.isWeeklyMembership && (
+                                                            <>
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setOpenActionMenuId(null);
+                                                                        if (item.canTransfer) setTransferModal({ open: true, booking: item });
+                                                                        else showError("Payment Required", "Please resolve overdue payment before transferring class.");
+                                                                    }}
+                                                                    disabled={!item.canTransfer}
+                                                                    className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold rounded-xl transition ${
+                                                                        item.canTransfer
+                                                                            ? "text-[#042C89] hover:bg-[#F5F8FF] cursor-pointer"
+                                                                            : "text-gray-400 cursor-not-allowed"
+                                                                    }`}
+                                                                >
+                                                                    <img
+                                                                        src="/Samba-connect-images/icon-swap-arrows-cyan.png"
+                                                                        alt=""
+                                                                        className="w-3.5 h-3.5 object-contain shrink-0"
+                                                                    />
+                                                                    <span>Transfer class</span>
+                                                                </button>
+
+                                                                {item.freezesUsed < 2 && (
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            setOpenActionMenuId(null);
+                                                                            if (item.canFreeze) setFreezeModal({ open: true, booking: item });
+                                                                            else showError("Payment Required", "Please resolve overdue payment before freezing membership.");
+                                                                        }}
+                                                                        disabled={!item.canFreeze}
+                                                                        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold rounded-xl transition ${
+                                                                            item.canFreeze
+                                                                                ? "text-[#042C89] hover:bg-[#F5F8FF] cursor-pointer"
+                                                                                : "text-gray-400 cursor-not-allowed"
+                                                                        }`}
+                                                                    >
+                                                                        <img
+                                                                            src="/Samba-connect-images/icon-snowflake-freeze-cyan.png"
+                                                                            alt=""
+                                                                            className="w-3.5 h-3.5 object-contain shrink-0"
+                                                                        />
+                                                                        <span>Freeze membership</span>
+                                                                    </button>
+                                                                )}
+
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setOpenActionMenuId(null);
+                                                                        navigate('/surveys?tab=Issues');
+                                                                    }}
+                                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-[#042C89] hover:bg-[#F5F8FF] rounded-xl transition cursor-pointer"
+                                                                >
+                                                                    <AlertCircle size={15} className="text-[#00A6E3] shrink-0" />
+                                                                    <span>Report an issue</span>
+                                                                </button>
+
+                                                                {activeTab === 'Upcoming' && !item.isMembershipCancelled && (
+                                                                    <>
+                                                                        <div className="h-px bg-gray-100 my-1" />
+                                                                        <button
+                                                                            onClick={() => {
+                                                                                setOpenActionMenuId(null);
+                                                                                setCancelMembershipModal({ open: true, booking: item });
+                                                                            }}
+                                                                            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                                                                        >
+                                                                            <X size={15} className="text-rose-500 shrink-0" />
+                                                                            <span>Cancel membership</span>
+                                                                        </button>
+                                                                    </>
+                                                                )}
+                                                            </>
+                                                        )}
+
+                                                        {/* ── Camp actions ── */}
+                                                        {item.isCamp && (
+                                                            <>
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setOpenActionMenuId(null);
+                                                                        handleWhatToBring(item.serviceTitle || item.classType);
+                                                                    }}
+                                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-[#042C89] hover:bg-[#F5F8FF] rounded-xl transition cursor-pointer"
+                                                                >
+                                                                    <span>What to bring</span>
+                                                                </button>
+
+                                                                {activeTab === 'Upcoming' && (
+                                                                    item.campRefundData?.daysRemaining < 7 ? (
+                                                                        <a
+                                                                            href="tel:02072052723"
+                                                                            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-amber-800 hover:bg-amber-50 rounded-xl transition"
+                                                                        >
+                                                                            <PhoneCall size={14} className="text-amber-600 shrink-0" />
+                                                                            <span>Contact us</span>
+                                                                        </a>
+                                                                    ) : (
+                                                                        <button
+                                                                            onClick={() => {
+                                                                                setOpenActionMenuId(null);
+                                                                                handleCancelCamp(item);
+                                                                            }}
+                                                                            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                                                                        >
+                                                                            <X size={15} className="text-rose-500 shrink-0" />
+                                                                            <span>Cancel booking</span>
+                                                                        </button>
+                                                                    )
+                                                                )}
+                                                            </>
+                                                        )}
+
+                                                        {/* ── Trial actions ── */}
+                                                        {item.isTrial && activeTab === 'Upcoming' && !item.isTrialAttended && (
+                                                            <button
+                                                                onClick={() => {
+                                                                    setOpenActionMenuId(null);
+                                                                    setCancelModal({ open: true, booking: item.bookingRaw || item });
+                                                                }}
+                                                                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                                                            >
+                                                                <X size={15} className="text-rose-500 shrink-0" />
+                                                                <span>Cancel trial</span>
+                                                            </button>
+                                                        )}
+
+                                                        {/* ── Waiting list actions ── */}
+                                                        {item.isWaitingList && (
+                                                            <button
+                                                                onClick={() => {
+                                                                    setOpenActionMenuId(null);
+                                                                    setRemoveWaitingModal({ open: true, booking: item.bookingRaw || item });
+                                                                }}
+                                                                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                                                            >
+                                                                <X size={15} className="text-rose-500 shrink-0" />
+                                                                <span>Leave waiting list</span>
+                                                            </button>
+                                                        )}
+
+                                                        {/* ── One to one actions ── */}
+                                                        {item.isOneToOne && (
+                                                            <button
+                                                                onClick={() => {
+                                                                    setOpenActionMenuId(null);
+                                                                    handleContactCoach(item);
+                                                                }}
+                                                                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-[#042C89] hover:bg-[#F5F8FF] rounded-xl transition cursor-pointer"
+                                                            >
+                                                                <span>Contact coach</span>
+                                                            </button>
+                                                        )}
+
+                                                        {/* ── Birthday party actions ── */}
+                                                        {item.isBirthdayParty && (
+                                                            <>
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setOpenActionMenuId(null);
+                                                                        handlePartyDetails(item);
+                                                                    }}
+                                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-[#042C89] hover:bg-[#F5F8FF] rounded-xl transition cursor-pointer"
+                                                                >
+                                                                    <span>Party details form</span>
+                                                                </button>
+                                                                <a
+                                                                    href="tel:02072052723"
+                                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-semibold text-[#042C89] hover:bg-[#F5F8FF] rounded-xl transition"
+                                                                >
+                                                                    <PhoneCall size={14} className="text-[#00A6E3] shrink-0" />
+                                                                    <span>Contact us</span>
+                                                                </a>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
 
-                                    {/* Payment Failure Warning Banner */}
+                                    {/* Warnings / Notices if any */}
                                     {item.paymentFailed && (
                                         <div className="mt-3.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
                                             <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
@@ -1221,7 +1597,6 @@ const MyBookings = () => {
                                         </div>
                                     )}
 
-                                    {/* Waiting List Offer Missed Notice */}
                                     {item.isOfferMissed && (
                                         <div className="mt-3.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#475569]">
                                             <p className="font-bold text-[#042C89]">Offer window closed</p>
@@ -1231,359 +1606,12 @@ const MyBookings = () => {
                                         </div>
                                     )}
 
-                                    {/* Action Buttons Toolbar */}
-                                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 mt-3.5 border-t border-[#042C89]/10">
-                                        {/* Left Side Status Note */}
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            {item.isAway && (
-                                                <span className="bg-[#FEF3C7] text-[#D97706] font-bold text-xs h-7 px-3 rounded-full inline-flex items-center gap-1.5">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
-                                                    Marked as away
-                                                </span>
-                                            )}
-
-                                            {item.isMembershipCancelled && (
-                                                <span className="bg-[#FFF1F2] text-[#E11D48] border border-[#FECDD3] font-bold text-xs h-7 px-3 rounded-full inline-flex items-center gap-1.5">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#E11D48]"></span>
-                                                    Cancellation received · Ends on {item.membershipEndDate || "end of plan"}
-                                                </span>
-                                            )}
+                                    {item.isMembershipCancelled && (
+                                        <div className="mt-3 text-xs text-[#E11D48] font-bold flex items-center gap-1.5">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#E11D48]" />
+                                            <span>Cancellation received · Ends on {item.membershipEndDate || "end of plan"}</span>
                                         </div>
-
-                                        {/* Right Side Buttons */}
-                                        <div className="flex flex-wrap items-center gap-2.5 ml-auto">
-                                            {/* Primary payment action if failed */}
-                                            {item.paymentFailed && (
-                                                <button
-                                                    onClick={() => navigate('/payments')}
-                                                    className="h-10 px-5 rounded-full bg-[#0DD180] hover:bg-[#0bbb71] text-[#042C89] font-bold text-[13px] transition cursor-pointer shadow-xs whitespace-nowrap active:scale-95"
-                                                >
-                                                    Update payment details / Pay now
-                                                </button>
-                                            )}
-
-                                            {/* ── WEEKLY MEMBERSHIP ── */}
-                                            {item.isWeeklyMembership && (
-                                                <>
-                                                    {/* Can't make it: strictly for active weekly memberships */}
-                                                    {activeTab === 'Upcoming' && !item.isAway && !item.isSuspended && (
-                                                        <button
-                                                            onClick={() => setCantMakeItModal({ open: true, booking: item })}
-                                                            className="h-10 px-4 rounded-full border border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            Can&apos;t make it
-                                                        </button>
-                                                    )}
-
-                                                    {/* Add to calendar */}
-                                                    <button
-                                                        onClick={() =>
-                                                            addToCalendar({
-                                                                title: `${item.childName ? item.childName + ' · ' : ''}${item.classType}`,
-                                                                location: item.address,
-                                                                date: item.rawSessionDate,
-                                                                time: item.time
-                                                            })
-                                                        }
-                                                        className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-                                                    >
-                                                        <CalendarPlus size={14} />
-                                                        <span>Add to calendar</span>
-                                                    </button>
-
-                                                    {/* Report an issue (replaces Directions for weekly membership per client spec) */}
-                                                    <button
-                                                        onClick={() => navigate('/surveys?tab=Issues')}
-                                                        className="h-10 px-4 rounded-full border border-[#D9DEEF] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-                                                    >
-                                                        <span>Report an issue</span>
-                                                    </button>
-
-                                                    {/* Transfer class (disabled if paymentFailed) */}
-                                                    <button
-                                                        onClick={() => {
-                                                            if (item.canTransfer) setTransferModal({ open: true, booking: item });
-                                                            else showError("Payment Required", "Please resolve overdue payment before transferring class.");
-                                                        }}
-                                                        disabled={!item.canTransfer}
-                                                        title={!item.canTransfer ? "Disabled until payment is resolved" : "Transfer class"}
-                                                        className={`h-10 px-4 rounded-full font-bold text-[13px] transition whitespace-nowrap ${
-                                                            item.canTransfer
-                                                                ? "border border-[#042C89] text-[#042C89] hover:bg-gray-50 cursor-pointer"
-                                                                : "border border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed"
-                                                        }`}
-                                                    >
-                                                        Transfer class
-                                                    </button>
-
-                                                    {/* Freeze: 1 month at a time, max twice a year. Hide once used 2 times. Disabled if payment failed. */}
-                                                    {item.freezesUsed < 2 && (
-                                                        <button
-                                                            onClick={() => {
-                                                                if (item.canFreeze) setFreezeModal({ open: true, booking: item });
-                                                                else showError("Payment Required", "Please resolve overdue payment before freezing membership.");
-                                                            }}
-                                                            disabled={!item.canFreeze}
-                                                            title={!item.canFreeze ? "Disabled until payment is resolved" : "Freeze membership"}
-                                                            className={`h-10 px-4 rounded-full font-bold text-[13px] transition whitespace-nowrap ${
-                                                                item.canFreeze
-                                                                    ? "border border-[#042C89] text-[#042C89] hover:bg-gray-50 cursor-pointer"
-                                                                    : "border border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed"
-                                                            }`}
-                                                        >
-                                                            Freeze
-                                                        </button>
-                                                    )}
-
-                                                    {/* Cancel membership (turns off auto-renew) */}
-                                                    {activeTab === 'Upcoming' && !item.isMembershipCancelled && (
-                                                        <button
-                                                            onClick={() => setCancelMembershipModal({ open: true, booking: item })}
-                                                            className="h-10 px-4 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            Cancel membership
-                                                        </button>
-                                                    )}
-
-                                                    {/* Ended: Rejoin */}
-                                                    {activeTab === 'Past' && (
-                                                        <button
-                                                            onClick={() => navigate('/book-membership')}
-                                                            className="h-10 px-5 rounded-full bg-[#042C89] text-white hover:bg-[#032066] font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            Rejoin
-                                                        </button>
-                                                    )}
-                                                </>
-                                            )}
-
-                                            {/* ── FREE TRIAL ── */}
-                                            {item.isTrial && (
-                                                <>
-                                                    {item.isTrialAttended ? (
-                                                        <button
-                                                            onClick={() => navigate(`/book-membership?bookingId=${item.id}&isTrialConversion=true`)}
-                                                            className="h-10 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] transition cursor-pointer whitespace-nowrap shadow-xs"
-                                                        >
-                                                            Join now
-                                                        </button>
-                                                    ) : item.isTrialAbsent ? (
-                                                        <button
-                                                            onClick={() => setRebookTrialModal({ open: true, booking: item.bookingRaw || item })}
-                                                            className="h-10 px-5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            Reschedule
-                                                        </button>
-                                                    ) : item.isTrialCancelled ? (
-                                                        <button
-                                                            onClick={() => navigate('/book-free-trial')}
-                                                            className="h-10 px-5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                        >
-                                                            Book again
-                                                        </button>
-                                                    ) : (
-                                                        <>
-                                                            {activeTab === 'Past' && (
-                                                                <button
-                                                                    onClick={() => setRebookTrialModal({ open: true, booking: item.bookingRaw || item })}
-                                                                    className="h-10 px-4 rounded-full border border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                                >
-                                                                    Reschedule
-                                                                </button>
-                                                            )}
-                                                            {activeTab === 'Upcoming' && (
-                                                                <button
-                                                                    onClick={() => setCancelModal({ open: true, booking: item.bookingRaw || item })}
-                                                                    className="h-10 px-4 rounded-full border border-[#E5383B] text-[#E5383B] hover:bg-rose-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                                >
-                                                                    Cancel trial
-                                                                </button>
-                                                            )}
-                                                            {item.address && (
-                                                                <a
-                                                                    href={`https://maps.google.com/?q=${encodeURIComponent(item.address)}`}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap"
-                                                                >
-                                                                    <img src="/Samba-connect-images/icon-directions-sign-navy.png" alt="" className="w-3.5 h-3.5 object-contain" />
-                                                                    <span>Directions</span>
-                                                                </a>
-                                                            )}
-                                                            {activeTab === 'Upcoming' && (
-                                                                <button
-                                                                    onClick={() =>
-                                                                        addToCalendar({
-                                                                            title: `Free Trial · ${item.childName}`,
-                                                                            location: item.address,
-                                                                            date: item.rawSessionDate,
-                                                                            time: item.time
-                                                                        })
-                                                                    }
-                                                                    className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-                                                                >
-                                                                    <CalendarPlus size={14} />
-                                                                    <span>Add to calendar</span>
-                                                                </button>
-                                                            )}
-                                                        </>
-                                                    )}
-                                                </>
-                                            )}
-
-                                            {/* ── WAITING LIST ── */}
-                                            {item.isWaitingList && (
-                                                <>
-                                                    {item.isOfferMade && (
-                                                        <button
-                                                            onClick={() => navigate(`/book-free-trial?bookingId=${item.id}&isWaitingListConversion=true`)}
-                                                            className="h-10 px-5 rounded-full bg-[#00D084] hover:bg-[#00be78] text-[#042C89] font-bold text-[13px] transition cursor-pointer whitespace-nowrap shadow-xs"
-                                                        >
-                                                            Book trial (3h limit)
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        onClick={() => setRemoveWaitingModal({ open: true, booking: item.bookingRaw || item })}
-                                                        className="h-10 px-4 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                    >
-                                                        Leave waiting list
-                                                    </button>
-                                                </>
-                                            )}
-
-                                            {/* ── HOLIDAY CAMP ── */}
-                                            {item.isCamp && (
-                                                <>
-                                                    <button
-                                                        onClick={() =>
-                                                            addToCalendar({
-                                                                title: `${item.childName ? item.childName + ' · ' : ''}${item.classType}`,
-                                                                location: item.address,
-                                                                date: item.rawSessionDate,
-                                                                time: item.time
-                                                            })
-                                                        }
-                                                        className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-                                                    >
-                                                        <CalendarPlus size={14} />
-                                                        <span>Add to calendar</span>
-                                                    </button>
-
-                                                    {item.address && (
-                                                        <a
-                                                            href={`https://maps.google.com/?q=${encodeURIComponent(item.address)}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap"
-                                                        >
-                                                            <img src="/Samba-connect-images/icon-directions-sign-navy.png" alt="" className="w-3.5 h-3.5 object-contain" />
-                                                            <span>Directions</span>
-                                                        </a>
-                                                    )}
-
-                                                    <button
-                                                        onClick={() => handleWhatToBring(item.serviceTitle || item.classType)}
-                                                        className="h-10 px-4 rounded-full border border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                    >
-                                                        What to bring
-                                                    </button>
-
-                                                    {activeTab === 'Upcoming' && (
-                                                        item.campRefundData?.daysRemaining < 7 ? (
-                                                            <a
-                                                                href="tel:02072052723"
-                                                                className="h-10 px-4 rounded-full border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 font-bold text-[13px] inline-flex items-center gap-1.5 transition whitespace-nowrap"
-                                                            >
-                                                                <PhoneCall size={13} />
-                                                                <span>Contact us</span>
-                                                            </a>
-                                                        ) : (
-                                                            <button
-                                                                onClick={() => handleCancelCamp(item)}
-                                                                className="h-10 px-4 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                            >
-                                                                Cancel booking
-                                                            </button>
-                                                        )
-                                                    )}
-                                                </>
-                                            )}
-
-                                            {/* ── ONE-TO-ONE: Non-refundable, NO cancel, NO reschedule ── */}
-                                            {item.isOneToOne && (
-                                                <>
-                                                    <button
-                                                        onClick={() => handleContactCoach(item)}
-                                                        className="h-10 px-4 rounded-full bg-[#042C89] text-white hover:bg-[#032066] font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                    >
-                                                        Contact coach
-                                                    </button>
-
-                                                    <button
-                                                        onClick={() =>
-                                                            addToCalendar({
-                                                                title: `One-to-One · ${item.childName}`,
-                                                                location: item.address,
-                                                                date: item.rawSessionDate,
-                                                                time: item.time
-                                                            })
-                                                        }
-                                                        className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-                                                    >
-                                                        <CalendarPlus size={14} />
-                                                        <span>Add to calendar</span>
-                                                    </button>
-
-                                                    {item.address && (
-                                                        <a
-                                                            href={`https://maps.google.com/?q=${encodeURIComponent(item.address)}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap"
-                                                        >
-                                                            <img src="/Samba-connect-images/icon-directions-sign-navy.png" alt="" className="w-3.5 h-3.5 object-contain" />
-                                                            <span>Directions</span>
-                                                        </a>
-                                                    )}
-                                                </>
-                                            )}
-
-                                            {/* ── BIRTHDAY PARTY: Paid upfront, non-refundable, NO cancel ── */}
-                                            {item.isBirthdayParty && (
-                                                <>
-                                                    <button
-                                                        onClick={() => handlePartyDetails(item)}
-                                                        className="h-10 px-4 rounded-full bg-[#042C89] text-white hover:bg-[#032066] font-bold text-[13px] transition cursor-pointer whitespace-nowrap"
-                                                    >
-                                                        Party details form
-                                                    </button>
-
-                                                    <button
-                                                        onClick={() =>
-                                                            addToCalendar({
-                                                                title: `Birthday Party · ${item.childName}`,
-                                                                location: item.address,
-                                                                date: item.rawSessionDate,
-                                                                time: item.time
-                                                            })
-                                                        }
-                                                        className="h-10 px-4 rounded-full bg-[#EAF2FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold text-[13px] flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
-                                                    >
-                                                        <CalendarPlus size={14} />
-                                                        <span>Add to calendar</span>
-                                                    </button>
-
-                                                    <a
-                                                        href="tel:02072052723"
-                                                        className="h-10 px-4 rounded-full border border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-[13px] inline-flex items-center gap-1.5 transition whitespace-nowrap"
-                                                    >
-                                                        <PhoneCall size={13} />
-                                                        <span>Contact us</span>
-                                                    </a>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
+                                    )}
                                 </div>
                             </div>
                         );

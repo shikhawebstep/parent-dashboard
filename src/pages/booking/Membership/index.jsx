@@ -238,25 +238,52 @@ export function MembershipPage() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   // ── 24-Hour Starter Pack Discount & Countdown state ─────────────
-  // Detect if specific discount parameter is present in URL
+  // Detect if specific discount parameter is present in URL or state
   const hasDiscountParam = useMemo(() => {
-    // 1. Primary 'discount' parameter: e.g. ?discount=true, ?discount=24h, ?discount=starter-pack, ?discount
+    // 1. Direct flags for trial offer / trial conversion from email or dashboard
+    if (
+      searchParams.get('isTrialConversion') === 'true' ||
+      searchParams.get('trialConversion') === 'true' ||
+      searchParams.get('isTrialOffer') === 'true' ||
+      searchParams.get('trialOffer') === 'true' ||
+      searchParams.get('completedTrial') === 'true' ||
+      searchParams.has('trialId') ||
+      searchParams.get('trial') === 'completed' ||
+      searchParams.get('trial') === 'attended' ||
+      searchParams.get('trial') === 'true' ||
+      searchParams.get('type') === 'trial' ||
+      searchParams.get('type') === 'trialConversion' ||
+      location.state?.isTrialConversion ||
+      location.state?.isTrialOffer
+    ) {
+      return true;
+    }
+
+    // 2. Primary 'discount' parameter: e.g. ?discount=true, ?discount=50, ?discount=50%, ?discount=24h, ?discount=starter-pack, ?discount
     if (searchParams.has('discount')) {
       const v = (searchParams.get('discount') || '').toLowerCase().trim();
       if (v !== 'false' && v !== '0' && v !== 'no') return true;
     }
-    // 2. 'offer' parameter: e.g. ?offer=24h, ?offer=starter-pack, ?offer=discount
+
+    // 3. 'offer' parameter: e.g. ?offer=24h, ?offer=50, ?offer=50%, ?offer=starter-pack, ?offer=trial, ?offer=discount, ?offer=true
     if (searchParams.has('offer')) {
       const v = (searchParams.get('offer') || '').toLowerCase().trim();
-      if (v === '24h' || v.includes('discount') || v.includes('starter')) return true;
+      if (v !== 'false' && v !== '0' && v !== 'no') return true;
     }
-    // 3. 'starterPackDiscount' or 'trialDiscount'
+
+    // 4. 'starterPackDiscount' or 'trialDiscount'
     if (searchParams.has('starterPackDiscount') || searchParams.has('trialDiscount')) {
       const v = (searchParams.get('starterPackDiscount') || searchParams.get('trialDiscount') || '').toLowerCase().trim();
       if (v !== 'false' && v !== '0' && v !== 'no') return true;
     }
+
+    // 5. Booking conversion for trial bookings (not waiting list)
+    if (bookingIdParam && !isWaitingListConversion && isTrialConversion) {
+      return true;
+    }
+
     return false;
-  }, [searchParams]);
+  }, [searchParams, location.state, bookingIdParam, isWaitingListConversion, isTrialConversion]);
 
   const DURATION_24H_MS = 24 * 60 * 60 * 1000;
 
@@ -569,7 +596,7 @@ export function MembershipPage() {
 
   // Card payment completion from Step 7 (transitions to direct debit step)
   const [cardPaymentDetails, setCardPaymentDetails] = useState(null);
-  const [todayPaidAmount, setTodayPaidAmount] = useState('127.82');
+  const [todayPaidAmount, setTodayPaidAmount] = useState('');
 
   const handleCardPaymentSuccess = (paymentData) => {
     setCardPaymentDetails(paymentData);
@@ -598,7 +625,7 @@ export function MembershipPage() {
       );
 
       // Promo discount details from Step 7 (Card payment) or query parameters
-      const promoDiscountAmount = Number(cardPaymentDetails?.discountAmount || 0);
+      const promoDiscountAmount = Number(cardPaymentDetails?.discountAmount || cardPaymentDetails?.starterDiscount || 0);
       const rawDiscountId =
         cardPaymentDetails?.discountId ??
         (searchParams.get('discountId') || searchParams.get('discount_id') || null);
@@ -607,27 +634,16 @@ export function MembershipPage() {
           ? Number(rawDiscountId)
           : (rawDiscountId || null);
 
-      // Discounted starter pack calculation (agar discount laga ho toh discounted value jayegi)
-      let resolvedStarterPackAmount;
-      if (isTransfer) {
-        resolvedStarterPackAmount = 0;
-      } else if (cardPaymentDetails?.starterPackTotal !== undefined && cardPaymentDetails?.starterPackTotal !== null) {
-        resolvedStarterPackAmount = Number(Number(cardPaymentDetails.starterPackTotal).toFixed(2));
-      } else if (isTrialOffer) {
-        resolvedStarterPackAmount = Number(Math.max(0, 44.99 * totalStudents - promoDiscountAmount).toFixed(2));
-      } else {
-        resolvedStarterPackAmount = Number(Math.max(0, 89.99 * totalStudents - promoDiscountAmount).toFixed(2));
-      }
-
-      // Total discount applied to starter pack (50% trial discount + promo code discount)
-      let resolvedStarterDiscount = 0;
-      if (isTrialOffer) {
-        resolvedStarterDiscount += 45.00 * totalStudents;
-      }
-      if (promoDiscountAmount > 0) {
-        resolvedStarterDiscount += promoDiscountAmount;
-      }
-      resolvedStarterDiscount = Number(resolvedStarterDiscount.toFixed(2));
+      // Starter pack calculation matching UI exactly
+      const baseStarterPackPrice = 89.99;
+      const trialDiscountAmount = isTrialOffer && !isTransfer ? Number((baseStarterPackPrice * 0.5).toFixed(2)) : 0; // £45.00 for 1 child
+      const starterPackBaseTotal = isTransfer ? 0 : Number((baseStarterPackPrice * totalStudents).toFixed(2));
+      const totalStarterDiscount = isTransfer ? 0 : Number((trialDiscountAmount + promoDiscountAmount).toFixed(2));
+      const resolvedStarterPackAmount = isTransfer
+        ? 0
+        : (cardPaymentDetails?.starterPackNet !== undefined
+            ? Number(Number(cardPaymentDetails.starterPackNet).toFixed(2))
+            : Number(Math.max(0, starterPackBaseTotal - totalStarterDiscount).toFixed(2)));
 
       const deliveryFeeAmount = isTransfer ? 0 : (totalStudents === 1 ? 4.99 : 4.99 + (totalStudents - 1) * 2.0);
 
@@ -734,11 +750,16 @@ export function MembershipPage() {
         students,
         parents,
         starterPack: resolvedStarterPackAmount,
+        starterPackOriginalPrice: starterPackBaseTotal,
         starterPackSize: resolvedPrimarySize,
         discountId: resolvedDiscountId,
-        starterPackDiscount: resolvedStarterDiscount,
+        starterPackDiscount: totalStarterDiscount,
         discountCode: cardPaymentDetails?.discountCode || null,
         deliveryFee: deliveryFeeAmount,
+        starterPackDeliveryFee: deliveryFeeAmount,
+        totalAmountToday: Number(todayPaidAmount || cardPaymentDetails?.totalPaid || 0),
+        totalAmount: Number(todayPaidAmount || cardPaymentDetails?.totalPaid || 0),
+        totalPaid: Number(todayPaidAmount || cardPaymentDetails?.totalPaid || 0),
         deliveryAddress: {
           line1: deliveryAddress?.street || deliveryAddress?.line1 || '',
           street: deliveryAddress?.street || deliveryAddress?.line1 || '',
@@ -765,18 +786,18 @@ export function MembershipPage() {
           authorise: directDebitData?.authorise ?? true,
           price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0)),
           proRataAmount: Number(paymentBreakdown?.proRataAmount ?? 0),
-          totalPaid: Number(todayPaidAmount),
+          totalPaid: Number(todayPaidAmount || cardPaymentDetails?.totalPaid || 0),
           discountId: resolvedDiscountId,
-          line1: deliveryAddress?.street || '',
-          city: deliveryAddress?.city || '',
-          postalCode: deliveryAddress?.postcode || '',
-          postCode: deliveryAddress?.postcode || '',
-          country: 'United Kingdom',
+          line1: cardPaymentDetails?.line1 || deliveryAddress?.street || deliveryAddress?.line1 || '',
+          city: cardPaymentDetails?.city || deliveryAddress?.city || '',
+          postalCode: cardPaymentDetails?.postalCode || cardPaymentDetails?.zipCode || deliveryAddress?.postcode || '',
+          postCode: cardPaymentDetails?.postalCode || cardPaymentDetails?.zipCode || deliveryAddress?.postcode || '',
+          country: cardPaymentDetails?.country || 'United Kingdom',
           nameOnCard: cardPaymentDetails?.nameOnCard || `${parentData.firstName || ''} ${parentData.lastName || ''}`.trim(),
           cardNumber: (cardPaymentDetails?.cardNumber || '').replace(/\s/g, ''),
           expiryDate: cardPaymentDetails?.expiryDate || cardPaymentDetails?.expiry || '',
           cvc: cardPaymentDetails?.cvc || '',
-          zipCode: cardPaymentDetails?.zipCode || cardPaymentDetails?.postCode || deliveryAddress?.postcode || ''
+          zipCode: cardPaymentDetails?.postalCode || cardPaymentDetails?.zipCode || deliveryAddress?.postcode || ''
         }
       };
 
@@ -960,6 +981,7 @@ export function MembershipPage() {
                     deliveryAddress={deliveryAddress}
                     setDeliveryAddress={setDeliveryAddress}
                     isTransfer={isTransfer}
+                    isTrialOffer={isTrialOffer}
                     onContinue={goToNextStep}
                     onBack={goToPrevStep}
                   />
@@ -972,6 +994,7 @@ export function MembershipPage() {
                     selectedDate={selectedDate}
                     childrenData={childrenData.slice(0, childrenCount)}
                     paymentBreakdown={paymentBreakdown}
+                    deliveryAddress={deliveryAddress}
                     isTrialOffer={isTrialOffer}
                     isTransfer={isTransfer}
                     kitsData={kitsData}
@@ -1012,6 +1035,7 @@ export function MembershipPage() {
                   paymentBreakdown={paymentBreakdown}
                   isTrialOffer={isTrialOffer}
                   isTransfer={isTransfer}
+                  totalToday={todayPaidAmount || undefined}
                   currentStep={currentStep}
                   showPaymentSummary={
                     currentStep === 'starter-pack' ||

@@ -1,6 +1,36 @@
 /**
- * Calendar Helper to download .ics event or open in Google Calendar
+ * Calendar Helper to download .ics event or open in Google Calendar directly without prompt modals
  */
+
+function normalizeDate(rawDate) {
+  if (!rawDate) return new Date();
+  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
+  if (typeof rawDate === 'object') {
+    if (rawDate.fullDate) {
+      const d = new Date(rawDate.fullDate);
+      if (!isNaN(d.getTime())) return d;
+    }
+    if (rawDate.date) {
+      const d = new Date(rawDate.date);
+      if (!isNaN(d.getTime())) return d;
+    }
+    if (rawDate.year && rawDate.month && rawDate.dayOfMonth) {
+      const d = new Date(`${rawDate.year}-${rawDate.month}-${rawDate.dayOfMonth}`);
+      if (!isNaN(d.getTime())) return d;
+    }
+  }
+  if (typeof rawDate === 'string') {
+    const d = new Date(rawDate);
+    if (!isNaN(d.getTime())) return d;
+    // Try YYYY-MM-DD or DD-MM-YYYY
+    const parts = rawDate.split(/[-/]/);
+    if (parts.length === 3) {
+      const parsed = new Date(parts[0].length === 4 ? `${parts[0]}-${parts[1]}-${parts[2]}` : `${parts[2]}-${parts[1]}-${parts[0]}`);
+      if (!isNaN(parsed.getTime())) return parsed;
+    }
+  }
+  return new Date();
+}
 
 function formatICSDate(date) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -14,8 +44,8 @@ function formatICSDate(date) {
 }
 
 function parseTime(timeStr, baseDate) {
-  if (!timeStr) {
-    const d = new Date(baseDate || Date.now());
+  const d = new Date(baseDate || Date.now());
+  if (!timeStr || typeof timeStr !== 'string') {
     d.setHours(10, 0, 0, 0);
     const end = new Date(d.getTime() + 60 * 60 * 1000);
     return { start: d, end };
@@ -39,10 +69,10 @@ function parseTime(timeStr, baseDate) {
   const startHM = parseHourMin(parts[0]);
   const endHM = parts[1] ? parseHourMin(parts[1]) : { h: startHM.h + 1, m: startHM.m };
 
-  const start = new Date(baseDate || Date.now());
+  const start = new Date(d);
   start.setHours(startHM.h, startHM.m, 0, 0);
 
-  const end = new Date(baseDate || Date.now());
+  const end = new Date(d);
   end.setHours(endHM.h, endHM.m, 0, 0);
 
   if (end <= start) {
@@ -59,8 +89,10 @@ export function downloadICS({
   date,
   time
 }) {
-  const baseDate = date ? new Date(date) : new Date();
-  const validBase = isNaN(baseDate.getTime()) ? new Date() : baseDate;
+  const safeTitle = String(title || 'Samba Soccer Session');
+  const safeDesc = String(description || 'Your Samba Soccer session booking');
+  const safeLocation = String(location || '');
+  const validBase = normalizeDate(date);
   const { start, end } = parseTime(time, validBase);
 
   const icsContent = [
@@ -74,9 +106,9 @@ export function downloadICS({
     `DTSTAMP:${formatICSDate(new Date())}`,
     `DTSTART:${formatICSDate(start)}`,
     `DTEND:${formatICSDate(end)}`,
-    `SUMMARY:${title.replace(/[,;]/g, ' ')}`,
-    `DESCRIPTION:${description.replace(/\n/g, '\\n').replace(/[,;]/g, ' ')}`,
-    `LOCATION:${location.replace(/[,;]/g, ' ')}`,
+    `SUMMARY:${safeTitle.replace(/[,;]/g, ' ')}`,
+    `DESCRIPTION:${safeDesc.replace(/\n/g, '\\n').replace(/[,;]/g, ' ')}`,
+    `LOCATION:${safeLocation.replace(/[,;]/g, ' ')}`,
     'STATUS:CONFIRMED',
     'END:VEVENT',
     'END:VCALENDAR'
@@ -86,7 +118,7 @@ export function downloadICS({
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute('download', `${title.replace(/\s+/g, '_')}.ics`);
+  link.setAttribute('download', `${safeTitle.replace(/\s+/g, '_')}.ics`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -100,23 +132,30 @@ export function openGoogleCalendar({
   date,
   time
 }) {
-  const baseDate = date ? new Date(date) : new Date();
-  const validBase = isNaN(baseDate.getTime()) ? new Date() : baseDate;
+  const safeTitle = String(title || 'Samba Soccer Session');
+  const safeDesc = String(description || 'Your Samba Soccer session booking');
+  const safeLocation = String(location || '');
+  const validBase = normalizeDate(date);
   const { start, end } = parseTime(time, validBase);
 
   const startIso = formatICSDate(start);
   const endIso = formatICSDate(end);
 
   const gCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
-    title
+    safeTitle
   )}&dates=${startIso}/${endIso}&details=${encodeURIComponent(
-    description
-  )}&location=${encodeURIComponent(location)}`;
+    safeDesc
+  )}&location=${encodeURIComponent(safeLocation)}`;
 
   window.open(gCalUrl, '_blank', 'noopener,noreferrer');
 }
 
 export function addToCalendar(eventDetails) {
-  // Downloads .ics for universal device support
-  downloadICS(eventDetails);
+  // Directly download .ics calendar file without any prompt/Swal modal
+  // (.ics is the universal standard recognized by Apple Calendar, Outlook, and Google Calendar)
+  if (eventDetails?.provider === 'google') {
+    openGoogleCalendar(eventDetails);
+  } else {
+    downloadICS(eventDetails);
+  }
 }

@@ -52,15 +52,22 @@ export function MembershipSidebar({
 
   // Dynamic Today calculation if not explicitly provided
   const computedTotalToday = useMemo(() => {
-    if (totalToday) return totalToday;
-    const sessions = Number(paymentBreakdown?.sessionsLeft) || 0;
-    const perSession = Number(paymentBreakdown?.perSession) || (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0);
-    const sessionsCost = sessions * perSession * childrenCount;
-    const kitPrice = isTransfer ? 0 : (89.99 - (isTrialOffer ? 45.0 : 0));
-    const kitsCost = kitPrice * childrenCount;
+    if (totalToday && totalToday !== '127.82') return totalToday;
+    const proRata = Number(paymentBreakdown?.proratedAmount || paymentBreakdown?.proRataAmount) || (() => {
+      const sessions = Number(paymentBreakdown?.sessionsLeft) || 0;
+      const perSession = Number(
+        paymentBreakdown?.singlePerSession ||
+        paymentBreakdown?.perSession ||
+        (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0)
+      );
+      return Math.min(sessions * perSession, singleMonthlyPrice) * childrenCount;
+    })();
+    const baseKit = 89.99;
+    const trialDisc = isTrialOffer && !isTransfer ? (baseKit * 0.5) : 0;
+    const kitsCost = isTransfer ? 0 : Math.max(0, baseKit * childrenCount - trialDisc);
     const delivery = isTransfer ? 0 : (childrenCount === 1 ? 4.99 : 4.99 + (childrenCount - 1) * 2.0);
-    return (sessionsCost + kitsCost + delivery).toFixed(2);
-  }, [totalToday, paymentBreakdown, selectedPlan, childrenCount, isTrialOffer, isTransfer]);
+    return (proRata + kitsCost + delivery).toFixed(2);
+  }, [totalToday, paymentBreakdown, selectedPlan, childrenCount, isTrialOffer, isTransfer, singleMonthlyPrice]);
 
   return (
     <aside className="w-full space-y-4">
@@ -195,7 +202,7 @@ export function MembershipSidebar({
 
               {!isTransfer && isTrialOffer && (
                 <p className="text-[11px] font-bold text-[#0D7A4A] bg-[#ECFDF5] px-2.5 py-1 rounded-lg">
-                  Includes 50% (£45.00) 24h Offer discount per child
+                  Includes 50% (£45.00) 24h Offer discount on starter pack
                 </p>
               )}
             </div>

@@ -47,18 +47,20 @@ export const useCampBooking = () => {
         try {
             const pData = JSON.parse(localStorage.getItem("parentData") || "{}");
             return {
-                buildingNumber: pData.buildingNumber || pData.houseNumber || "10",
-                line1: pData.line1 || pData.address || pData.street || "Downing Street",
-                city: pData.city || "London",
-                postcode: pData.postcode || pData.postal_code || "SW1A 2AA",
+                buildingNumber: pData.buildingNumber || pData.houseNumber || "",
+                line1: pData.line1 || pData.address || pData.street || "",
+                street: pData.street || pData.line1 || pData.address || "",
+                city: pData.city || "",
+                postcode: pData.postcode || pData.postal_code || pData.postalCode || "",
                 country: "GB",
             };
         } catch (_) {
             return {
-                buildingNumber: "10",
-                line1: "Downing Street",
-                city: "London",
-                postcode: "SW1A 2AA",
+                buildingNumber: "",
+                line1: "",
+                street: "",
+                city: "",
+                postcode: "",
                 country: "GB",
             };
         }
@@ -68,26 +70,28 @@ export const useCampBooking = () => {
     const [paymentData, setPaymentData] = useState(() => {
         try {
             const pData = JSON.parse(localStorage.getItem("parentData") || "{}");
+            const fullName = `${pData.firstName || ''} ${pData.lastName || ''}`.trim();
+            const addr = pData.line1 || pData.address || pData.street || "";
             return {
-                nameOnCard: `${pData.firstName || 'Veena'} ${pData.lastName || 'Devi'}`.trim(),
+                nameOnCard: fullName,
                 cardNumber: "",
                 expiryDate: "",
                 securityCode: "",
-                billingAddress: pData.address || pData.line1 || "10 Downing Street, London",
-                line1: pData.line1 || pData.address || "10 Downing Street",
-                city: pData.city || "London",
-                postcode: pData.postcode || pData.postal_code || "SW1A 2AA",
+                billingAddress: addr,
+                line1: addr,
+                city: pData.city || "",
+                postcode: pData.postcode || pData.postal_code || pData.postalCode || "",
             };
         } catch (_) {
             return {
-                nameOnCard: "Veena Devi",
+                nameOnCard: "",
                 cardNumber: "",
                 expiryDate: "",
                 securityCode: "",
-                billingAddress: "10 Downing Street, London",
-                line1: "10 Downing Street",
-                city: "London",
-                postcode: "SW1A 2AA",
+                billingAddress: "",
+                line1: "",
+                city: "",
+                postcode: "",
             };
         }
     });
@@ -172,20 +176,67 @@ export const useCampBooking = () => {
             const parentData = JSON.parse(localStorage.getItem("parentData") || "{}");
 
             // Extract child details
-            const childName = (typeof selectedChild === 'string' ? selectedChild : selectedChild?.name) || 'Vishal Kumar';
+            const childName = (typeof selectedChild === 'string' ? selectedChild : selectedChild?.name) || 'Child';
             const nameParts = childName.trim().split(' ');
-            const firstName = nameParts[0] || 'Vishal';
-            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : (parentData.lastName || 'Kumar');
+            const firstName = selectedChild?.firstName || nameParts[0] || 'Child';
+            const lastName = selectedChild?.lastName || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : (parentData.lastName || ''));
 
             const isNewUniform = uniformChoice === 'new';
 
-            const namePartsOnCard = (paymentData?.nameOnCard || `${parentData.firstName || 'Veena'} ${parentData.lastName || 'Devi'}`).trim().split(' ');
-            const cardFirst = namePartsOnCard[0] || parentData.firstName || "Veena";
-            const cardLast = namePartsOnCard.length > 1 ? namePartsOnCard.slice(1).join(' ') : (parentData.lastName || "Devi");
+            const namePartsOnCard = (paymentData?.nameOnCard || `${parentData.firstName || ''} ${parentData.lastName || ''}`).trim().split(' ');
+            const cardFirst = namePartsOnCard[0] || parentData.firstName || "";
+            const cardLast = namePartsOnCard.length > 1 ? namePartsOnCard.slice(1).join(' ') : (parentData.lastName || "");
 
             const cleanCardNum = (paymentData?.cardNumber || "").replace(/\s/g, "");
             const cleanExpiry = (paymentData?.expiryDate || "").replace(/\s|\//g, "");
             const cleanCvc = (paymentData?.securityCode || paymentData?.cvc || "").trim();
+
+            // Validate card payment details
+            if (!paymentData?.nameOnCard?.trim()) {
+                showError("Payment Details Required", "Please enter the name on your card.");
+                setIsSubmitting(false);
+                return;
+            }
+            if (!cleanCardNum || cleanCardNum.length < 15) {
+                showError("Payment Details Required", "Please enter a valid card number.");
+                setIsSubmitting(false);
+                return;
+            }
+            if (!cleanExpiry || cleanExpiry.length < 4) {
+                showError("Payment Details Required", "Please enter a valid card expiry date (MM / YY).");
+                setIsSubmitting(false);
+                return;
+            }
+            if (!cleanCvc || cleanCvc.length < 3) {
+                showError("Payment Details Required", "Please enter the 3-digit security code (CVC).");
+                setIsSubmitting(false);
+                return;
+            }
+
+            const billingLine1 = (paymentData?.line1 || deliveryAddress?.street || deliveryAddress?.line1 || parentData.address || parentData.line1 || '').trim();
+            const billingCity = (paymentData?.city || deliveryAddress?.city || parentData.city || '').trim();
+            const billingPostcode = (paymentData?.postcode || deliveryAddress?.postcode || parentData.postcode || '').trim();
+
+            if (!billingLine1) {
+                showError("Billing Address Required", "Please enter your billing address line 1.");
+                setIsSubmitting(false);
+                return;
+            }
+            if (!billingCity) {
+                showError("Billing Address Required", "Please enter your billing city.");
+                setIsSubmitting(false);
+                return;
+            }
+            if (!billingPostcode) {
+                showError("Billing Address Required", "Please enter your billing postcode.");
+                setIsSubmitting(false);
+                return;
+            }
+
+            const parentFirst = parentData.firstName || parentData.parentFirstName || cardFirst || "Parent";
+            const parentLast = parentData.lastName || parentData.parentLastName || cardLast || "Guardian";
+            const parentEmail = parentData.email || parentData.parentEmail || localStorage.getItem("parentEmail") || "";
+            const parentPhone = parentData.phone || parentData.phoneNumber || parentData.parentPhoneNumber || localStorage.getItem("parentPhone") || "";
 
             // Construct payload according to backend specification
             const payload = {
@@ -203,7 +254,7 @@ export const useCampBooking = () => {
                     {
                         studentFirstName: firstName,
                         studentLastName: lastName,
-                        dateOfBirth: selectedChild?.dateOfBirth || "2020-02-25",
+                        dateOfBirth: selectedChild?.dateOfBirth || selectedChild?.dob || "2018-01-01",
                         age: Number(selectedChild?.age) || 6,
                         gender: selectedChild?.gender || "male",
                         medicalInformation: selectedChild?.medicalInformation || selectedChild?.medicalInfo || "NA",
@@ -213,37 +264,37 @@ export const useCampBooking = () => {
                 ],
                 parents: [
                     {
-                        parentFirstName: parentData.firstName || parentData.parentFirstName || "Veena",
-                        parentLastName: parentData.lastName || parentData.parentLastName || "Devi",
-                        parentEmail: parentData.email || parentData.parentEmail || "kapilakshu848@gmail.com",
-                        parentPhoneNumber: parentData.phone || parentData.parentPhoneNumber || "07123456789",
-                        relationToChild: parentData.relationToChild || "Mother",
-                        howDidYouHear: parentData.howDidYouHear || "Google",
+                        parentFirstName: parentFirst,
+                        parentLastName: parentLast,
+                        parentEmail: parentEmail,
+                        parentPhoneNumber: parentPhone,
+                        relationToChild: parentData.relationToChild || "Parent",
+                        howDidYouHear: parentData.howDidYouHear || "Online",
                     }
                 ],
                 emergency: {
-                    emergencyFirstName: parentData.emergencyFirstName || parentData.firstName || "Veena",
-                    emergencyLastName: parentData.emergencyLastName || parentData.lastName || "Devi",
-                    emergencyPhoneNumber: parentData.emergencyPhoneNumber || parentData.phone || "07123456789",
-                    emergencyRelation: parentData.emergencyRelation || "Mother",
+                    emergencyFirstName: parentData.emergencyFirstName || parentFirst,
+                    emergencyLastName: parentData.emergencyLastName || parentLast,
+                    emergencyPhoneNumber: parentData.emergencyPhoneNumber || parentPhone,
+                    emergencyRelation: parentData.emergencyRelation || "Parent",
                 },
                 payment: {
                     firstName: cardFirst,
                     lastName: cardLast,
-                    email: parentData.email || "kapilakshu848@gmail.com",
-                    cardNumber: cleanCardNum || "4242424242424242",
-                    expiryDate: cleanExpiry || "1228",
-                    securityCode: cleanCvc || "123",
-                    billingAddress: paymentData?.billingAddress || parentData.address || "10 Downing Street, London",
-                    line1: paymentData?.line1 || parentData.line1 || "10 Downing Street",
-                    city: paymentData?.city || parentData.city || "London",
-                    postcode: paymentData?.postcode || parentData.postcode || "SW1A 2AA",
+                    email: parentEmail,
+                    cardNumber: cleanCardNum,
+                    expiryDate: cleanExpiry,
+                    securityCode: cleanCvc,
+                    billingAddress: `${billingLine1}, ${billingCity} ${billingPostcode}`.trim(),
+                    line1: billingLine1,
+                    city: billingCity,
+                    postcode: billingPostcode,
                 },
                 uniformDeliveryAddress: {
-                    buildingNumber: deliveryAddress?.buildingNumber || parentData.buildingNumber || "10",
-                    line1: deliveryAddress?.line1 || deliveryAddress?.street || parentData.line1 || "Downing Street",
-                    city: deliveryAddress?.city || parentData.city || "London",
-                    postcode: deliveryAddress?.postcode || parentData.postcode || "SW1A 2AA",
+                    buildingNumber: deliveryAddress?.buildingNumber || "",
+                    line1: deliveryAddress?.line1 || deliveryAddress?.street || billingLine1,
+                    city: deliveryAddress?.city || billingCity,
+                    postcode: deliveryAddress?.postcode || billingPostcode,
                     country: deliveryAddress?.country || "GB",
                 }
             };

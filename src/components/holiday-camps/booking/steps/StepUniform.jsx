@@ -1,5 +1,6 @@
-import React from 'react';
-import { ArrowLeft, ArrowRight, Check, MapPin, Shirt } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, MapPin, Shirt, Search, Loader2 } from 'lucide-react';
+import { getAddressesByPostcode } from '../../../../commom/getAddressesByPostcode';
 
 const SIZES = [
     { id: 'S', label: 'S', age: '4–5 yrs' },
@@ -24,13 +25,95 @@ const StepUniform = ({
     const isExisting = uniformChoice === 'existing';
     const childName = (typeof selectedChild === 'string' && selectedChild) || selectedChild?.firstName || '';
 
+    const [postcodeInput, setPostcodeInput] = useState(deliveryAddress?.postcode || '');
+    const [addressLine, setAddressLine] = useState(deliveryAddress?.street || deliveryAddress?.line1 || '');
+    const [cityLine, setCityLine] = useState(deliveryAddress?.city || '');
+    const [buildingNumber, setBuildingNumber] = useState(deliveryAddress?.buildingNumber || '');
+    const [addressLoading, setAddressLoading] = useState(false);
+    const [addressError, setAddressError] = useState('');
+    const [addressList, setAddressList] = useState([]);
+    const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+    const [isEditingAddress, setIsEditingAddress] = useState(false);
+
     const handleAddressChange = (field, value) => {
+        if (field === 'postcode') setPostcodeInput(value);
+        if (field === 'street' || field === 'line1') setAddressLine(value);
+        if (field === 'city') setCityLine(value);
+        if (field === 'buildingNumber') setBuildingNumber(value);
+
         if (setDeliveryAddress) {
             setDeliveryAddress((prev) => ({
                 ...(prev || {}),
                 [field]: value,
             }));
         }
+    };
+
+    const handleFindAddress = async () => {
+        const clean = (postcodeInput || '').trim();
+        if (!clean) {
+            setAddressError('Please enter a postcode');
+            return;
+        }
+        setAddressLoading(true);
+        setAddressError('');
+        setShowAddressDropdown(false);
+        try {
+            const res = await getAddressesByPostcode(clean);
+            if (res?.success && Array.isArray(res.addresses) && res.addresses.length > 0) {
+                setAddressList(res.addresses);
+                setShowAddressDropdown(true);
+                setIsEditingAddress(false);
+            } else {
+                setAddressError(res?.message || 'No addresses found for this postcode.');
+                setShowAddressDropdown(false);
+                setIsEditingAddress(true);
+            }
+        } catch (err) {
+            setAddressError(err?.message || 'Could not fetch addresses for this postcode.');
+            setShowAddressDropdown(false);
+            setIsEditingAddress(true);
+        } finally {
+            setAddressLoading(false);
+        }
+    };
+
+    const handleSelectAddress = (addr) => {
+        const street = addr.line1 || addr.address || '';
+        const city = addr.city || '';
+        const code = addr.postcode || postcodeInput;
+        const bNo = addr.buildingNumber || '';
+        setAddressLine(street);
+        setCityLine(city);
+        setPostcodeInput(code);
+        setBuildingNumber(bNo);
+        if (setDeliveryAddress) {
+            setDeliveryAddress({
+                buildingNumber: bNo,
+                street,
+                line1: street,
+                city,
+                postcode: code,
+                country: 'GB'
+            });
+        }
+        setShowAddressDropdown(false);
+        setIsEditingAddress(false);
+    };
+
+    const handleSaveManualAddress = (e) => {
+        if (e) e.preventDefault();
+        if (setDeliveryAddress) {
+            setDeliveryAddress({
+                buildingNumber,
+                street: addressLine,
+                line1: addressLine,
+                city: cityLine,
+                postcode: postcodeInput,
+                country: 'GB'
+            });
+        }
+        setIsEditingAddress(false);
     };
 
     return (
@@ -153,70 +236,212 @@ const StepUniform = ({
                         </div>
 
                         {/* Delivery Address */}
-                        <div className="pt-4 border-t border-[#E4E9F4]">
-                            <div className="flex items-center gap-2 mb-1.5">
+                        <div className="pt-4 border-t border-[#E4E9F4] space-y-3.5">
+                            <div className="flex items-center gap-2 mb-1">
                                 <MapPin size={16} className="text-[#042C89]" />
                                 <h5 className="text-[15px] font-bold text-[#042C89]">
                                     Uniform delivery address
                                 </h5>
                             </div>
-                            <p className="text-[12px] text-[#797A88] mb-4">
+                            <p className="text-[12px] text-[#797A88]">
                                 We&apos;ll post the kit directly to your door before camp starts.
                             </p>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                                        Building / Flat No.
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="e.g. 14B or Flat 2"
-                                        value={deliveryAddress?.buildingNumber || ''}
-                                        onChange={(e) => handleAddressChange('buildingNumber', e.target.value)}
-                                        className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                                        Street Address
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="e.g. High Street"
-                                        value={deliveryAddress?.street || ''}
-                                        onChange={(e) => handleAddressChange('street', e.target.value)}
-                                        className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                                        Town / City
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="e.g. London"
-                                        value={deliveryAddress?.city || ''}
-                                        onChange={(e) => handleAddressChange('city', e.target.value)}
-                                        className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                                        Postcode
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="e.g. SW19 1NX"
-                                        value={deliveryAddress?.postcode || ''}
-                                        onChange={(e) => handleAddressChange('postcode', e.target.value)}
-                                        className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition uppercase"
-                                    />
+                            {/* Search Location by Postcode (Weekly Class style) */}
+                            <div className="space-y-2">
+                                <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide">
+                                    Search address by postcode
+                                </label>
+                                <div className="flex gap-2">
+                                    <div className="relative flex-1">
+                                        <MapPin className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                        <input
+                                            type="text"
+                                            value={postcodeInput}
+                                            onChange={(e) => {
+                                                setPostcodeInput(e.target.value.toUpperCase());
+                                                setAddressError('');
+                                            }}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    handleFindAddress();
+                                                }
+                                            }}
+                                            placeholder="e.g. SW19 1NX"
+                                            className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] uppercase outline-none focus:border-[#042C89] focus:bg-white transition"
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleFindAddress}
+                                        disabled={addressLoading || !postcodeInput.trim()}
+                                        className="h-11 px-5 rounded-xl bg-[#042C89] hover:bg-[#032066] disabled:opacity-50 text-white font-bold text-xs sm:text-[13px] flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                                    >
+                                        {addressLoading ? (
+                                            <>
+                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                <span>Searching...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Search className="w-3.5 h-3.5" />
+                                                <span>Find address</span>
+                                            </>
+                                        )}
+                                    </button>
                                 </div>
                             </div>
+
+                            {/* Address dropdown */}
+                            {showAddressDropdown && addressList.length > 0 && (
+                                <div className="bg-white rounded-2xl border border-[#CBD5E1] p-3 shadow-md space-y-2 animate-fadeIn">
+                                    <div className="flex items-center justify-between">
+                                        <p className="text-xs font-bold text-[#042C89]">
+                                            Select your address ({addressList.length} found):
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setShowAddressDropdown(false);
+                                                setIsEditingAddress(true);
+                                            }}
+                                            className="text-xs text-[#00A6E3] hover:underline font-bold cursor-pointer"
+                                        >
+                                            Enter manually
+                                        </button>
+                                    </div>
+                                    <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200">
+                                        {addressList.map((addr, idx) => (
+                                            <button
+                                                key={idx}
+                                                type="button"
+                                                onClick={() => handleSelectAddress(addr)}
+                                                className="w-full text-left px-3 py-2.5 hover:bg-[#EBF7FD] transition-colors text-xs font-medium text-[#1E1E2E] flex items-center justify-between group cursor-pointer"
+                                            >
+                                                <span className="truncate">{addr.address || `${addr.line1}, ${addr.city}`}</span>
+                                                <span className="text-[#00A6E3] font-bold opacity-0 group-hover:opacity-100 text-xs shrink-0 ml-2">
+                                                    Select
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Address error */}
+                            {addressError && (
+                                <div className="bg-red-50 border border-red-200 text-red-600 rounded-xl p-3 text-xs font-semibold flex items-center justify-between gap-2">
+                                    <span>{addressError}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setAddressError('');
+                                            setIsEditingAddress(true);
+                                        }}
+                                        className="text-xs underline font-bold hover:text-red-800 shrink-0 cursor-pointer"
+                                    >
+                                        Enter manually
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Confirmed / Selected Address display */}
+                            {(addressLine || deliveryAddress?.street || deliveryAddress?.line1) && !isEditingAddress && !showAddressDropdown && (
+                                <div className="bg-[#F8FAFC] rounded-xl p-3.5 border border-[#D9DEEF] flex items-center justify-between gap-3 text-xs">
+                                    <div>
+                                        <span className="font-bold text-[#042C89] block">Selected delivery address:</span>
+                                        <p className="text-[#34353B] font-medium mt-0.5">
+                                            {[deliveryAddress?.buildingNumber || buildingNumber, deliveryAddress?.street || addressLine, deliveryAddress?.city || cityLine, deliveryAddress?.postcode || postcodeInput].filter(Boolean).join(', ')}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditingAddress(true)}
+                                        className="text-xs font-bold text-[#00A6E3] hover:underline cursor-pointer shrink-0"
+                                    >
+                                        Edit
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Manual address entry form (editable or fallback) */}
+                            {isEditingAddress && (
+                                <div className="bg-white rounded-2xl border border-[#CBD5E1] p-4 space-y-3 animate-fadeIn">
+                                    <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+                                        <span className="text-xs font-bold text-[#042C89]">Enter address details</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsEditingAddress(false)}
+                                            className="text-xs text-[#797A88] hover:text-[#042C89] cursor-pointer"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                                Building / Flat No.
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="e.g. 14B or Flat 2"
+                                                value={buildingNumber}
+                                                onChange={(e) => handleAddressChange('buildingNumber', e.target.value)}
+                                                className="w-full h-10 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                                Street Address *
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="e.g. High Street"
+                                                value={addressLine}
+                                                onChange={(e) => handleAddressChange('street', e.target.value)}
+                                                className="w-full h-10 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                                Town / City *
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="e.g. London"
+                                                value={cityLine}
+                                                onChange={(e) => handleAddressChange('city', e.target.value)}
+                                                className="w-full h-10 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                                Postcode *
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="e.g. SW19 1NX"
+                                                value={postcodeInput}
+                                                onChange={(e) => handleAddressChange('postcode', e.target.value.toUpperCase())}
+                                                className="w-full h-10 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition uppercase"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-end pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={handleSaveManualAddress}
+                                            className="px-5 py-2 text-xs font-bold bg-[#042C89] text-white rounded-full hover:bg-[#032066] transition cursor-pointer"
+                                        >
+                                            Save Address
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

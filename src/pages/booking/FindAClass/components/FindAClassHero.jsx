@@ -112,7 +112,7 @@ export function FindAClassHero({
             {/* Right: kids */}
           </div>
           <div className="find-a-class-hero-kids absolute hidden lg:block right-[140px] -top-16 z-10">
-            <div className="w-full max-w-[400px] lg:max-w-[380px] lg:-mr-4">
+            <div className="w-full max-w-[450px] lg:max-w-[380px] lg:-mr-4">
               <img
                 src="/images/find-a-class/hero-kids.png"
                 alt="Kids playing Samba football with cones and balls"

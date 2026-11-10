@@ -253,7 +253,7 @@ const Login = () => {
 
         {/* Keep me logged in + Forgot password */}
         <div className="flex items-center justify-between gap-3 mt-4 mb-6">
-          <label className="flex items-center gap-3 cursor-pointer select-none text-[#34353B] font-bold text-[14px] sm:text-[16px]">
+          <label className="flex items-center gap-3 cursor-pointer select-none text-[#34353B] font-bold text-[13px] ">
             <input
               type="checkbox"
               name="remember"
@@ -276,7 +276,7 @@ const Login = () => {
           </label>
           <Link
             to="/auth/forgot-password"
-            className="text-[#00A6E3] hover:underline font-bold text-[14px] sm:text-[16px] whitespace-nowrap"
+            className="text-[#00A6E3] hover:underline font-bold text-[13px]  whitespace-nowrap"
           >
             Forgot password?
           </Link>
@@ -286,7 +286,7 @@ const Login = () => {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3.5 px-6 min-h-[64px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[18px] sm:text-[20px] flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+          className="w-full py-3.5 px-6 min-h-[64px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[17px]  flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
         >
           {loading && (
             <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
@@ -313,7 +313,7 @@ const Login = () => {
       <button
         type="button"
         onClick={() => setIsTextCodeModalOpen(true)}
-        className="w-full py-3 min-h-[60px] px-6 rounded-full border-2 border-[#042C89] text-[#042C89] bg-white hover:bg-gray-50 font-bold text-[16px] sm:text-[18px] flex items-center justify-center gap-2.5 transition cursor-pointer"
+        className="w-full py-3 min-h-[60px] px-6 rounded-full border-2 border-[#042C89] text-[#042C89] bg-white hover:bg-gray-50 font-bold text-[15px]  flex items-center justify-center gap-2.5 transition cursor-pointer"
       >
         <img
           src="/Samba-connect-images/icon-phone-navy.png"
@@ -330,7 +330,7 @@ const Login = () => {
       />
 
       {/* New to Samba */}
-      <div className="mt-10 text-center text-[16px] text-[#797A88]">
+      <div className="mt-10 text-center text-[14px] text-[#797A88]">
         <div>New to Samba?</div>
         <Link
           to="/book-free-trial"

@@ -162,10 +162,8 @@ export function Step3StartDate({
     const baseLessonPrice = selectedPlan?.priceLesson
       ? Number(selectedPlan.priceLesson)
       : baseMonthlyPrice / 4;
-    const totalLessonPrice = baseLessonPrice * count;
-
-    // Prorated total for today
-    const proratedAmount = (sessionsThisMonth * totalLessonPrice).toFixed(2);
+    const singleChildProRata = Math.min(sessionsThisMonth * baseLessonPrice, baseMonthlyPrice);
+    const totalProRata = Number((singleChildProRata * count).toFixed(2));
 
     // Next month for 1st direct debit
     const nextMonthIdx = (startMonth + 1) % 12;
@@ -174,9 +172,12 @@ export function Step3StartDate({
     return {
       sessionsLeft: sessionsThisMonth,
       monthName,
-      perSession: totalLessonPrice.toFixed(2),
+      perSession: baseLessonPrice.toFixed(2),
       singlePerSession: baseLessonPrice.toFixed(2),
-      proratedAmount,
+      totalPerSession: (baseLessonPrice * count).toFixed(2),
+      singleProRata: singleChildProRata.toFixed(2),
+      proratedAmount: totalProRata.toFixed(2),
+      proRataAmount: totalProRata,
       nextMonthDirectDebit: `1 ${nextMonthAbbr}`,
       monthlyPrice: totalMonthlyPrice,
       duration
@@ -281,7 +282,7 @@ export function Step3StartDate({
                   Today
                 </p>
                 <p className="text-[#797A88] text-[13px] sm:text-[14px] mt-1 font-normal leading-normal">
-                  {paymentBreakdown.sessionsLeft} session{paymentBreakdown.sessionsLeft > 1 ? 's' : ''} left in {paymentBreakdown.monthName} ({paymentBreakdown.sessionsLeft} × £{paymentBreakdown.perSession})
+                  {paymentBreakdown.sessionsLeft} session{paymentBreakdown.sessionsLeft > 1 ? 's' : ''} left in {paymentBreakdown.monthName} ({paymentBreakdown.sessionsLeft} × £{paymentBreakdown.perSession}{count > 1 ? ` × ${count} children` : ''})
                 </p>
               </div>
               <span className="font-extrabold text-[16px] sm:text-[17px] text-[#042C89] shrink-0">

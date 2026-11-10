@@ -211,7 +211,7 @@ const SetPassword = () => {
 
       {/* RIGHT SECTION: FORM */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-12 bg-white min-h-screen">
-        <div className="w-full max-w-[400px] animate-fadeIn">
+        <div className="w-full max-w-[450px] animate-fadeIn">
           {/* Heading */}
           <div className="mb-8">
             <h2 className="text-[30px] sm:text-[34px] font-bold font-recline text-[#1E1E2E] leading-tight mb-2">

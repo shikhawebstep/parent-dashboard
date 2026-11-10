@@ -162,11 +162,11 @@ const StepCheckAndPay = ({
                     {/* Name on card */}
                     <div>
                         <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                            Name on card
+                            Name on card *
                         </label>
                         <input
                             type="text"
-                            placeholder="e.g. Veena Devi"
+                            placeholder="e.g. John Doe"
                             value={paymentData?.nameOnCard || ''}
                             onChange={(e) => handlePaymentChange('nameOnCard', e.target.value)}
                             className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
@@ -176,7 +176,7 @@ const StepCheckAndPay = ({
                     {/* Card number */}
                     <div>
                         <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                            Card number
+                            Card number *
                         </label>
                         <div className="relative">
                             <input
@@ -191,11 +191,11 @@ const StepCheckAndPay = ({
                         </div>
                     </div>
 
-                    {/* Expiry, CVC & Billing Postcode */}
-                    <div className="grid grid-cols-3 gap-3">
+                    {/* Expiry & CVC */}
+                    <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                                Expiry
+                                Expiry (MM / YY) *
                             </label>
                             <input
                                 type="text"
@@ -209,7 +209,7 @@ const StepCheckAndPay = ({
 
                         <div>
                             <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                                CVC / CVV
+                                CVC / CVV *
                             </label>
                             <input
                                 type="password"
@@ -220,17 +220,46 @@ const StepCheckAndPay = ({
                                 className="w-full h-11 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] text-center outline-none focus:border-[#042C89] focus:bg-white transition"
                             />
                         </div>
+                    </div>
 
+                    {/* Billing address line 1 */}
+                    <div>
+                        <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                            Billing Address Line 1 *
+                        </label>
+                        <input
+                            type="text"
+                            placeholder="e.g. 10 High Street"
+                            value={paymentData?.line1 || ''}
+                            onChange={(e) => handlePaymentChange('line1', e.target.value)}
+                            className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                        />
+                    </div>
+
+                    {/* City & Postcode */}
+                    <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
-                                Postcode
+                                Town / City *
                             </label>
                             <input
                                 type="text"
-                                placeholder="Postcode"
+                                placeholder="e.g. London"
+                                value={paymentData?.city || ''}
+                                onChange={(e) => handlePaymentChange('city', e.target.value)}
+                                className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-bold text-[#042C89] uppercase tracking-wide mb-1">
+                                Postcode *
+                            </label>
+                            <input
+                                type="text"
+                                placeholder="e.g. SW19 1NX"
                                 value={paymentData?.postcode || ''}
                                 onChange={(e) => handlePaymentChange('postcode', e.target.value.toUpperCase())}
-                                className="w-full h-11 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] text-center uppercase outline-none focus:border-[#042C89] focus:bg-white transition"
+                                className="w-full h-11 px-3.5 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[13px] font-medium text-[#042C89] uppercase outline-none focus:border-[#042C89] focus:bg-white transition"
                             />
                         </div>
                     </div>

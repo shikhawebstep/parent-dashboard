@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Clock, MapPin, Calendar, Check, AlertCircle } from "lucide-react";
 import Loader from "../../components/Loader";
 import CantMakeItModal from "../../components/modals/CantMakeItModal";
+import { addToCalendar } from "../../utils/calendarHelper";
 
 const CARD = "bg-white rounded-[26px] p-6 lg:p-8 lg:pb-5 border border-[#042C89]/10 shadow-xs";
 const LABEL = "text-[11px] font-bold text-[#00A6E3] uppercase";
@@ -131,7 +132,7 @@ const AccountInformation = () => {
       : "";
   }, [homeData?.nextSession]);
 
-  // Calendar event download (.ics)
+  // Calendar event download (.ics or Google Calendar)
   const handleAddToCalendar = () => {
     if (!homeData?.nextSession) return;
     const session = homeData.nextSession;
@@ -144,26 +145,30 @@ const AccountInformation = () => {
       session.detailsLine ? ` · ${session.detailsLine}` : ""
     } at ${location}`;
 
-    const icsData = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//Samba Connect//Dashboard//EN",
-      "BEGIN:VEVENT",
-      `SUMMARY:${summary}`,
-      `DESCRIPTION:${description}`,
-      `LOCATION:${location}`,
-      "END:VEVENT",
-      "END:VCALENDAR",
-    ].join("\n");
-
-    const blob = new Blob([icsData], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${child.toLowerCase()}-session.ics`;
-    a.click();
-    URL.revokeObjectURL(url);
+    addToCalendar({
+      title: summary,
+      description,
+      location,
+      date: session.sessionDate?.fullDate || session.date || session.rawDate || session.startDate,
+      time: session.time || session.detailsLine
+    });
   };
+
+  // Check if next session is a trial session
+  const isTrialNextSession = useMemo(() => {
+    if (!homeData?.nextSession) return false;
+    const s = homeData.nextSession;
+    const type = (s.type || s.bookingType || s.serviceType || '').toLowerCase();
+    const title = (s.title || '').toLowerCase();
+    const badge = (s.badge || '').toLowerCase();
+    return Boolean(
+      s.isTrial ||
+      type.includes('trial') ||
+      title.includes('trial') ||
+      title.includes('free trial') ||
+      badge.includes('trial')
+    );
+  }, [homeData?.nextSession]);
 
   // Class credits count
   const totalCredits = useMemo(() => {
@@ -345,7 +350,7 @@ const AccountInformation = () => {
                   </a>
                 ) : null}
 
-                {nextSession.canCancel !== false && (
+                {!isTrialNextSession && nextSession.canCancel !== false && (
                   <button
                     type="button"
                     onClick={() => setIsCantMakeItOpen(true)}

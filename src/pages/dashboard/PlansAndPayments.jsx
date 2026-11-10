@@ -70,27 +70,66 @@ const PlansAndPayments = () => {
         } catch (_) {}
       }
 
+      let list = [];
       if (res.ok) {
         const json = await res.json();
-        const list = json?.bookings || json?.data?.bookings || json?.data || [];
-        setBookings(Array.isArray(list) ? list : []);
-      } else {
-        const errJson = await res.json().catch(() => null);
-        setError(errJson?.message || errJson?.error || `Request failed (${res.status})`);
+        list = json?.bookings || json?.data?.bookings || json?.data || [];
       }
-    } catch (err) {
-      if (!primaryBase.includes('localhost:5000')) {
+
+      // If /plans-payments endpoint returned empty or failed, fetch from /my-bookings
+      if (!Array.isArray(list) || list.length === 0) {
         try {
-          const localRes = await fetch('http://localhost:5000/api/parent/plans-payments', requestOptions);
-          if (localRes.ok) {
-            const json = await localRes.json();
-            const list = json?.bookings || json?.data?.bookings || json?.data || [];
-            setBookings(Array.isArray(list) ? list : []);
-            setLoading(false);
-            return;
+          const fbRes = await fetch(`${primaryBase}api/parent/my-bookings`, requestOptions);
+          if (fbRes.ok) {
+            const fbJson = await fbRes.json();
+            const d = fbJson?.data?.bookings || fbJson?.data || fbJson?.bookings || [];
+            if (Array.isArray(d)) {
+              list = d;
+            } else if (d && typeof d === 'object') {
+              list = [
+                ...(d.upcomingBookings || d.upcoming || []),
+                ...(d.pastBookings || d.past || []),
+                ...(d.cancelledBookings || d.cancelled || []),
+                ...(Array.isArray(d.bookings) ? d.bookings : [])
+              ];
+            }
           }
         } catch (_) {}
       }
+
+      setBookings(Array.isArray(list) ? list : []);
+      if (!Array.isArray(list) || list.length === 0) {
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => null);
+          setError(errJson?.message || errJson?.error || `Request failed (${res.status})`);
+        }
+      } else {
+        setError(null);
+      }
+    } catch (err) {
+      try {
+        const fbRes = await fetch(`${primaryBase}api/parent/my-bookings`, requestOptions);
+        if (fbRes.ok) {
+          const fbJson = await fbRes.json();
+          const d = fbJson?.data?.bookings || fbJson?.data || fbJson?.bookings || [];
+          let list = [];
+          if (Array.isArray(d)) {
+            list = d;
+          } else if (d && typeof d === 'object') {
+            list = [
+              ...(d.upcomingBookings || d.upcoming || []),
+              ...(d.pastBookings || d.past || []),
+              ...(d.cancelledBookings || d.cancelled || [])
+            ];
+          }
+          if (list.length > 0) {
+            setBookings(list);
+            setError(null);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (_) {}
       setError(err?.message || 'Failed to fetch plans and payments.');
     } finally {
       setLoading(false);

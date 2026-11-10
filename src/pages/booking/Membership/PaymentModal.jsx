@@ -7,15 +7,31 @@ export function PaymentModal({
   onClose,
   totalToday = '127.82',
   onPay,
-  isProcessing = false
+  isProcessing = false,
+  deliveryAddress = {}
 }) {
   const [nameOnCard, setNameOnCard] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvc, setCvc] = useState('');
   const [country, setCountry] = useState('United Kingdom');
-  const [zipCode, setZipCode] = useState('');
+  const [line1, setLine1] = useState(deliveryAddress?.street || deliveryAddress?.line1 || '');
+  const [city, setCity] = useState(deliveryAddress?.city || '');
+  const [zipCode, setZipCode] = useState(deliveryAddress?.postcode || deliveryAddress?.postalCode || '');
   const [error, setError] = useState('');
+
+  // Sync initial address if changed
+  React.useEffect(() => {
+    if (deliveryAddress?.street || deliveryAddress?.line1) {
+      setLine1((prev) => prev || deliveryAddress?.street || deliveryAddress?.line1 || '');
+    }
+    if (deliveryAddress?.city) {
+      setCity((prev) => prev || deliveryAddress.city);
+    }
+    if (deliveryAddress?.postcode || deliveryAddress?.postalCode) {
+      setZipCode((prev) => prev || deliveryAddress.postcode || deliveryAddress.postalCode);
+    }
+  }, [deliveryAddress]);
 
   if (!isOpen) return null;
 
@@ -59,6 +75,14 @@ export function PaymentModal({
       setError('Please enter a valid 3-digit CVC');
       return;
     }
+    if (!line1.trim()) {
+      setError('Please enter billing address (Line 1)');
+      return;
+    }
+    if (!city.trim()) {
+      setError('Please enter billing city');
+      return;
+    }
     if (!zipCode.trim()) {
       setError('Please enter billing postcode / zip code');
       return;
@@ -74,8 +98,11 @@ export function PaymentModal({
         expiry: expiry.trim(),
         cvc: cvc.trim(),
         country: country || 'United Kingdom',
-        zipCode: zipCode.trim(),
-        postCode: zipCode.trim()
+        line1: line1.trim(),
+        city: city.trim(),
+        postalCode: zipCode.trim(),
+        postCode: zipCode.trim(),
+        zipCode: zipCode.trim()
       });
     }
   };
@@ -86,6 +113,10 @@ export function PaymentModal({
         method: 'apple_pay',
         nameOnCard: nameOnCard.trim() || 'Apple Pay User',
         country: country || 'United Kingdom',
+        line1: line1.trim() || '10 Downing Street',
+        city: city.trim() || 'London',
+        postalCode: zipCode.trim() || 'SW1A 2AA',
+        postCode: zipCode.trim() || 'SW1A 2AA',
         zipCode: zipCode.trim() || 'SW1A 2AA'
       });
     }
@@ -204,16 +235,29 @@ export function PaymentModal({
             </div>
           </div>
 
+          <div>
+            <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
+              Address Line 1 *
+            </label>
+            <input
+              type="text"
+              value={line1}
+              onChange={(e) => setLine1(e.target.value)}
+              placeholder="e.g. 12 Merton Road"
+              className="w-full h-11 px-4 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#0B2A8A]"
+            />
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
-                Country
+                City *
               </label>
               <input
                 type="text"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                placeholder="United Kingdom"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. London"
                 className="w-full h-11 px-4 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#0B2A8A]"
               />
             </div>
@@ -229,6 +273,19 @@ export function PaymentModal({
                 className="w-full h-11 px-4 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#0B2A8A]"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#0B2A8A] mb-1.5">
+              Country
+            </label>
+            <input
+              type="text"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              placeholder="United Kingdom"
+              className="w-full h-11 px-4 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#0B2A8A]"
+            />
           </div>
 
           {/* Pay Button */}

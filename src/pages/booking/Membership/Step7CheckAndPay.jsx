@@ -41,6 +41,7 @@ export function Step7CheckAndPay({
   selectedDate,
   childrenData = [],
   paymentBreakdown = null,
+  deliveryAddress = {},
   isTrialOffer = false,
   isTransfer = false,
   kitsData = [],
@@ -77,20 +78,24 @@ export function Step7CheckAndPay({
   const startMonthName = paymentBreakdown?.monthName || selectedDate?.monthFull || 'NA';
   const sessionsCount = Number(paymentBreakdown?.sessionsLeft) || 0;
   const pricePerSession = Number(
+    paymentBreakdown?.singlePerSession ||
     paymentBreakdown?.perSession ||
     (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0)
   );
-  const sessionsTotal = sessionsCount * pricePerSession * totalChildren;
+  const singleChildProRata = Number(paymentBreakdown?.singleProRata) || Math.min(sessionsCount * pricePerSession, baseMonthlyPrice);
+  const sessionsTotal = Number(paymentBreakdown?.proratedAmount || paymentBreakdown?.proRataAmount) || (singleChildProRata * totalChildren);
 
   // Starter pack calculation
   const baseStarterPrice = 89.99;
-  const trialDiscountPerChild = isTrialOffer ? (baseStarterPrice * 0.5) : 0.0;
-  const starterPricePerChild = isTransfer ? 0.0 : (baseStarterPrice - trialDiscountPerChild);
-  const starterPackTotal = starterPricePerChild * totalChildren;
+  // 24-hour trial offer discount: 50% off starter pack for one child (offer: "50% off your starter pack · 24 hours only for one child")
+  const trialDiscount = isTrialOffer && !isTransfer ? Number((baseStarterPrice * 0.5).toFixed(2)) : 0.0;
+  const starterPackBaseTotal = isTransfer ? 0.0 : Number((baseStarterPrice * totalChildren).toFixed(2));
 
-  // Promo discount (sirf starter pack par, starter pack se zyada nahi ghatega)
-  const starterDiscount = Math.min(appliedDiscount, starterPackTotal);
-  const starterPackAfterDiscount = starterPackTotal - starterDiscount;
+  // Promo discount applies to remaining starter pack after trial discount
+  const remainingStarterPack = Math.max(0, starterPackBaseTotal - trialDiscount);
+  const promoDiscount = Math.min(appliedDiscount, remainingStarterPack);
+  const totalStarterDiscount = trialDiscount + promoDiscount;
+  const starterPackNet = Math.max(0, starterPackBaseTotal - totalStarterDiscount);
 
   // Delivery fee calculation (£4.99 for 1st, +£2.00 for subsequent children; £0 for transfers)
   const deliveryFee = isTransfer ? 0.0 : (totalChildren === 1 ? 4.99 : 4.99 + (totalChildren - 1) * 2.0);
@@ -99,7 +104,7 @@ export function Step7CheckAndPay({
   const nextDebitDate = paymentBreakdown?.nextMonthDirectDebit || 'NA';
 
   // Total Today calculation
-  const totalTodayNum = Math.max(0, sessionsTotal + starterPackAfterDiscount + deliveryFee);
+  const totalTodayNum = Math.max(0, sessionsTotal + starterPackNet + deliveryFee);
   const totalTodayFormatted = totalTodayNum.toFixed(2);
 
   // Bachhon ki sankhya / trial / transfer badle toh purana discount reset karo
@@ -114,7 +119,7 @@ export function Step7CheckAndPay({
     const code = discountCode.trim();
     if (!code || isApplying) return;
 
-    if (starterPackTotal <= 0) {
+    if (remainingStarterPack <= 0) {
       setAppliedDiscount(0);
       setAppliedCode('');
       setDiscountMessage('No starter pack charge to apply a code on.');
@@ -128,7 +133,7 @@ export function Step7CheckAndPay({
       let data = null;
       try {
         data = await applyMembershipDiscount({
-          starterPack: Number(starterPackTotal.toFixed(2)),
+          starterPack: Number(remainingStarterPack.toFixed(2)),
           code,
         });
       } catch (helperErr) {
@@ -137,7 +142,7 @@ export function Step7CheckAndPay({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            starterPack: Number(starterPackTotal.toFixed(2)),
+            starterPack: Number(remainingStarterPack.toFixed(2)),
             code,
           }),
         });
@@ -147,7 +152,7 @@ export function Step7CheckAndPay({
         }
       }
 
-      const discountVal = getDiscountFromResponse(data, starterPackTotal);
+      const discountVal = getDiscountFromResponse(data, remainingStarterPack);
 
       if (!(discountVal > 0)) {
         setAppliedDiscount(0);
@@ -166,7 +171,7 @@ export function Step7CheckAndPay({
         data?.discount_id ??
         null;
 
-      const effective = Math.min(discountVal, starterPackTotal);
+      const effective = Math.min(discountVal, remainingStarterPack);
       setAppliedDiscount(effective);
       setAppliedCode(code.toUpperCase());
       setAppliedDiscountId(discId);
@@ -199,11 +204,14 @@ export function Step7CheckAndPay({
         agreedToTerms,
         mediaConsent,
         totalChildren,
-        starterPackTotal: starterPackAfterDiscount.toFixed(2),
-        discountAmount: starterDiscount.toFixed(2),
+        starterPackTotal: starterPackBaseTotal.toFixed(2),
+        starterPackNet: starterPackNet.toFixed(2),
+        starterDiscount: promoDiscount.toFixed(2),
+        trialDiscount: trialDiscount.toFixed(2),
+        discountAmount: promoDiscount.toFixed(2),
         deliveryFee: deliveryFee.toFixed(2),
-        discountCode: starterDiscount > 0 ? appliedCode : null,
-        discountId: starterDiscount > 0 ? appliedDiscountId : null,
+        discountCode: promoDiscount > 0 ? appliedCode : null,
+        discountId: promoDiscount > 0 ? appliedDiscountId : null,
         isTrialOffer
       });
     }
@@ -246,7 +254,7 @@ export function Step7CheckAndPay({
       )}
 
       {/* 24-Hour Trial Discount Notice Banner */}
-      {isTrialOffer && (
+      {trialDiscount > 0 && (
         <div className="bg-[#EBF7FC] border border-[#002B9A] rounded-[18px] p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-full bg-[#FFE600] text-[#042C89] flex items-center justify-center shrink-0">
@@ -257,12 +265,12 @@ export function Step7CheckAndPay({
                 24-Hour Trial Offer Applied!
               </p>
               <p className="text-[11px] sm:text-xs text-[#0369A1]">
-                You’ve saved <strong>£{(trialDiscountPerChild * totalChildren).toFixed(2)}</strong> (50% off per child) on the starter packs.
+                You’ve saved <strong>£{trialDiscount.toFixed(2)}</strong> (50% off starter pack) on your order.
               </p>
             </div>
           </div>
           <span className="font-black text-xs sm:text-sm text-[#0D7A4A] bg-white px-2.5 py-1 rounded-full border border-[#A7F3D0]">
-            -£{(trialDiscountPerChild * totalChildren).toFixed(2)}
+            -£{trialDiscount.toFixed(2)}
           </span>
         </div>
       )}
@@ -298,7 +306,7 @@ export function Step7CheckAndPay({
               </span>
               {totalChildren > 1 && !isTransfer && (
                 <span className="text-xs text-[#64748B] block">
-                  {totalChildren} × £{starterPricePerChild.toFixed(2)} per box
+                  {totalChildren} × £{baseStarterPrice.toFixed(2)} per box
                 </span>
               )}
               {isTransfer && (
@@ -308,14 +316,17 @@ export function Step7CheckAndPay({
               )}
             </div>
             <span className="font-bold text-[#0B2A8A]">
-              {starterDiscount > 0 && (
-                <span className="line-through text-[#94A3B8] font-medium mr-1.5">
-                  £{starterPackTotal.toFixed(2)}
-                </span>
-              )}
-              £{starterPackAfterDiscount.toFixed(2)}
+              {isTransfer ? '£0.00' : `£${starterPackBaseTotal.toFixed(2)}`}
             </span>
           </div>
+
+          {/* 24-Hour Trial Offer discount line */}
+          {trialDiscount > 0 && !isTransfer && (
+            <div className="flex items-center justify-between text-[#0D7A4A] font-bold">
+              <span>24-Hour Trial offer (50% off starter pack)</span>
+              <span>-£{trialDiscount.toFixed(2)}</span>
+            </div>
+          )}
 
           {/* Delivery fee */}
           <div className="flex items-center justify-between text-[#34353B]">
@@ -337,12 +348,12 @@ export function Step7CheckAndPay({
             </span>
           </div>
 
-          {/* Applied discount code (starter pack par) */}
-          {starterDiscount > 0 && (
+          {/* Applied promo code */}
+          {promoDiscount > 0 && (
             <div className="flex items-center justify-between text-[#0D7A4A] font-bold">
               <span>Promo code ({appliedCode}) on starter pack</span>
               <div className="flex items-center gap-2">
-                <span>-£{starterDiscount.toFixed(2)}</span>
+                <span>-£{promoDiscount.toFixed(2)}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -567,6 +578,7 @@ export function Step7CheckAndPay({
         isOpen={isPaymentOpen}
         onClose={() => setIsPaymentOpen(false)}
         totalToday={totalTodayFormatted}
+        deliveryAddress={deliveryAddress}
         onPay={handleProcessPayment}
         isProcessing={isSubmitting}
       />

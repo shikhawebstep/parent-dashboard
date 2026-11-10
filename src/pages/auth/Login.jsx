@@ -103,7 +103,7 @@ const LoginPage = () => {
 
       {/* RIGHT SECTION: FORM */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-12 bg-white min-h-screen">
-        <div className="w-full max-w-[400px]">
+        <div className="w-full max-w-[450px]">
           <Login />
         </div>
       </div>

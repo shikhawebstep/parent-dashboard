@@ -44,6 +44,7 @@ export function Step6StarterPack({
   deliveryAddress,
   setDeliveryAddress,
   isTransfer = false,
+  isTrialOffer = false,
   onContinue,
   onBack
 }) {
@@ -221,6 +222,26 @@ export function Step6StarterPack({
               As an existing Samba student transferring classes, your current uniform and skills tracker book carry over. No new starter pack charge applies.
             </p>
           </div>
+        </div>
+      )}
+
+      {/* 24-Hour Special Offer Banner */}
+      {!isTransfer && isTrialOffer && (
+        <div className="bg-[#FFF4E0] border border-[#FFD9A0] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl">⚡</span>
+            <div>
+              <p className="text-[13px] sm:text-[14px] font-bold text-[#92561A]">
+                24-Hour Offer: 50% Off Starter Pack Applied!
+              </p>
+              <p className="text-[11px] sm:text-[12px] text-[#A26829]">
+                50% discount automatically applied to your starter pack.
+              </p>
+            </div>
+          </div>
+          <span className="font-extrabold text-xs sm:text-sm text-[#0D7A4A] bg-white px-3 py-1 rounded-full border border-[#A7F3D0]">
+            50% OFF
+          </span>
         </div>
       )}
 

@@ -386,7 +386,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
               </span>
             </div>
 
-            <label className="h-14 border-2 border-dashed border-[#00A6E3] bg-[#F4F8FD] rounded-xl flex items-center justify-center text-center cursor-pointer hover:bg-sky-50 transition px-3">
+            <label className="h-[76px] border-2 border-dashed border-[#00A6E3] bg-[#F4F8FD] rounded-xl flex items-center justify-center text-center cursor-pointer hover:bg-sky-50 transition px-3">
               <input
                 type="file"
                 className="hidden"
@@ -425,11 +425,12 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
               </p>
             </div>
           ) : (
-            <div className="bg-[#FEF3D9] rounded-2xl p-4 flex items-center gap-3 text-[13px] text-[#92400E]">
-              <AlertCircle size={20} className="text-[#B45309] shrink-0" />
+            <div className="bg-[#FEF3D9] rounded-2xl p-4 flex items-center gap-3 text-[13px] text-[#9A5B00]">
+            <span className="w-[45px] h-[26px] flex items-center justify-center bg-[#9A5B00] rounded-full"><img className="w-4" src="/Samba-connect-images/icon-info-circle-white.png" alt="" />
+              </span>  
               <p className="leading-snug">
                 <span className="font-bold block">Missed sessions aren&apos;t credited without medical proof.</span>
-                <span className="block font-normal">
+                <span className="block font-normal mt-1">
                   Missed sessions aren&apos;t credited unless you upload a doctor&apos;s note, and an admin approves the credit (added at the end of your plan).
                 </span>
               </p>
@@ -440,7 +441,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
             href="https://samba.com/terms"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[12px] font-bold text-[#00A6E3] hover:underline block text-left"
+            className="text-[13px] font-bold text-[#00A6E3] hover:underline block text-left"
           >
             See our attendance &amp; credit terms
           </a>
@@ -449,7 +450,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full h-12 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[15px] sm:text-base transition disabled:opacity-70 cursor-pointer shadow-sm flex items-center justify-center gap-2"
+            className="w-full min-h-[58px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[15px] sm:text-[16px] transition disabled:opacity-70 cursor-pointer shadow-sm flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>

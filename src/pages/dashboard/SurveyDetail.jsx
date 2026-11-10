@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { Check, ArrowRight, Star, CheckCircle } from 'lucide-react';
 import { showSuccess, showError } from '../../../utils/swalHelper';
 import { useSavedStudents } from '../../components/booking/SavedChildrenSelector';
@@ -33,11 +33,12 @@ const SurveyDetail = () => {
     const { id } = useParams();
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
+    const location = useLocation();
     const { profile } = useProfile();
     const savedStudents = useSavedStudents();
     const childName = (savedStudents?.[0]?.firstName || savedStudents?.[0]?.studentFirstName || '').trim();
 
-    const [surveyData, setSurveyData] = useState(null);
+    const [surveyData, setSurveyData] = useState(location.state?.survey || null);
     const [loadingSurvey, setLoadingSurvey] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [shareReview, setShareReview] = useState(true);
@@ -54,7 +55,7 @@ const SurveyDetail = () => {
     const rawBase = import.meta.env.VITE_API_BASE_URL || 'https://api.grabbite.com/';
     const primaryBase = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 
-    // Fetch survey details / response from GET /api/parent/survey/list-with-response/:id
+    // Fetch survey details / response from GET /api/parent/survey/list-with-response/:id or list
     const fetchSurveyDetail = useCallback(async () => {
         if (!id) return;
         setLoadingSurvey(true);
@@ -95,39 +96,93 @@ const SurveyDetail = () => {
         fetchSurveyDetail();
     }, [fetchSurveyDetail]);
 
-    // Build question list: from server or default 4 questions
+    // Build question list dynamically from server response
     const questions = useMemo(() => {
-        if (Array.isArray(surveyData?.questions) && surveyData.questions.length > 0) {
-            return surveyData.questions.map((q, idx) => ({
-                key: q.questionId || q.id || `q${idx + 1}`,
-                title: q.title || q.question || `Question ${idx + 1}`,
-                options: q.options || ['Not much', "It's OK", 'Enjoys it', 'Loves it'],
-                type: q.type || 'single_choice',
-            }));
+        const raw =
+            surveyData?.questions ||
+            surveyData?.template?.questions ||
+            surveyData?.survey?.questions ||
+            surveyData?.survey?.template?.questions ||
+            surveyData?.data?.questions ||
+            surveyData?.data?.template?.questions ||
+            [];
+
+        if (Array.isArray(raw) && raw.length > 0) {
+            return raw.map((q, idx) => {
+                const key = String(q.questionId || q.id || q.key || q.question_id || `q${idx + 1}`);
+                const title = q.questionText || q.question || q.title || q.text || `Question ${idx + 1}`;
+
+                let options = q.options || q.choices || [];
+                if (typeof options === 'string') {
+                    try {
+                        options = JSON.parse(options);
+                    } catch (_) {
+                        options = options.split(',').map((s) => s.trim());
+                    }
+                }
+                if (Array.isArray(options)) {
+                    options = options.map((opt) => {
+                        if (typeof opt === 'object' && opt !== null) {
+                            return opt.optionText || opt.text || opt.label || opt.value || JSON.stringify(opt);
+                        }
+                        return String(opt);
+                    });
+                } else {
+                    options = [];
+                }
+
+                const rawType = (q.type || q.questionType || '').toLowerCase();
+                let type = 'single_choice';
+                if (
+                    rawType.includes('rating') ||
+                    rawType.includes('scale') ||
+                    rawType.includes('nps') ||
+                    (options.length === 0 && (title.toLowerCase().includes('rate') || title.toLowerCase().includes('recommend') || title.toLowerCase().includes('scale') || title.toLowerCase().includes('likely')))
+                ) {
+                    type = 'rating_10';
+                } else if (rawType.includes('text') || rawType.includes('input') || rawType.includes('comment')) {
+                    type = 'text';
+                } else if (rawType.includes('multi')) {
+                    type = 'multiple_choice';
+                } else if (options.length > 0) {
+                    type = 'single_choice';
+                }
+
+                return {
+                    key,
+                    title,
+                    type,
+                    options: options.length > 0 ? options : (type === 'rating_10' ? [] : ['Not much', "It's OK", 'Enjoys it', 'Loves it']),
+                };
+            });
         }
 
         return [
-            { key: 'q1', title: `How much is ${childName || 'your child'} enjoying classes?`, options: ['Not much', "It's OK", 'Enjoys it', 'Loves it'] },
-            { key: 'q2', title: 'How would you rate their coach?', options: ['Poor', 'OK', 'Good', 'Excellent'] },
-            { key: 'q3', title: 'How easy is Samba Connect to use?', options: ['Hard', 'OK', 'Easy', 'Very easy'] },
+            { key: 'q1', title: `How much is ${childName || 'your child'} enjoying classes?`, options: ['Not much', "It's OK", 'Enjoys it', 'Loves it'], type: 'single_choice' },
+            { key: 'q2', title: 'How would you rate their coach?', options: ['Poor', 'OK', 'Good', 'Excellent'], type: 'single_choice' },
+            { key: 'q3', title: 'How easy is Samba Connect to use?', options: ['Hard', 'OK', 'Easy', 'Very easy'], type: 'single_choice' },
+            { key: 'q4', title: 'How likely are you to recommend Samba to a friend?', options: [], type: 'rating_10' },
         ];
     }, [surveyData, childName]);
 
     // Answers state
-    const [answers, setAnswers] = useState({
-        q1: '',
-        q2: '',
-        q3: '',
-        q4: null,
-    });
+    const [answers, setAnswers] = useState({});
 
     // Prefill if survey already has answers
     useEffect(() => {
-        if (Array.isArray(surveyData?.answers)) {
+        const rawAnswers =
+            surveyData?.answers ||
+            surveyData?.surveyResponse?.answers ||
+            surveyData?.response?.answers ||
+            surveyData?.responses;
+
+        if (Array.isArray(rawAnswers)) {
             const prefilled = {};
-            surveyData.answers.forEach((ans) => {
-                if (ans.questionId) {
-                    prefilled[ans.questionId] = ans.answer;
+            rawAnswers.forEach((ans, idx) => {
+                const qKey = String(ans.questionId || ans.id || ans.key || `q${idx + 1}`);
+                const val = ans.answer ?? ans.response ?? ans.value ?? ans.text;
+                if (val !== undefined && val !== null) {
+                    prefilled[qKey] = String(val);
                 }
             });
             setAnswers((prev) => ({ ...prev, ...prefilled }));
@@ -276,7 +331,7 @@ const SurveyDetail = () => {
                     )}
                 </h1>
                 <p className="text-[16px] text-[#797A88] font-bold mt-4">
-                    {questions.length + 1} questions · about 2 minutes · earn 100 points
+                    {questions.length} questions · about 2 minutes · earn 100 points
                 </p>
             </div>
 
@@ -288,63 +343,71 @@ const SurveyDetail = () => {
                             {questions.map((q, i) => (
                                 <div key={q.key} className="relative">
                                     {/* Connector */}
-                                    <div
-                                        className={`absolute left-[-23px] sm:left-[-31px] top-[38px] bottom-[-50px] w-0.5 ${
-                                            answers[q.key] ? 'bg-[#00D084]' : 'bg-[#042C89]/15'
-                                        }`}
-                                    />
-                                    <StepDot done={Boolean(answers[q.key])}>
-                                        {answers[q.key] ? <Check size={14} strokeWidth={3} /> : i + 1}
+                                    {i < questions.length - 1 && (
+                                        <div
+                                            className={`absolute left-[-23px] sm:left-[-31px] top-[38px] bottom-[-50px] w-0.5 ${
+                                                answers[q.key] !== undefined && answers[q.key] !== null && String(answers[q.key]).trim() !== ''
+                                                    ? 'bg-[#00D084]'
+                                                    : 'bg-[#042C89]/15'
+                                            }`}
+                                        />
+                                    )}
+                                    <StepDot done={Boolean(answers[q.key] !== undefined && answers[q.key] !== null && String(answers[q.key]).trim() !== '')}>
+                                        {answers[q.key] !== undefined && answers[q.key] !== null && String(answers[q.key]).trim() !== '' ? (
+                                            <Check size={14} strokeWidth={3} />
+                                        ) : (
+                                            i + 1
+                                        )}
                                     </StepDot>
                                     <div className={cardClass}>
-                                        <QuestionLabel n={i + 1} />
+                                        <QuestionLabel n={i + 1} color={q.type === 'rating_10' ? 'text-[#00A6E3]' : 'text-[#00D084]'} />
                                         <h3 className="text-[18px] font-bold text-[#042C89] mb-4 leading-snug">{q.title}</h3>
-                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                            {q.options.map((opt) => (
-                                                <button
-                                                    key={opt}
-                                                    type="button"
-                                                    disabled={isCompleted}
-                                                    onClick={() => setAnswers((prev) => ({ ...prev, [q.key]: opt }))}
-                                                    className={`min-h-[62px] px-3 rounded-[22px] text-[15px] font-bold ${base} ${
-                                                        answers[q.key] === opt ? selected : unselected
-                                                    } ${isCompleted ? 'cursor-default' : ''}`}
-                                                >
-                                                    {opt}
-                                                </button>
-                                            ))}
-                                        </div>
+
+                                        {q.type === 'rating_10' ? (
+                                            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                                                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                                                    <button
+                                                        key={num}
+                                                        type="button"
+                                                        disabled={isCompleted}
+                                                        onClick={() => setAnswers((prev) => ({ ...prev, [q.key]: String(num) }))}
+                                                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl text-[14px] font-bold flex items-center justify-center ${base} ${
+                                                            String(answers[q.key]) === String(num) ? selected : unselected
+                                                        } ${isCompleted ? 'cursor-default' : ''}`}
+                                                    >
+                                                        {num}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        ) : q.type === 'text' ? (
+                                            <textarea
+                                                disabled={isCompleted}
+                                                rows={3}
+                                                value={answers[q.key] || ''}
+                                                onChange={(e) => setAnswers((prev) => ({ ...prev, [q.key]: e.target.value }))}
+                                                placeholder="Type your response here..."
+                                                className="w-full p-4 rounded-2xl border border-[#D5DBF0] text-sm text-[#042C89] font-medium outline-none focus:border-[#042C89] bg-[#F8FAFC]"
+                                            />
+                                        ) : (
+                                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                                {q.options.map((opt) => (
+                                                    <button
+                                                        key={opt}
+                                                        type="button"
+                                                        disabled={isCompleted}
+                                                        onClick={() => setAnswers((prev) => ({ ...prev, [q.key]: opt }))}
+                                                        className={`min-h-[58px] px-3 py-2 rounded-[20px] text-[14px] sm:text-[15px] font-bold ${base} ${
+                                                            answers[q.key] === opt ? selected : unselected
+                                                        } ${isCompleted ? 'cursor-default' : ''}`}
+                                                    >
+                                                        {opt}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             ))}
-
-                            {/* QUESTION 4 (NPS Rating) */}
-                            <div className="relative">
-                                <StepDot done={answers.q4 !== null && answers.q4 !== undefined}>
-                                    {answers.q4 !== null && answers.q4 !== undefined ? <Check size={14} strokeWidth={3} /> : questions.length + 1}
-                                </StepDot>
-                                <div className={cardClass}>
-                                    <QuestionLabel n={questions.length + 1} color="text-[#00A6E3]" />
-                                    <h3 className="text-[18px] font-bold text-[#042C89] mb-4 leading-snug">
-                                        How likely are you to recommend Samba to a friend?
-                                    </h3>
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
-                                            <button
-                                                key={num}
-                                                type="button"
-                                                disabled={isCompleted}
-                                                onClick={() => setAnswers((prev) => ({ ...prev, q4: num }))}
-                                                className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl text-[14px] font-bold flex items-center justify-center ${base} ${
-                                                    Number(answers.q4) === num ? selected : unselected
-                                                } ${isCompleted ? 'cursor-default' : ''}`}
-                                            >
-                                                {num}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
                         </div>
 
                         {/* Google · Trustpilot Box */}

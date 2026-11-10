@@ -550,7 +550,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                 {loadingVenues && <span className="text-[11px] text-[#00A6E3] font-normal">Loading venues...</span>}
               </p>
 
-              <div className="space-y-2.5 max-h-[240px] overflow-y-auto no-scrollbar pr-1">
+              <div className="space-y-2.5 max-h-[240px] overflow-y-auto no-scrollbar ">
                 {filteredClasses.length === 0 ? (
                   <div className="p-4 text-center text-xs text-[#797A88] border border-dashed rounded-xl">
                     No classes available for this venue. Try selecting another venue above.

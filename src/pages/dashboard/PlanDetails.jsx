@@ -65,6 +65,31 @@ const PlanDetails = () => {
         const data = json?.booking || json?.data?.booking || json?.data || json;
         setBookingDetail(data);
       } else {
+        // Fallback to /my-bookings to find booking by id
+        try {
+          const fbRes = await fetch(`${primaryBase}api/parent/my-bookings`, requestOptions);
+          if (fbRes.ok) {
+            const fbJson = await fbRes.json();
+            const d = fbJson?.data?.bookings || fbJson?.data || fbJson?.bookings || [];
+            let list = [];
+            if (Array.isArray(d)) {
+              list = d;
+            } else if (d && typeof d === 'object') {
+              list = [
+                ...(d.upcomingBookings || d.upcoming || []),
+                ...(d.pastBookings || d.past || []),
+                ...(d.cancelledBookings || d.cancelled || [])
+              ];
+            }
+            const found = list.find((item) => String(item.id) === String(bookingId));
+            if (found) {
+              setBookingDetail(found);
+              setError(null);
+              return;
+            }
+          }
+        } catch (_) {}
+
         const errJson = await res.json().catch(() => null);
         setError(errJson?.message || errJson?.error || `Failed to load details (${res.status})`);
       }
