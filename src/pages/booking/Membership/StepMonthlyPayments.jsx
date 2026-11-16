@@ -31,6 +31,17 @@ export function StepMonthlyPayments({
   const totalMonthlyPrice = (baseMonthlyPrice * (childrenCount || 1)).toFixed(2);
   const nextDebitDate = paymentBreakdown?.nextMonthDirectDebit || 'NA';
 
+  const sessionsCount = Number(paymentBreakdown?.sessionsLeft) || 0;
+  const pricePerSession = Number(
+    paymentBreakdown?.singlePerSession ||
+    paymentBreakdown?.perSession ||
+    (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0)
+  );
+  const proRataAmount =
+    Number(paymentBreakdown?.proratedAmount || paymentBreakdown?.proRataAmount) ||
+    Math.min(sessionsCount * pricePerSession * (childrenCount || 1), baseMonthlyPrice || Infinity);
+  const startMonthName = paymentBreakdown?.monthName || selectedDate?.monthFull || '';
+
   // Format sort code XX-XX-XX
   const handleSortCodeChange = (e) => {
     const raw = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -126,11 +137,48 @@ export function StepMonthlyPayments({
         </div>
         <div className="min-w-0">
           <p className="font-extrabold text-[#08784A] text-[15px] sm:text-[16px] leading-snug">
-            £{paidTodayAmount} paid today
+            £{paidTodayAmount} paid today by card
           </p>
           <p className="text-[#08784A] text-[13px] sm:text-[14px] font-medium leading-snug truncate">
-            Receipt sent to: {parentData?.email || 'NA'}
+            Starter pack & delivery receipt sent to: {parentData?.email || 'NA'}
           </p>
+        </div>
+      </div>
+
+      {/* Direct Debit Breakdown Card */}
+      <div className="bg-white border border-[#CBD5E1] rounded-[20px] p-5 space-y-3 shadow-2xs">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#042C89]">
+          Direct Debit Schedule
+        </h3>
+
+        {proRataAmount > 0 && (
+          <div className="flex items-center justify-between text-[14px] sm:text-[15px]">
+            <div>
+              <span className="font-bold text-[#042C89] block">
+                {startMonthName ? `${startMonthName} lessons` : 'Pro-rata lessons'} ({sessionsCount} {sessionsCount === 1 ? 'lesson' : 'lessons'})
+              </span>
+              <span className="text-xs text-[#64748B] block mt-0.5">
+                Collected by Direct Debit within 3–5 working days
+              </span>
+            </div>
+            <span className="font-bold text-[#042C89] text-[15px]">
+              £{proRataAmount.toFixed(2)}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between text-[14px] sm:text-[15px] pt-3 border-t border-[#F1F5F9]">
+          <div>
+            <span className="font-bold text-[#042C89] block">
+              Monthly membership
+            </span>
+            <span className="text-xs text-[#64748B] block mt-0.5">
+              Collected on the 1st of each month starting from {nextDebitDate}
+            </span>
+          </div>
+          <span className="font-bold text-[#042C89] text-[15px]">
+            £{totalMonthlyPrice}/mo
+          </span>
         </div>
       </div>
 

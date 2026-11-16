@@ -69,10 +69,8 @@ export function MembershipSidebar({
   const baseKit = 89.99;
   const trialDiscountAmount = isTrialOffer && !isTransfer ? Number((baseKit * 0.5).toFixed(2)) : 0;
 
-  // Dynamic Today calculation if not explicitly provided
-  const computedTotalToday = useMemo(() => {
-    if (totalToday && totalToday !== '127.82') return totalToday;
-    const proRata = Number(paymentBreakdown?.proratedAmount || paymentBreakdown?.proRataAmount) || (() => {
+  const proRata = useMemo(() => {
+    return Number(paymentBreakdown?.proratedAmount || paymentBreakdown?.proRataAmount) || (() => {
       const sessions = Number(paymentBreakdown?.sessionsLeft) || 0;
       const perSession = Number(
         paymentBreakdown?.singlePerSession ||
@@ -82,11 +80,16 @@ export function MembershipSidebar({
       // Pro-rata can never exceed one full month of the plan
       return Math.min(sessions * perSession * childrenCount, monthlyAmount || Infinity);
     })();
+  }, [paymentBreakdown, selectedPlan, childrenCount, monthlyAmount]);
+
+  // Dynamic Today calculation (starter pack + delivery collected today by card)
+  const computedTotalToday = useMemo(() => {
+    if (totalToday && totalToday !== '127.82') return totalToday;
     const starterPackBaseTotal = isTransfer ? 0 : Number((baseKit * childrenCount).toFixed(2));
     const kitsCost = isTransfer ? 0 : Math.max(0, starterPackBaseTotal - trialDiscountAmount);
     const delivery = isTransfer ? 0 : DELIVERY_FEE;
-    return (proRata + kitsCost + delivery).toFixed(2);
-  }, [totalToday, paymentBreakdown, selectedPlan, childrenCount, isTrialOffer, isTransfer, monthlyAmount, trialDiscountAmount]);
+    return (kitsCost + delivery).toFixed(2);
+  }, [totalToday, childrenCount, isTransfer, trialDiscountAmount]);
 
   return (
     <aside className="w-full space-y-4">
@@ -195,7 +198,7 @@ export function MembershipSidebar({
             <div className="pt-1 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[#0B2A8A] font-black text-[15px] sm:text-[16px]">
-                  Today
+                  Today (by card)
                 </span>
                 <span className="text-[#0B2A8A] font-black text-[16px] sm:text-[18px]">
                   {currentStep === 'monthly-payments'
@@ -203,6 +206,22 @@ export function MembershipSidebar({
                     : `£${computedTotalToday}`}
                 </span>
               </div>
+
+              {proRata > 0 && (
+                <div className="flex items-center justify-between text-[12px] sm:text-[13px]">
+                  <div>
+                    <span className="text-[#64748B] font-medium block">
+                      Pro-rata lessons
+                    </span>
+                    <span className="text-[10.5px] text-[#0284C7] font-semibold block">
+                      Collected by Direct Debit
+                    </span>
+                  </div>
+                  <span className="text-[#0B2A8A] font-bold">
+                    £{proRata.toFixed(2)}
+                  </span>
+                </div>
+              )}
 
               <div className="flex items-center justify-between text-[12px] sm:text-[13px]">
                 <span className="text-[#64748B] font-medium">

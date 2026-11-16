@@ -117,8 +117,9 @@ export function Step7CheckAndPay({
   // Next direct debit date
   const nextDebitDate = paymentBreakdown?.nextMonthDirectDebit || 'NA';
 
-  // Total Today calculation
-  const totalTodayNum = Math.max(0, sessionsTotal + starterPackNet + deliveryFee);
+  // Total Today calculation: card payment today collects only the starter pack and delivery.
+  // Pro-rata sessions are paid on the next screen via Direct Debit.
+  const totalTodayNum = Math.max(0, starterPackNet + deliveryFee);
   const totalTodayFormatted = totalTodayNum.toFixed(2);
 
   // Sync calculated total today with parent/sidebar (including promo codes)
@@ -301,21 +302,10 @@ export function Step7CheckAndPay({
       {/* Card 1: To Pay Today */}
       <div className="bg-white rounded-[24px] border border-[#E2E8F0] p-5 sm:p-7 shadow-2xs space-y-4">
         <h3 className="text-[17px] sm:text-[18px] font-bold text-[#042C89]">
-          To pay today
+          To pay today by card
         </h3>
 
         <div className="space-y-2.5 text-[14px] sm:text-[15px]">
-          {/* Pro-rata sessions */}
-          <div className="flex items-center justify-between text-[#34353B]">
-            <span>
-              {startMonthName} sessions ({sessionsCount} × £{pricePerSession.toFixed(2)}
-              {totalChildren > 1 ? ` × ${totalChildren} children` : ''})
-            </span>
-            <span className="font-bold text-[#0B2A8A]">
-              £{sessionsTotal.toFixed(2)}
-            </span>
-          </div>
-
           {/* Starter Pack */}
           <div className="flex items-center justify-between text-[#34353B]">
             <div>
@@ -388,6 +378,26 @@ export function Step7CheckAndPay({
               </div>
             </div>
           )}
+
+          {/* Pro-rata sessions: paid on the next screen by Direct Debit */}
+          {sessionsTotal > 0 && (
+            <div className="pt-3 border-t border-dashed border-[#CBD5E1]">
+              <div className="flex items-center justify-between text-[#34353B]">
+                <div>
+                  <span className="font-semibold text-[#042C89]">
+                    {startMonthName} sessions ({sessionsCount} × £{pricePerSession.toFixed(2)}
+                    {totalChildren > 1 ? ` × ${totalChildren} children` : ''})
+                  </span>
+                  <span className="text-xs text-[#0284C7] font-semibold block mt-0.5">
+                    Paid on next screen by Direct Debit (within 3–5 working days)
+                  </span>
+                </div>
+                <span className="font-bold text-[#0B2A8A]">
+                  £{sessionsTotal.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="border-t border-[#E2E8F0] pt-4">
@@ -401,8 +411,12 @@ export function Step7CheckAndPay({
           </div>
 
           <p className="text-[12px] sm:text-[13px] text-[#64748B] mt-1 leading-snug">
-            {joiningFee === 0 ? 'No joining fee. ' : ''}£{totalMonthlyDirectDebit} by Direct Debit on the 1st of each month starting from {nextDebitDate}
-            {totalChildren > 1 ? ` (covers all ${totalChildren} children).` : '.'}
+            {totalTodayNum > 0
+              ? 'Card payment today covers starter pack and delivery only. '
+              : '£0 card payment today. '}
+            {sessionsTotal > 0
+              ? `Your ${startMonthName} lessons (£${sessionsTotal.toFixed(2)}) will be collected on the next screen via Direct Debit.`
+              : `Monthly plan (£${totalMonthlyDirectDebit}) collected by Direct Debit starting from ${nextDebitDate}.`}
           </p>
         </div>
       </div>
