@@ -48,12 +48,14 @@ const menu = [
     path: "/refer",
     icon: "/Samba-connect-images/icon-gift-white.png",
     activeIcon: "/Samba-connect-images/icon-gift-rewards-navy.png",
+    badge: "350",
   },
   {
     name: "Surveys",
     path: "/surveys",
     icon: "/Samba-connect-images/icon-survey-form-white.png",
     activeIcon: "/Samba-connect-images/icon-survey-form-navy.png",
+    badge: "1",
   },
   {
     name: "Settings",
@@ -122,8 +124,12 @@ const MobileMenu = ({ isOpen, onClose }) => {
               alt="Samba Connect"
               className="w-32 object-contain"
             />
-            <button onClick={onClose} className="text-white/80 hover:text-white p-1">
-              <X size={22} />
+            <button
+              onClick={onClose}
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#042C89] flex items-center justify-center hover:bg-gray-100 transition cursor-pointer shadow-sm shrink-0"
+              aria-label="Close menu"
+            >
+              <X size={15} strokeWidth={2.5} />
             </button>
           </div>
 
@@ -147,7 +153,7 @@ const MobileMenu = ({ isOpen, onClose }) => {
                 end={item.path === "/"}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition cursor-pointer ${
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition cursor-pointer ${
                     isActive
                       ? "bg-[#00D084] text-[#042C89]"
                       : "text-white hover:bg-white/10"
@@ -166,10 +172,10 @@ const MobileMenu = ({ isOpen, onClose }) => {
                     <span className="truncate flex-1">{item.name}</span>
                     {item.badge && (
                       <span
-                        className={`text-[11px] font-black shrink-0 ${
+                        className={`text-[10px] font-black shrink-0 ${
                           item.badge === "1"
-                            ? "w-5 h-5 rounded-full flex items-center justify-center"
-                            : "px-2.5 py-0.5 rounded-full"
+                            ? "w-4 h-4 rounded-full flex items-center justify-center"
+                            : "px-2 py-0.5 rounded-full"
                         } ${
                           isActive
                             ? "bg-[#042C89] text-[#FFDE14]"
@@ -192,14 +198,14 @@ const MobileMenu = ({ isOpen, onClose }) => {
             href="https://synco-website.netlify.app/"
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full text-center border border-white/50 hover:bg-white/10 text-white rounded-full py-2.5 text-xs font-semibold transition mb-3"
+            className="block w-full text-center border border-white hover:bg-white/10 text-white rounded-full py-2 px-4 text-xs font-bold transition mb-3"
           >
             Back to the website
           </a>
 
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 text-white/75 hover:text-white text-xs font-semibold px-2 py-1.5 transition cursor-pointer"
+            className="w-full flex items-center gap-2 text-white hover:text-white/80 text-xs font-semibold px-2 py-1.5 transition cursor-pointer"
           >
             <LogOut size={15} />
             <span>Log out</span>

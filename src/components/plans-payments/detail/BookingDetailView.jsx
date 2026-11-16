@@ -55,11 +55,11 @@ const BookingDetailView = ({
   const attendanceData = booking.attendance;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto animate-fadeIn">
+    <div className="p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto animate-fadeIn">
       {/* Back link */}
       <button
         onClick={onBack}
-        className="flex items-center gap-2 text-xs font-bold text-[#042C89] hover:underline mb-4 cursor-pointer"
+        className="flex items-center gap-1.5 sm:gap-2 text-xs font-bold text-[#042C89] hover:underline mb-3 sm:mb-4 cursor-pointer"
       >
         <ArrowLeft size={16} />
         <span>Back to Plans &amp; payments</span>
@@ -71,9 +71,9 @@ const BookingDetailView = ({
         line2={isMembership ? 'membership.' : 'booking details.'}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
-        {/* LEFT COLUMN: ATTENDANCE / CLASS DETAILS & PAYMENTS */}
-        <div className="space-y-6 min-w-0">
+      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] gap-4 sm:gap-6 items-start">
+        {/* LEFT COLUMN: ATTENDANCE / CLASS DETAILS & PAYMENTS (Order 2 on mobile, Order 1 on desktop) */}
+        <div className="order-2 lg:order-1 space-y-3.5 sm:space-y-6 min-w-0 w-full">
           {attendanceData ? (
             <AttendanceCard
               attendanceData={attendanceData}
@@ -91,8 +91,8 @@ const BookingDetailView = ({
           />
         </div>
 
-        {/* RIGHT COLUMN: PLAN STATUS & MANAGE ACTIONS */}
-        <div className="space-y-6 min-w-0">
+        {/* RIGHT COLUMN: PLAN STATUS & MANAGE ACTIONS (Order 1 on mobile, Order 2 on desktop) */}
+        <div className="order-1 lg:order-2 space-y-3.5 sm:space-y-6 min-w-0 w-full">
           <PlanStatusCard
             status={booking.status}
             accountHolderName={accountHolderName}

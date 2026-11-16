@@ -18,11 +18,11 @@ const ParentsTab = ({
   onAddParent,
 }) => {
   const childNames = formatNames(
-    childrenList.map((c) => c.firstName || c.childFirstName || c.name)
+    childrenList.map((c) => c.firstName || c.studentFirstName || c.childFirstName || c.name)
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 sm:space-y-5">
       {parents.length > 0 ? (
         parents.map((parent, index) => {
           const firstName = parent.parentFirstName || parent.firstName || "";
@@ -49,7 +49,9 @@ const ParentsTab = ({
                 subtitle={subtitle}
                 onEdit={() => onEditParent?.(parent)}
               />
-              <div className={GRID_CLASS}>
+
+              {/* Desktop layout: multi-column grid */}
+              <div className={`hidden sm:grid ${GRID_CLASS}`}>
                 {isMain && (
                   <>
                     <InfoField label="First name" value={firstName || "-"} />
@@ -81,6 +83,32 @@ const ParentsTab = ({
                   </>
                 )}
               </div>
+
+              {/* Mobile layout: single-column exact match to screenshot */}
+              <div className="sm:hidden flex flex-col gap-2.5">
+                {isMain ? (
+                  <>
+                    <InfoField label="First name" value={firstName || "-"} />
+                    <InfoField
+                      label="Email (your login)"
+                      value={email}
+                      action={
+                        <button
+                          type="button"
+                          onClick={() => onEditParent?.(parent)}
+                          className="text-[11px] font-bold text-[#00A6E3] hover:underline cursor-pointer shrink-0"
+                        >
+                          Change
+                        </button>
+                      }
+                    />
+                    <InfoField label="Mobile" value={phone} />
+                    <InfoField label="How did you hear about us?" value={hearAbout} />
+                  </>
+                ) : (
+                  <InfoField label="Mobile" value={phone} />
+                )}
+              </div>
             </div>
           );
         })
@@ -92,6 +120,7 @@ const ParentsTab = ({
 
       <AddCardButton
         label="Add another parent or carer"
+        mobileLabel="Add a parent or carer"
         onClick={onAddParent}
       />
     </div>

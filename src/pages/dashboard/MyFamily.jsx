@@ -83,6 +83,7 @@ const MyFamily = () => {
       {activeTab === 'Parents' && (
         <ParentsTab
           parents={familyData.parents}
+          childrenList={familyData.students}
           onEditParent={handleEditParent}
           onAddParent={handleAddParent}
         />

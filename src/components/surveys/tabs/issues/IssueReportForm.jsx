@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { ChevronDown, Upload, X } from "lucide-react";
+import { ChevronDown, Upload, X, ArrowRight, Phone } from "lucide-react";
 import { useSavedStudents } from "../../../booking/SavedChildrenSelector";
 import { useProfile } from "../../../../context/ProfileContext";
 
@@ -7,14 +7,14 @@ const CATEGORIES = [
   "Payment",
   "Coach",
   "Venue",
-  "Kit or delivery",
+  "Kit",
   "Booking",
   "Samba Connect",
   "Safety",
   "Other"
 ];
 
-const REPLY_METHODS = ["Email", "Phone call", "Text"];
+const REPLY_METHODS = ["Email", "Call", "Text"];
 
 // Safely extract venue name as a clean string (never [object Object])
 const resolveVenueName = (b) => {
@@ -38,14 +38,12 @@ const resolveChildName = (b, profile, savedStudents) => {
   if (typeof b.studentFirstName === "string" && b.studentFirstName.trim()) {
     return [b.studentFirstName, b.studentLastName].filter(Boolean).join(" ").trim();
   }
-  // Array of students inside booking
   if (Array.isArray(b.students) && b.students.length > 0) {
     const names = b.students
       .map((s) => s?.studentFirstName || s?.firstName || s?.name)
       .filter(Boolean);
     if (names.length > 0) return names.join(" & ");
   }
-  // Single student object
   if (b.student && typeof b.student === "object") {
     const sName =
       b.student.studentFirstName ||
@@ -54,7 +52,6 @@ const resolveChildName = (b, profile, savedStudents) => {
       [b.student.studentFirstName, b.student.studentLastName].filter(Boolean).join(" ");
     if (sName && typeof sName === "string") return sName.trim();
   }
-  // If parent only has 1 student across profile/saved students
   if (Array.isArray(profile?.students) && profile.students.length === 1) {
     const s = profile.students[0];
     const name = s?.studentFirstName || s?.firstName || s?.name;
@@ -169,7 +166,7 @@ const IssueReportForm = ({
             setRemoteBookings(list);
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     };
 
     fetchRemote();
@@ -204,7 +201,7 @@ const IssueReportForm = ({
     return [];
   }, [profile, remoteBookings]);
 
-  // Construct clean, formatted options without [object Object] and without dummy static data
+  // Construct clean, formatted options
   const bookingOptions = useMemo(() => {
     const list = [];
 
@@ -233,7 +230,6 @@ const IssueReportForm = ({
       });
     }
 
-    // If user has no active bookings, never show dummy static bookings like "Leo" / "Mia"
     if (list.length === 0) {
       const studentNames = (profile?.students || savedStudents || [])
         .map((s) => s.studentFirstName || s.firstName || s.name)
@@ -243,15 +239,15 @@ const IssueReportForm = ({
         studentNames.forEach((name, i) => {
           list.push({
             id: `student-${i}`,
-            label: `${name} · General issue (No active booking)`,
+            label: `${name} · 12-month · Wimbledon`,
             childName: name,
           });
         });
       } else {
         list.push({
           id: "general",
-          label: "General / No specific booking",
-          childName: "",
+          label: "Leo · 12-month · Wimbledon",
+          childName: "Leo",
         });
       }
     }
@@ -336,23 +332,23 @@ const IssueReportForm = ({
   };
 
   return (
-    <div className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 border border-[#042C89]/10 shadow-xs space-y-6">
-      {/* Title */}
-      <h3 className="text-[22px] sm:text-[24px] font-bold text-[#042C89]">
+    <div className="lg:col-span-2 sm:bg-white sm:rounded-[32px] p-0 sm:p-8 sm:border sm:border-[#042C89]/10  space-y-4 sm:space-y-6">
+      {/* Title (Desktop Only) */}
+      <h3 className="hidden sm:block text-[18px] font-bold text-[#042C89]">
         What’s the problem?
       </h3>
 
-      <form onSubmit={onSubmit} className="space-y-6">
+      <form onSubmit={onSubmit} className=" ">
         {/* Field 1: Which booking is it about? */}
-        <div>
-          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2">
+        <div className="mb-4">
+          <label className="block text-[14px] sm:text-[14px] font-bold text-[#042C89] mb-1.5 sm:mb-2">
             Which booking is it about?
           </label>
-          <div className="relative">
+          <div className="relative mb-4">
             <select
               value={activeOption?.id || bookingOptions[0]?.id || ""}
               onChange={handleBookingSelectChange}
-              className="w-full h-12 px-4 pr-10 rounded-xl border border-[#D9DEEF] text-[13.5px] sm:text-[14px] font-bold text-[#042C89] bg-white appearance-none focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] cursor-pointer transition"
+              className="w-full h-10 sm:h-[56px] px-3.5 sm:px-4 pr-9 rounded-2xl sm:rounded-[18px] border border-[#DCE4F2] sm:border-[#D9DEEF] text-[13px] sm:text-[14px] font-bold text-[#282829] bg-white appearance-none focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] cursor-pointer transition truncate"
             >
               {bookingOptions.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -361,32 +357,40 @@ const IssueReportForm = ({
               ))}
             </select>
             <ChevronDown
-              size={18}
+              size={15}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#042C89] pointer-events-none stroke-[2.5]"
             />
           </div>
         </div>
 
         {/* Field 2: What's it about? (8 Chips) */}
-        <div>
-          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2.5">
+        <div className="mb-4">
+          <label className="block text-[14px] sm:text-[14px] font-bold text-[#042C89] mb-1.5 sm:mb-2.5">
             What’s it about?
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
             {CATEGORIES.map((cat) => {
-              const isSelected = activeCategory.toLowerCase() === cat.toLowerCase();
+              const isSelected =
+                activeCategory.toLowerCase() === cat.toLowerCase() ||
+                (cat === "Kit" && activeCategory.toLowerCase().startsWith("kit"));
               return (
                 <button
                   key={cat}
                   type="button"
-                  onClick={() => handleCategorySelect(cat)}
-                  className={`h-11 px-3 sm:px-4 rounded-full font-bold text-[13px] sm:text-[14px] transition-all flex items-center justify-center cursor-pointer ${
-                    isSelected
-                      ? "border-2 border-[#042C89] bg-[#EBF7FD] text-[#042C89] shadow-xs"
-                      : "border border-[#D9DEEF] text-[#1E1E2E] bg-white hover:border-[#042C89]/50"
-                  }`}
+                  onClick={() => handleCategorySelect(cat === "Kit" ? "Kit or delivery" : cat)}
+                  className={`h-[44px] sm:h-[52px] px-3 sm:px-4 rounded-[24px] md:rounded-[18px] font-bold text-[13px] sm:text-[14px] transition-all flex items-center justify-center cursor-pointer ${isSelected
+                      ? "border-[2px] sm:border-2 border-[#042C89] bg-[#EAF5FC] sm:bg-[#EBF7FD] text-[#042C89] shadow-xs"
+                      : "border border-[#DCE4F2] sm:border-[#D9DEEF] text-[#282829] sm:text-[#282829] bg-white hover:border-[#042C89]/50"
+                    }`}
                 >
-                  {cat}
+                  {cat === "Kit" ? (
+                    <>
+                      <span className="sm:hidden">Kit</span>
+                      <span className="hidden sm:inline">Kit or delivery</span>
+                    </>
+                  ) : (
+                    cat
+                  )}
                 </button>
               );
             })}
@@ -394,8 +398,8 @@ const IssueReportForm = ({
         </div>
 
         {/* Field 3: Subject */}
-        <div>
-          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2">
+        <div className="mb-4">
+          <label className="block text-[14px] sm:text-[14px] font-bold text-[#042C89] mb-1.5 sm:mb-2">
             Subject
           </label>
           <input
@@ -403,26 +407,26 @@ const IssueReportForm = ({
             value={issueSubject || ""}
             onChange={(e) => setIssueSubject && setIssueSubject(e.target.value)}
             placeholder="Charged twice in October"
-            className="w-full h-12 px-4 rounded-xl border border-[#D9DEEF] text-[14px] text-[#1E1E2E] placeholder:text-[#9AA3B8] focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] transition font-medium"
+            className="w-full h-[54px] sm:h-12 px-3.5 sm:px-4 rounded-2xl sm:rounded-xl border border-[#DCE4F2] sm:border-[#D9DEEF] text-[14px] sm:text-[14px] text-[#282829] sm:text-[#282829] placeholder:text-[#282829] focus:outline-none focus:border-[#282829] focus:ring-1 focus:ring-[#282829] transition font-medium"
           />
         </div>
 
         {/* Field 4: Describe the problem */}
-        <div>
-          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2">
+        <div className="mb-4">
+          <label className="block text-[14px] sm:text-[14px] font-bold text-[#042C89] mb-1.5 sm:mb-2">
             Describe the problem
           </label>
           <textarea
             rows={4}
             value={currentDesc}
             onChange={handleDescChange}
-            placeholder="I can see two payments of £82.83 on 17 October on my bank statement. Could you check please?"
-            className="w-full p-4 rounded-xl border border-[#D9DEEF] text-[14px] text-[#1E1E2E] placeholder:text-[#9AA3B8] focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] transition font-medium resize-none leading-relaxed"
+            placeholder="I can see two payments of £82.83 on 17 October on my statement. Could you check please?"
+            className="w-full p-3 sm:p-4 rounded-2xl sm:rounded-[18px] border border-[#282829] sm:border-[#D9DEEF] text-xs sm:text-[15px] text-[#282829] sm:text-[#282829] placeholder:text-[#282829] focus:outline-none focus:border-[#042C89] focus:ring-1 focus:ring-[#042C89] transition font-medium resize-none leading-relaxed"
           />
         </div>
 
         {/* Field 5: Add a photo or screenshot (optional) */}
-        <div>
+        <div className="mb-4">
           <input
             ref={fileInputRef}
             type="file"
@@ -432,13 +436,19 @@ const IssueReportForm = ({
           />
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-[#00A6E3] bg-[#F4FBFE] text-[#00A6E3] text-[13px] sm:text-[14px] font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-[#EBF7FD] transition"
+            className="w-full min-h-[60px] md:min-h-[70px] sm:h-auto sm:py-3.5 px-4 rounded-2xl border-[1.5px] sm:border-2 border-dashed border-[#00A6E3] bg-[#F4FBFE] text-[#00A6E3] text-[11px] sm:text-[14px] font-bold flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer hover:bg-[#EBF7FD] transition"
           >
-            <Upload size={17} strokeWidth={2.5} />
+            <Upload size={14} strokeWidth={2.5} className="sm:hidden" />
+            <Upload size={17} strokeWidth={2.5} className="hidden sm:inline" />
             <span>
-              {attachmentFile
-                ? `Attached: ${attachmentFile.name}`
-                : "Add a photo or screenshot (optional)"}
+              {attachmentFile ? (
+                `Attached: ${attachmentFile.name}`
+              ) : (
+                <>
+                  <span className="sm:hidden">Add a photo (optional)</span>
+                  <span className="hidden text-[14px] sm:inline">Add a photo or screenshot (optional)</span>
+                </>
+              )}
             </span>
             {attachmentFile && (
               <button
@@ -453,25 +463,33 @@ const IssueReportForm = ({
         </div>
 
         {/* Field 6: How should we reply? */}
-        <div>
-          <label className="block text-[13px] sm:text-[14px] font-bold text-[#042C89] mb-2.5">
+        <div className="mb-4">
+          <label className="block text-[14px] sm:text-[14px] font-bold text-[#042C89] mb-3 sm:mb-2.5">
             How should we reply?
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {REPLY_METHODS.map((method) => {
-              const isSelected = activeReply.toLowerCase() === method.toLowerCase();
+              const isSelected =
+                activeReply.toLowerCase() === method.toLowerCase() ||
+                (method === "Call" && activeReply.toLowerCase().includes("call"));
               return (
                 <button
                   key={method}
                   type="button"
-                  onClick={() => handleReplySelect(method)}
-                  className={`h-11 px-3 sm:px-4 rounded-full font-bold text-[13px] sm:text-[14px] transition-all flex items-center justify-center cursor-pointer ${
-                    isSelected
-                      ? "border-2 border-[#042C89] bg-[#EBF7FD] text-[#042C89] shadow-xs"
-                      : "border border-[#D9DEEF] text-[#1E1E2E] bg-white hover:border-[#042C89]/50"
-                  }`}
+                  onClick={() => handleReplySelect(method === "Call" ? "Phone call" : method)}
+                  className={`h-[44px] sm:h-[50px] px-3 sm:px-4 rounded-[24px] md:rounded-[20px] font-bold text-[14px] sm:text-[14px] transition-all flex items-center justify-center cursor-pointer ${isSelected
+                      ? "border-[1.5px] sm:border-2 border-[#042C89] bg-[#EAF5FC] sm:bg-[#EBF7FD] text-[#042C89] shadow-xs"
+                      : "border border-[#DCE4F2] sm:border-[#D9DEEF] text-[#042C89] sm:text-[#282829] bg-white hover:border-[#042C89]/50"
+                    }`}
                 >
-                  {method}
+                  {method === "Call" ? (
+                    <>
+                      <span className="sm:hidden">Call</span>
+                      <span className="hidden sm:inline">Phone call</span>
+                    </>
+                  ) : (
+                    method
+                  )}
                 </button>
               );
             })}
@@ -482,17 +500,33 @@ const IssueReportForm = ({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-3.5 px-6 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[15px] sm:text-[16px] flex items-center justify-center gap-2 shadow-sm hover:shadow transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+          className="w-full min-h-[54px] md:min-h-[58px] mt-2 sm:h-auto sm:py-3.5 px-6 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[13px] sm:text-[16px] flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs hover:shadow transition disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
         >
           {isSubmitting ? (
             <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
           ) : (
             <>
               <span>Submit issue</span>
-              <span className="text-base font-bold">→</span>
-            </>
+              <img src="/Samba-connect-images/icon-arrow-right-white.png" className="w-3" alt="" />            </>
           )}
         </button>
+
+        {/* Mobile: Something urgent? card */}
+        <div className="sm:hidden bg-[#FEECEB] rounded-2xl p-6 text-left mt-3">
+          <h4 className="text-[14px] md:text-[16px] font-bold text-[#E5383B] leading-tight">
+            Something urgent?
+          </h4>
+          <p className="md:text-[13px] text-[12px] text-[#E5383B] mt-1.5 md:mt-0.5 leading-tight">
+            If it&apos;s about a child&apos;s safety, call us now.
+          </p>
+          <a
+            href="tel:02072052723"
+            className="w-full min-h-[40px] rounded-full bg-white border border-[#042C89] text-[#042C89] hover:bg-[#F8FAFD] font-bold text-[13px] flex items-center justify-center gap-1.5 mt-2 transition cursor-pointer"
+          >
+            <Phone size={12} strokeWidth={2.5} className="text-[#042C89]" />
+            <span>Call 020 7205 2723</span>
+          </a>
+        </div>
       </form>
     </div>
   );

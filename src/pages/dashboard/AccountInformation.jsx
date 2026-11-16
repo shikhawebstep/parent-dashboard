@@ -1,17 +1,17 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Clock, MapPin, Calendar, Check, AlertCircle } from "lucide-react";
+import { Clock, MapPin, Calendar, Check, AlertCircle, ChevronRight } from "lucide-react";
 import Loader from "../../components/Loader";
 import CantMakeItModal from "../../components/modals/CantMakeItModal";
 import { addToCalendar } from "../../utils/calendarHelper";
 
-const CARD = "bg-white rounded-[26px] p-6 lg:p-8 lg:pb-5 border border-[#042C89]/10 shadow-xs";
-const LABEL = "text-[11px] font-bold text-[#00A6E3] uppercase";
-const TRACK = "w-full h-2.5 bg-[#E6ECF7] rounded-full overflow-hidden";
+const CARD = "bg-white rounded-[20px] sm:rounded-[26px] p-4 sm:p-6 lg:p-8 lg:pb-5 border border-[#042C89]/10 shadow-xs";
+const LABEL = "text-[10px] sm:text-[11px] font-bold text-[#00A6E3] uppercase";
+const TRACK = "w-full h-1.5 sm:h-2.5 bg-[#E6ECF7] rounded-full overflow-hidden";
 const BTN_BASE =
-  "min-h-[44px] rounded-full bg-[#E6F4FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold flex items-center justify-center gap-2 transition";
-const SOFT_BTN = `${BTN_BASE} px-6 text-[14px]`;
-const ROW_BTN = `${BTN_BASE} flex-1 min-w-0 px-3 xl:px-5 text-xs font-bold xl:text-[13px] whitespace-nowrap`;
+  "min-h-[40px] sm:min-h-[44px] rounded-full bg-[#E6F4FB] hover:bg-[#dbe7f7] text-[#042C89] font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition";
+const SOFT_BTN = `${BTN_BASE} px-4 sm:px-6 text-xs sm:text-[14px]`;
+const ROW_BTN = `${BTN_BASE} flex-1 min-w-0 px-2.5 sm:px-3 xl:px-5 text-[11.5px] font-bold sm:text-xs xl:text-[13px] whitespace-nowrap`;
 
 const AccountInformation = () => {
   const [homeData, setHomeData] = useState(null);
@@ -215,32 +215,32 @@ const AccountInformation = () => {
   const todoList = Array.isArray(homeData?.todo) ? homeData.todo : [];
 
   return (
-    <div className="p-4 sm:p-6 lg:p-10 lg:py-12 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-10 lg:py-12 max-w-7xl mx-auto space-y-4 sm:space-y-6">
       {/* GREETING HEADER */}
-      <div className="mb-2">
-        <h1 className="text-4xl sm:text-[34px] font-recline font-bold text-[#042C89] leading-[0.9]">
+      <div className="mb-1 sm:mb-2">
+        <h1 className="text-[26px] sm:text-[34px] font-recline font-bold text-[#042C89] leading-[1]">
           Hi {parentFirstName},
         </h1>
-        <div className="font-gasoek text-[35px] sm:text-[42px] text-[#00D084] leading-tight mt-0.5">
+        <div className="font-gasoek text-[30px] sm:text-[42px] text-[#00D084] leading-tight mt-0.5">
           <span className="relative inline-block">
             <span className="relative z-10 gasoek">welcome back.</span>
             <img
               src="/Samba-connect-images/swoosh-underline-yellow.png"
-              className="absolute left-0 right-0 -bottom-[2px] sm:-bottom-2 w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
+              className="absolute left-0 right-0 -bottom-[3px] sm:-bottom-2 w-full h-2.5 sm:h-3.5 object-fill pointer-events-none"
               alt=""
             />
           </span>
         </div>
 
         {homeData?.greeting && (
-          <p className="text-[#797A88] text-[14px] sm:text-[16px] font-bold pt-8">
+          <p className="text-[#797A88] text-[12px] sm:text-[16px] font-normal sm:font-bold pt-2 sm:pt-8">
             {homeData.greeting}
           </p>
         )}
 
         {/* Credit Notification Banner */}
         {totalCredits > 0 && (
-          <div className="mt-6 bg-[#E8FAF2] border border-[#A7E8CD] rounded-2xl px-5 py-3 flex items-center justify-between gap-3 text-[#042C89]">
+          <div className="mt-4 sm:mt-6 bg-[#E8FAF2] border border-[#A7E8CD] rounded-2xl px-4 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-3 text-[#042C89]">
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#00D084]" />
               <span className="text-xs sm:text-sm font-bold">
@@ -258,33 +258,33 @@ const AccountInformation = () => {
       </div>
 
       {/* TOP ROW: NEXT SESSION & MEMBERSHIP */}
-      <div className="grid grid-cols-1 pt-6 lg:grid-cols-[minmax(0,1.54fr)_minmax(0,1fr)] gap-6">
+      <div className="grid grid-cols-1 pt-3 sm:pt-6 lg:grid-cols-[minmax(0,1.54fr)_minmax(0,1fr)] gap-3 sm:gap-6">
         {/* NEXT SESSION CARD */}
-        <div className={`${CARD} flex flex-col gap-6`}>
+        <div className={`${CARD} flex flex-col justify-between gap-4 sm:gap-6`}>
           {nextSession ? (
             <>
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-2.5 sm:mb-3">
                   <span className={LABEL}>Next session</span>
                   {nextSession.badge && (
-                    <span className="bg-[#E0F2FE] text-[#042C89] font-bold text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#00A6E3]" />
+                    <span className="bg-[#E0F2FE] text-[#042C89] font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full flex items-center gap-1.5">
+                      <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full bg-[#00A6E3]" />
                       {nextSession.badge}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-4 sm:gap-6 mb-1">
+                <div className="flex items-center gap-3.5 sm:gap-6 mb-1">
                   {/* Dynamic Yellow Date Block */}
                   {nextSession.sessionDate && (
-                    <div className="w-[96px] h-[108px] bg-[#FFDE14] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0 shadow-xs">
-                      <span className="text-[13px] uppercase font-bold ">
+                    <div className="w-[72px] h-[82px] sm:w-[96px] sm:h-[108px] bg-[#FFDE14] rounded-xl sm:rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0 shadow-xs">
+                      <span className="text-[11px] sm:text-[13px] uppercase font-bold leading-tight">
                         {nextSession.sessionDate.dayOfWeek || ""}
                       </span>
-                      <span className="text-[38px] font-gasoek leading-none my-0.5">
+                      <span className="text-[28px] sm:text-[38px] font-gasoek leading-none my-0.5">
                         {nextSession.sessionDate.dayOfMonth || ""}
                       </span>
-                      <span className="text-[13px] uppercase font-bold ">
+                      <span className="text-[11px] sm:text-[13px] uppercase font-bold leading-tight">
                         {nextSession.sessionDate.month || ""}
                       </span>
                     </div>
@@ -292,26 +292,26 @@ const AccountInformation = () => {
 
                   {/* Session Details */}
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-[18px] sm:text-[19px] font-poppins font-bold text-[#042C89] truncate">
+                    <h3 className="text-[15px] sm:text-[19px] font-poppins font-bold text-[#042C89] truncate">
                       {nextSession.title}
                     </h3>
                     {(nextSession.venue?.name || nextSession.venue?.address) && (
-                      <p className="text-[13px] text-[#797A88] font-normal mt-1 flex items-center gap-1 truncate">
+                      <p className="text-[11px] sm:text-[13px] text-[#797A88] font-normal mt-0.5 sm:mt-1 flex items-center gap-1 truncate">
                         <span>
-                          {[nextSession.venue?.name, nextSession.venue?.address]
+                          {[nextSession.venue?.area]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
                       </p>
                     )}
                     {(nextSession.detailsLine || nextSession.time) && (
-                      <p className="text-[13px] sm:text-[14px] font-bold text-[#34353B] mt-2 flex items-center gap-2">
-                        <Clock size={15} className="text-[#00A6E3] shrink-0 stroke-[2.5]" />
+                      <p className="text-[11px] sm:text-[14px] font-bold text-[#34353B] mt-1 sm:mt-2 flex items-center gap-1.5">
+                        <Clock size={13} className="text-[#00A6E3] shrink-0 stroke-[2.5] sm:w-[15px] sm:h-[15px]" />
                         <span>{nextSession.detailsLine || nextSession.time}</span>
                       </p>
                     )}
                     {nextSession.coachName && (
-                      <p className="text-[12px] font-semibold text-[#00A6E3] mt-1">
+                      <p className="text-[10px] sm:text-[12px] font-semibold text-[#00A6E3] mt-0.5 sm:mt-1">
                         Coach: {nextSession.coachName}
                       </p>
                     )}
@@ -320,41 +320,43 @@ const AccountInformation = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-5">
-                <button
-                  onClick={handleAddToCalendar}
-                  className={`${ROW_BTN} cursor-pointer`}
-                  type="button"
-                >
-                  <img
-                    src="/Samba-connect-images/icon-calendar-navy.png"
-                    alt=""
-                    className="w-4 h-4 object-contain"
-                  />
-                  <span>Add to calendar</span>
-                </button>
-
-                {directionsUrl ? (
-                  <a
-                    href={directionsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={ROW_BTN}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 mt-1 sm:mt-0">
+                <div className="grid grid-cols-2 gap-2 sm:contents">
+                  <button
+                    onClick={handleAddToCalendar}
+                    className={`${ROW_BTN} cursor-pointer`}
+                    type="button"
                   >
                     <img
-                      src="/Samba-connect-images/icon-directions-sign-navy.png"
+                      src="/Samba-connect-images/icon-calendar-navy.png"
                       alt=""
-                      className="w-4 h-4 object-contain"
+                      className="w-3.5 sm:w-4 h-3.5 sm:h-4 object-contain"
                     />
-                    <span>Directions</span>
-                  </a>
-                ) : null}
+                    <span>Add to calendar</span>
+                  </button>
+
+                  {directionsUrl ? (
+                    <a
+                      href={directionsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={ROW_BTN}
+                    >
+                      <img
+                        src="/Samba-connect-images/icon-directions-sign-navy.png"
+                        alt=""
+                        className="w-3.5 sm:w-4 h-3.5 sm:h-4 object-contain"
+                      />
+                      <span>Directions</span>
+                    </a>
+                  ) : null}
+                </div>
 
                 {!isTrialNextSession && nextSession.canCancel !== false && (
                   <button
                     type="button"
                     onClick={() => setIsCantMakeItOpen(true)}
-                    className="h-11 sm:h-12 flex-1 min-w-0 px-3 xl:px-5 rounded-full border-2 border-[#042C89] text-[#042C89] hover:bg-gray-50 font-bold text-xs xl:text-sm transition cursor-pointer whitespace-nowrap"
+                    className="h-9 sm:h-12 w-full sm:w-auto sm:flex-1 min-w-0 px-3 xl:px-5 rounded-full border border-[#042C89] sm:border-2 text-[#042C89] hover:bg-gray-50 font-bold text-[11px] sm:text-xs xl:text-sm transition cursor-pointer whitespace-nowrap flex items-center justify-center"
                   >
                     Can&apos;t make it
                   </button>
@@ -364,17 +366,17 @@ const AccountInformation = () => {
           ) : (
             <>
               <div>
-                <div className="flex items-center justify-between mb-5">
+                <div className="flex items-center justify-between mb-3 sm:mb-5">
                   <span className={LABEL}>Next session</span>
                 </div>
-                <div className="py-6 flex flex-col items-start">
-                  <div className="w-12 h-12 rounded-2xl bg-[#EAF2FB] flex items-center justify-center text-[#042C89] mb-3">
-                    <Calendar size={24} className="text-[#00A6E3]" />
+                <div className="py-4 sm:py-6 flex flex-col items-start">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#EAF2FB] flex items-center justify-center text-[#042C89] mb-3">
+                    <Calendar size={20} className="text-[#00A6E3] sm:w-6 sm:h-6" />
                   </div>
-                  <h3 className="text-[18px] sm:text-[19px] font-poppins font-bold text-[#042C89]">
+                  <h3 className="text-[16px] sm:text-[19px] font-poppins font-bold text-[#042C89]">
                     No upcoming sessions
                   </h3>
-                  <p className="text-[13px] text-[#797A88] mt-1">
+                  <p className="text-[11px] sm:text-[13px] text-[#797A88] mt-1">
                     You don&apos;t have any scheduled sessions right now.
                   </p>
                 </div>
@@ -382,12 +384,12 @@ const AccountInformation = () => {
               <div className="pt-2">
                 <Link
                   to="/find-a-class"
-                  className="h-11 sm:h-12 px-6 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-xs xl:text-sm inline-flex items-center justify-center gap-2 transition"
+                  className="h-9 sm:h-12 px-5 sm:px-6 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[11px] sm:text-xs xl:text-sm inline-flex items-center justify-center gap-2 transition"
                 >
                   <span>Find a class</span>
                   <img
                     src="/Samba-connect-images/icon-arrow-right-navy.png"
-                    className="w-3 brightness-0 invert"
+                    className="w-2.5 sm:w-3 brightness-0 invert"
                     alt=""
                   />
                 </Link>
@@ -397,25 +399,25 @@ const AccountInformation = () => {
         </div>
 
         {/* MEMBERSHIP CARD */}
-        <div className={`${CARD} flex flex-col justify-start`}>
+        <div className={`${CARD} flex flex-col justify-between`}>
           {membership ? (
             <>
               <div>
-                <div className="flex items-center justify-between mb-5">
+                <div className="flex items-center justify-between mb-3 sm:mb-5">
                   <span className={LABEL}>Membership</span>
                   {membership.status && (
-                    <span className="bg-[#E5F9F1] text-[#00A870] font-bold text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#00D084]" />
+                    <span className="bg-[#E5F9F1] text-[#00A870] font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full flex items-center gap-1.5">
+                      <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full bg-[#00D084]" />
                       {membership.status}
                     </span>
                   )}
                 </div>
 
-                <h3 className="text-[19px] font-poppins font-bold text-[#042C89] truncate">
+                <h3 className="text-[15px] sm:text-[19px] font-poppins font-bold text-[#042C89] truncate">
                   {membership.fullTitle || membership.planTitle}
                 </h3>
                 {(membership.subtitle || membership.venueName || membership.scheduleTime) && (
-                  <p className="text-[13px] text-[#797A88] font-normal mt-1 truncate">
+                  <p className="text-[11px] sm:text-[13px] text-[#797A88] font-normal mt-0.5 sm:mt-1 truncate">
                     {membership.subtitle ||
                       [membership.venueName, membership.scheduleTime].filter(Boolean).join(" · ")}
                   </p>
@@ -423,8 +425,8 @@ const AccountInformation = () => {
 
                 {/* Progress bar */}
                 {(membership.progressText || membership.progressPercentage !== undefined) && (
-                  <div className="my-6">
-                    <div className="flex items-center justify-between text-[13px] font-bold text-[#042C89] mb-2">
+                  <div className="my-4 sm:my-6">
+                    <div className="flex items-center justify-between text-[11px] sm:text-[13px] font-bold text-[#042C89] mb-1.5 sm:mb-2">
                       <span>
                         {membership.progressText ||
                           (membership.totalMonths
@@ -432,7 +434,7 @@ const AccountInformation = () => {
                             : "")}
                       </span>
                       {membership.progressPercentage !== undefined && (
-                        <span className="text-[#797A88] font-bold text-[13px]">
+                        <span className="text-[#797A88] font-bold text-[11px] sm:text-[13px]">
                           {membership.progressPercentage}%
                         </span>
                       )}
@@ -452,12 +454,12 @@ const AccountInformation = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-between ">
-                <span className="text-[14px] text-[#34353B] font-normal">
+              <div className="flex items-center justify-between pt-2 sm:pt-0">
+                <span className="text-[11px] sm:text-[14px] text-[#797A88] sm:text-[#34353B] font-normal">
                   {membership.nextPaymentDate || "-"}
                 </span>
                 {membership.amount && (
-                  <span className="text-[14px] font-bold text-[#042C89]">
+                  <span className="text-[12px] sm:text-[14px] font-bold text-[#042C89]">
                     {membership.amount}
                   </span>
                 )}
@@ -466,20 +468,20 @@ const AccountInformation = () => {
           ) : (
             <>
               <div>
-                <div className="flex items-center justify-between mb-5">
+                <div className="flex items-center justify-between mb-3 sm:mb-5">
                   <span className={LABEL}>Membership</span>
-                  <span className="bg-gray-100 text-gray-500 font-bold text-xs px-3 py-1.5 rounded-full">
+                  <span className="bg-gray-100 text-gray-500 font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full">
                     No active plan
                   </span>
                 </div>
-                <h3 className="text-xl font-poppins font-bold text-[#042C89]">
+                <h3 className="text-[16px] sm:text-xl font-poppins font-bold text-[#042C89]">
                   No active membership
                 </h3>
-                <p className="text-sm text-[#797A88] font-medium mt-1">
+                <p className="text-[11px] sm:text-sm text-[#797A88] font-medium mt-0.5 sm:mt-1">
                   Explore our weekly memberships and training packages.
                 </p>
               </div>
-              <div className="pt-4 border-t border-[#042C89]/10">
+              <div className="pt-3 sm:pt-4 border-t border-[#042C89]/10">
                 <Link
                   to="/plans-and-payments"
                   className={`${SOFT_BTN} w-full text-center`}
@@ -493,23 +495,23 @@ const AccountInformation = () => {
       </div>
 
       {/* MIDDLE ROW: SKILLS TRACKER, REWARDS, HOLIDAY CAMPS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
         {/* SKILLS TRACKER CARD */}
-        <div className={`${CARD} flex flex-col justify-between`}>
+        <div className={`${CARD} flex flex-col justify-between p-3.5 sm:p-6 lg:p-8`}>
           {skillsTracker ? (
             <>
               <div>
-                <span className={`${LABEL} block mb-1`}>Skills tracker</span>
-                <h3 className="text-[18px] font-poppins font-bold text-[#042C89]  truncate">
+                <span className={`${LABEL} block mb-1`}>Skills</span>
+                <h3 className="text-[13px] sm:text-[18px] font-poppins font-bold text-[#042C89] truncate">
                   {[skillsTracker.childName, skillsTracker.level].filter(Boolean).join(" · ")}
                 </h3>
                 {(skillsTracker.learnedCount !== undefined && skillsTracker.totalCount !== undefined) && (
-                  <p className="text-[13px] text-[#797A88] font-medium mt-1">
-                    {skillsTracker.learnedCount} of {skillsTracker.totalCount} skills learned
+                  <p className="text-[10px] sm:text-[13px] text-[#797A88] font-medium mt-0.5 sm:mt-1 truncate">
+                    {skillsTracker.learnedCount} of {skillsTracker.totalCount} skills
                   </p>
                 )}
 
-                <div className={`${TRACK} my-3.5`}>
+                <div className={`${TRACK} my-2 sm:my-3.5`}>
                   <div
                     className="h-full bg-[#00D084] rounded-full transition-all duration-500"
                     style={{
@@ -522,20 +524,24 @@ const AccountInformation = () => {
                 </div>
 
                 {skillsTracker.upNext && (
-                  <p className="text-[13px] font-bold text-[#34353B] truncate">
-                    Up next: {skillsTracker.upNext}
-                  </p>
+                  <div className="mt-1 sm:mt-2">
+                    <span className="text-[9px] sm:text-[11px] text-[#797A88] block">Up next:</span>
+                    <p className="text-[11px] sm:text-[13px] font-bold text-[#042C89] sm:text-[#34353B] truncate">
+                      {skillsTracker.upNext}
+                    </p>
+                  </div>
                 )}
               </div>
 
               <Link
                 to="/skills"
-                className="w-full h-12 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[14px] flex items-center justify-center gap-2 mt-5 transition"
+                className="w-full h-8 sm:h-12 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[11px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 mt-3 sm:mt-5 transition"
               >
-                <span>Keep practising</span>
+                <span className="sm:hidden">Practise</span>
+                <span className="hidden sm:inline">Keep practising</span>
                 <img
                   src="/Samba-connect-images/icon-arrow-right-navy.png"
-                  className="w-3 brightness-0 invert"
+                  className="w-2.5 sm:w-3 brightness-0 invert"
                   alt=""
                 />
               </Link>
@@ -543,26 +549,26 @@ const AccountInformation = () => {
           ) : (
             <>
               <div>
-                <span className={`${LABEL} block mb-1`}>Skills tracker</span>
-                <h3 className="text-[18px] font-poppins pt-2.5 font-bold text-[#042C89] truncate">
+                <span className={`${LABEL} block mb-1`}>Skills</span>
+                <h3 className="text-[13px] sm:text-[18px] font-poppins pt-1 sm:pt-2.5 font-bold text-[#042C89] truncate">
                   Skills progress
                 </h3>
-                <p className="text-[13px] text-[#797A88] font-normal mt-1">
+                <p className="text-[10px] sm:text-[13px] text-[#797A88] font-normal mt-0.5 sm:mt-1">
                   Skills updates will appear once assessed in class.
                 </p>
-                <div className={`${TRACK} my-3.5`}>
+                <div className={`${TRACK} my-2 sm:my-3.5`}>
                   <div className="h-full bg-[#DCE3F2] rounded-full w-0" />
                 </div>
               </div>
 
               <Link
                 to="/skills"
-                className="w-full h-12 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[14px] flex items-center justify-center gap-2 mt-5 transition"
+                className="w-full h-8 sm:h-12 rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[11px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2 mt-3 sm:mt-5 transition"
               >
                 <span>View skills</span>
                 <img
                   src="/Samba-connect-images/icon-arrow-right-navy.png"
-                  className="w-3 brightness-0 invert"
+                  className="w-2.5 sm:w-3 brightness-0 invert"
                   alt=""
                 />
               </Link>
@@ -571,32 +577,32 @@ const AccountInformation = () => {
         </div>
 
         {/* REWARDS CARD */}
-        <div className={`${CARD} flex flex-col justify-between relative overflow-hidden`}>
+        <div className={`${CARD} flex flex-col justify-between relative overflow-hidden p-3.5 sm:p-6 lg:p-8`}>
           {rewards ? (
             <>
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-1.5 sm:mb-3">
                   <span className={LABEL}>Rewards</span>
                   {rewards.badge && (
-                    <span className="text-[10px] px-2.5 py-0.5 rounded-full uppercase ">
+                    <span className="text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 rounded-full uppercase">
                       {rewards.badge}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-[36px] sm:text-[40px] font-gasoek text-[#042C89] leading-none">
+                <div className="flex items-baseline gap-1 sm:gap-2">
+                  <span className="text-[26px] sm:text-[40px] font-gasoek text-[#042C89] leading-none">
                     {rewards.points ?? 0}
                   </span>
-                  <span className="text-[14px] font-bold text-[#797A88]">points</span>
+                  <span className="text-[11px] sm:text-[14px] font-bold text-[#797A88]">pts</span>
                 </div>
                 {rewards.subtitle && (
-                  <p className="text-[13px] text-[#797A88] font-normal mt-2">
+                  <p className="text-[10px] sm:text-[13px] text-[#797A88] font-normal mt-1 sm:mt-2 leading-tight">
                     {rewards.subtitle}
                   </p>
                 )}
 
-                <div className={`${TRACK} mt-3.5`}>
+                <div className={`${TRACK} mt-2 sm:mt-3.5`}>
                   <div
                     className="h-full bg-[#FFDE14] rounded-full transition-all duration-500"
                     style={{
@@ -609,65 +615,73 @@ const AccountInformation = () => {
                 </div>
               </div>
 
-              <Link to="/refer" className={`${SOFT_BTN} w-full mt-5`}>
-                <span>Refer a friend</span>
+              <Link
+                to="/refer"
+                className="w-full h-8 sm:h-12 rounded-full bg-[#EAF2FB] hover:bg-[#dbe9f9] text-[#042C89] font-bold text-[11px] sm:text-[14px] flex items-center justify-center mt-3 sm:mt-5 transition"
+              >
+                <span className="sm:hidden">Rewards</span>
+                <span className="hidden sm:inline">Refer a friend</span>
               </Link>
             </>
           ) : (
             <>
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="md:flex items-center justify-between mb-1.5 sm:mb-3">
                   <span className={LABEL}>Rewards</span>
-                  <span className="bg-[#FFF8D6] text-[#9A5B00] border border-[#FFDE14]/40 font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase ">
-                    Phase 2 · Coming Soon
+                  <span className="bg-[#FFF8D6] block w-max text-[#9A5B00] border border-[#FFDE14]/40 font-bold text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 rounded-full uppercase">
+                    Coming Soon
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-[36px] sm:text-[40px] font-gasoek text-[#042C89] leading-none">
+                <div className="flex items-baseline gap-1 sm:gap-2">
+                  <span className="text-[26px] sm:text-[40px] font-gasoek text-[#042C89] leading-none">
                     0
                   </span>
-                  <span className="text-[14px] font-bold text-[#797A88]">points</span>
+                  <span className="text-[11px] sm:text-[14px] font-bold text-[#797A88]">pts</span>
                 </div>
-                <p className="text-[13px] text-[#797A88] font-normal mt-2">
-                  Points system is arriving in Phase 2. Redeem kit, uniforms and camp passes.
+                <p className="text-[10px] sm:text-[13px] text-[#797A88] font-normal mt-1 sm:mt-2 leading-tight">
+                  Points system arriving soon. Redeem kit and camp passes.
                 </p>
 
-                <div className={`${TRACK} mt-3.5`}>
+                <div className={`${TRACK} mt-2 sm:mt-3.5`}>
                   <div className="h-full bg-[#FFDE14] rounded-full w-0" />
                 </div>
               </div>
 
-              <Link to="/refer" className={`${SOFT_BTN} w-full mt-5`}>
-                <span>Refer a friend</span>
+              <Link
+                to="/refer"
+                className="w-full h-8 sm:h-12 rounded-full bg-[#EAF2FB] hover:bg-[#dbe9f9] text-[#042C89] font-bold text-[11px] sm:text-[14px] flex items-center justify-center mt-3 sm:mt-5 transition"
+              >
+                <span className="sm:hidden">Rewards</span>
+                <span className="hidden sm:inline">Refer a friend</span>
               </Link>
             </>
           )}
         </div>
 
         {/* HOLIDAY CAMPS CARD */}
-        <div className="bg-[#042C89] rounded-[24px] p-6 lg:p-8 text-white relative overflow-hidden flex flex-col justify-between min-h-[260px] shadow-xs">
+        <div className="col-span-2 lg:col-span-1 bg-[#042C89] rounded-[20px] sm:rounded-[24px] p-4 sm:p-6 lg:p-8 text-white relative overflow-hidden flex flex-col justify-between min-h-[140px] sm:min-h-[260px] shadow-xs">
           <img
             src="/Samba-connect-images/bg_shape_dashboard.png"
-            className="absolute -bottom-10 w-[70%] right-0 pointer-events-none"
+            className="absolute -bottom-8 -right-8 sm:-bottom-10 sm:right-0 w-36 sm:w-[70%] pointer-events-none"
             alt=""
           />
           <div className="relative z-10">
-            <span className="text-[11px] font-bold text-[#FFDE14] uppercase block mb-2 tracking-wide">
-              {holidayCamps?.badge || "Holiday camps"}
+            <span className="text-[10px] sm:text-[11px] font-bold text-[#FFDE14] uppercase block mb-1 sm:mb-2 tracking-wide">
+              {holidayCamps?.badge || "Easter camps"}
             </span>
-            <h3 className="text-[22px] lg:text-[24px] font-recline font-bold text-white leading-snug">
+            <h3 className="text-[17px] sm:text-[22px] lg:text-[24px] font-recline font-bold text-white leading-snug">
               {holidayCamps?.title || "Members' first pick"}
             </h3>
-            <p className="text-[13px] text-[#C9D3F0] font-bold mt-1">
-              {holidayCamps?.subtitle || "Priority booking and member credits apply."}
+            <p className="text-[11px] sm:text-[13px] text-[#C9D3F0] font-normal sm:font-bold mt-0.5 sm:mt-1">
+              {holidayCamps?.subtitle || "Leo has £20 camp credit."}
             </p>
           </div>
 
-          <div className="relative z-10 pt-6">
+          <div className="relative z-10 pt-4 sm:pt-6">
             <Link
               to={holidayCamps?.buttonUrl || "/holiday-camps"}
-              className="h-[44px] px-6 rounded-full min-w-[180px] justify-center bg-[#FFDE14] hover:bg-[#fed600] text-[#042C89] font-bold text-[14px] inline-flex items-center gap-2 transition"
+              className="h-8 sm:h-[44px] px-4 sm:px-6 rounded-full w-auto sm:min-w-[180px] justify-center bg-[#FFDE14] hover:bg-[#fed600] text-[#042C89] font-bold text-[11px] sm:text-[14px] inline-flex items-center gap-1.5 sm:gap-2 transition"
             >
               <span>
                 {(holidayCamps?.buttonText || "See camps")
@@ -676,7 +690,7 @@ const AccountInformation = () => {
               </span>
               <img
                 src="/Samba-connect-images/icon-arrow-right-navy.png"
-                className="w-3"
+                className="w-2.5 sm:w-3"
                 alt=""
               />
             </Link>
@@ -686,11 +700,11 @@ const AccountInformation = () => {
 
       {/* BOTTOM ROW: TO DO LIST */}
       <div className={CARD}>
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-[18px] font-poppins font-bold text-[#042C89]">
+        <div className="flex items-center justify-between mb-3 sm:mb-5">
+          <h3 className="text-[16px] sm:text-[18px] font-poppins font-bold text-[#042C89]">
             To do
           </h3>
-          <span className="text-xs font-semibold text-[#797A88]">
+          <span className="hidden sm:inline text-xs font-semibold text-[#797A88]">
             Quick actions for your account
           </span>
         </div>
@@ -707,50 +721,54 @@ const AccountInformation = () => {
                 : "/Samba-connect-images/icon-kids-players-navy.png";
 
               return (
-                <div
+                <Link
                   key={item.id || idx}
-                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                    idx === 0 ? "pb-4" : "py-4"
-                  }`}
+                  to={item.actionUrl || "/my-family"}
+                  className={`flex items-center justify-between gap-3 ${
+                    idx === 0 ? "pb-3.5 sm:pb-4" : "py-3.5 sm:py-4"
+                  } hover:bg-slate-50/60 rounded-xl transition px-1 sm:px-0`}
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-[#EAF2FB] flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#EAF2FB] flex items-center justify-center shrink-0">
                       <img
                         src={iconSrc}
                         alt=""
-                        className="w-5 h-5 object-contain"
+                        className="w-4 h-4 sm:w-5 sm:h-5 object-contain"
                       />
                     </div>
-                    <div>
-                      <p className="text-[15px] font-bold text-[#042C89]">
+                    <div className="min-w-0">
+                      <p className="text-[13px] sm:text-[15px] font-bold text-[#042C89] truncate">
                         {item.title}
                       </p>
                       {item.subtitle && (
-                        <p className="text-[13px] text-[#797A88] font-normal">
+                        <p className="text-[11px] sm:text-[13px] text-[#797A88] font-normal truncate">
                           {item.subtitle}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  <Link
-                    to={item.actionUrl || "/my-family"}
-                    className={`${SOFT_BTN} sm:w-[170px] shrink-0 text-center`}
+                  {/* Mobile Chevron Arrow */}
+                  <ChevronRight size={15} className="text-[#042C89]/60 shrink-0 sm:hidden" />
+
+                  {/* Desktop Soft Button */}
+                  <span
+                    className={`hidden sm:inline-flex ${SOFT_BTN} sm:w-[170px] shrink-0 text-center items-center justify-center`}
                   >
                     {item.actionText || "View"}
-                  </Link>
-                </div>
+                  </span>
+                </Link>
               );
             })}
           </div>
         ) : (
           <div className="flex items-center gap-3 py-4 text-[#00A870]">
-            <div className="w-10 h-10 rounded-full bg-[#E5F9F1] flex items-center justify-center shrink-0">
-              <Check size={20} className="text-[#00D084]" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#E5F9F1] flex items-center justify-center shrink-0">
+              <Check size={18} className="text-[#00D084] sm:w-5 sm:h-5" />
             </div>
             <div>
-              <p className="text-[15px] font-bold text-[#042C89]">All caught up!</p>
-              <p className="text-[13px] text-[#797A88]">
+              <p className="text-[14px] sm:text-[15px] font-bold text-[#042C89]">All caught up!</p>
+              <p className="text-[11px] sm:text-[13px] text-[#797A88]">
                 No pending tasks or actions required.
               </p>
             </div>

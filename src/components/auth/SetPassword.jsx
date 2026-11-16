@@ -214,7 +214,7 @@ const SetPassword = () => {
         <div className="w-full max-w-[450px] animate-fadeIn">
           {/* Heading */}
           <div className="mb-8">
-            <h2 className="text-[30px] sm:text-[34px] font-bold font-recline text-[#1E1E2E] leading-tight mb-2">
+            <h2 className="text-[30px] sm:text-[34px] font-bold font-recline text-[#042C89] leading-tight mb-2">
               Set new password
             </h2>
             <p className="text-[#797A88] text-[15px] sm:text-[16px] font-normal">

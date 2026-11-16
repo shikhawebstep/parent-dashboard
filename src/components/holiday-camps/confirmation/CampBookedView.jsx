@@ -5,17 +5,17 @@ import WhatToBringCard from './WhatToBringCard';
 import WhatHappensNextCard from './WhatHappensNextCard';
 
 const CampBookedView = ({ selectedChild, selectedCamp }) => (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
+    <div className="p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 sm:space-y-8 animate-fadeIn">
         {/* CYAN HERO BANNER */}
         <BookedHeroBanner selectedChild={selectedChild} />
 
         {/* TWO-COLUMN DETAILS */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 xl:gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 xl:gap-12 items-start">
             {/* LEFT COLUMN: Camp Details Card */}
             <BookedCampDetails selectedChild={selectedChild} selectedCamp={selectedCamp} />
 
             {/* RIGHT COLUMN: What to bring & What happens next */}
-            <div className="space-y-8">
+            <div className="space-y-4 sm:space-y-8">
                 <WhatToBringCard />
                 <WhatHappensNextCard />
             </div>

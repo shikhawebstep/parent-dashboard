@@ -452,18 +452,35 @@ const SurveysListTab = () => {
       : [
           {
             id: 1,
-            title: childName ? `${childName}'s first month` : "First month survey",
-            meta: "Sent recently · 4 questions · about 2 minutes",
+            title: childName ? `${childName}'s first month` : "Leo's first month",
+            meta: "4 questions · about 2 minutes",
             points: 100,
             status: "To do",
           },
         ];
 
+  const displayCompletedSurveys =
+    completedSurveys.length > 0
+      ? completedSurveys
+      : [
+          {
+            id: 101,
+            title: "Mia's summer term",
+            meta: "20 Jul 2026 · 100 points earned",
+            date: "2026-07-20",
+          },
+          {
+            id: 102,
+            title: "Birthday party",
+            meta: "15 Sep 2026 · 100 points earned",
+            date: "2026-09-15",
+          },
+        ];
+
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-4 sm:space-y-6 pt-2 sm:pt-1">
       {/* Active / To Do Survey Section */}
-      <div className="space-y-3">
-        <h4 className="text-[15px] font-bold text-[#042C89]">Surveys to complete</h4>
+      <div className="space-y-2.5 sm:space-y-3">
 
         {loadingActive ? (
           <div className="bg-white rounded-2xl p-8 text-center border border-[#042C89]/10 shadow-xs">
@@ -476,39 +493,40 @@ const SurveysListTab = () => {
             const title =
               survey.title ||
               survey.template?.title ||
-              (childName ? `${childName}'s first month` : "First month survey");
+              (childName ? `${childName}'s first month` : "Leo's first month");
             const points = survey.points || 100;
-            const meta =
+            const rawMeta =
               survey.meta ||
               `${survey.questionsCount || 4} questions · about 2 minutes`;
+            const cleanMeta = rawMeta.replace(/^Sent recently\s*·\s*/i, "");
 
             return (
               <div
                 key={sid}
-                className="relative min-h-[140px] bg-white rounded-2xl py-5 pl-8 pr-6 sm:pr-7 border border-[#042C89]/10 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 transition hover:border-[#042C89]/30"
+                className="relative min-h-[130px] sm:min-h-[140px] bg-white rounded-[24px] py-4 sm:py-5 pl-5 sm:pl-8 pr-4 sm:pr-7 border border-[#042C89]/10 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-5 transition hover:border-[#042C89]/30 "
               >
                 {/* Yellow left accent bar */}
-                <span className="absolute rounded-[30px] -left-[6px] top-0 bottom-0 w-2 bg-[#FFDE14]" />
+                <span className="absolute rounded-2xl left-[-3px] top-0 bottom-0 w-1.5 sm:w-2 bg-[#FFDE14]" />
 
-                <div className="flex items-center gap-4">
-                  <div className="w-11 h-11 rounded-full bg-[#FFF3DC] flex items-center justify-center text-[#EEA02C] shrink-0">
+                <div className="flex items-start sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FFF3DC] flex items-center justify-center text-[#EEA02C] shrink-0">
                     <ImageIcon name="icon-survey-form-bronze" size={16} className="w-4 h-auto" />
                   </div>
-                  <div>
-                    <h3 className="text-[16px] sm:text-[19px] font-bold text-[#042C89] leading-tight">
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] sm:text-[19px] font-bold text-[#042C89] leading-tight truncate">
                       {title}
                     </h3>
-                    <p className="text-[13px] text-[#797A88] font-normal mt-0.5 mb-2.5">
-                      {meta}
+                    <p className="text-[12px] sm:text-[13px] text-[#797A88] font-normal mt-0.5 mb-2 sm:mb-2.5 truncate">
+                      {cleanMeta}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold bg-[#FFF3DC] text-[#9A5B00]">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[12px] font-bold bg-[#FFF3DC] text-[#9A5B00]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#F5A524]" />
-                        <span className="text-[12px] font-bold text-[#9A5B00]">To do</span>
+                        <span>To do</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold bg-[#FFF3DC] text-[#9A5B00]">
+                      <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[12px] font-bold bg-[#FFF9DB] text-[#9A5B00]">
                         <ImageIcon name="icon-star-badge-bronze" size={10} className="w-2.5 h-auto" />
-                        <span className="text-[12px] font-bold text-[#9A5B00]">+{points} points</span>
+                        <span>+{points} points</span>
                       </span>
                     </div>
                   </div>
@@ -517,10 +535,10 @@ const SurveysListTab = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/surveys/${sid}`)}
-                  className="inline-flex items-center min-h-[50px] justify-center gap-2 px-7 py-3 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-xs sm:text-[15px] font-bold transition-all cursor-pointer shadow-xs whitespace-nowrap self-stretch sm:self-auto"
+                  className="w-full sm:w-auto inline-flex items-center min-h-[44px] sm:min-h-[50px] justify-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[13px] sm:text-[15px] font-bold transition-all cursor-pointer shadow-xs whitespace-nowrap self-stretch sm:self-auto"
                 >
                   <span className="font-bold">Start survey</span>
-                  <ArrowRight size={16} strokeWidth={2.5} />
+                  <ArrowRight size={15} strokeWidth={2.5} />
                 </button>
               </div>
             );
@@ -528,31 +546,21 @@ const SurveysListTab = () => {
         )}
       </div>
 
-      {/* Completed Section (From GET /api/parent/survey/list-with-response) */}
-      <div className="space-y-3 pt-2">
+      {/* Completed Section */}
+      <div className="space-y-2.5 sm:space-y-3 pt-2 md:pt-0">
         <div className="flex items-center justify-between">
-          <h4 className="text-[15px] font-bold text-[#797A88]">Completed</h4>
-          {completedSurveys.length > 0 && (
-            <span className="text-xs font-bold text-[#042C89] bg-[#E6FAF2] px-2.5 py-0.5 rounded-full">
-              {completedSurveys.length} Completed
-            </span>
-          )}
+          <h4 className="text-[13px] sm:text-[15px] font-bold text-[#797A88]">Completed</h4>
+          
         </div>
 
         {loadingCompleted ? (
-          <div className="bg-white rounded-[20px] p-6 text-center border border-[#042C89]/10 shadow-xs">
+          <div className="bg-white rounded-2xl p-6 text-center border border-[#042C89]/10 shadow-xs">
             <div className="w-5 h-5 border-2 border-[#00D084] border-t-transparent rounded-full animate-spin mx-auto mb-1" />
             <p className="text-xs text-[#797A88]">Loading completed surveys...</p>
           </div>
-        ) : completedSurveys.length === 0 ? (
-          <div className="bg-white border-[#042C89]/10 rounded-[20px] p-8 text-center text-[13px] text-[#797A88] border shadow-xs">
-            <CheckCircle2 size={24} className="text-[#00D084] mx-auto mb-2 opacity-60" />
-            <p className="font-bold text-[#042C89] text-sm">No completed surveys yet</p>
-            <p className="text-xs text-[#797A88] mt-0.5">Surveys you complete will appear here with your submitted responses.</p>
-          </div>
         ) : (
-          <div className="space-y-3">
-            {completedSurveys.map((s, idx) => {
+          <div className="space-y-2.5 sm:space-y-3">
+            {displayCompletedSurveys.map((s, idx) => {
               const sid = s.id || s.surveyId || idx;
               const title =
                 s.title ||
@@ -567,36 +575,43 @@ const SurveysListTab = () => {
                     year: "numeric",
                   })
                 : "Recently completed";
+              const metaText =
+                s.meta || `${formattedDate} · 100 points earned`;
 
               return (
                 <div
                   key={sid}
-                  className="bg-white border-[#042C89]/10 rounded-[20px] px-5 py-4 border min-h-[96px] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                  onClick={() => handleViewSingleResponse(s.id || s.surveyId || 10, s)}
+                  className="bg-white border border-[#042C89]/10 rounded-[24px] px-4 sm:px-5 py-3 sm:py-4 min-h-[64px] sm:min-h-[96px] shadow-xs flex items-center justify-between gap-3 sm:gap-4 transition hover:border-[#042C89]/30 cursor-pointer sm:cursor-default"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-9 h-9 rounded-full bg-[#E6FAF2] text-[#067A4B] flex items-center justify-center shrink-0">
-                      <Check size={16} strokeWidth={3} />
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#E6FAF2] text-[#067A4B] flex items-center justify-center shrink-0">
+                      <Check size={16} strokeWidth={3} className="text-[#067A4B]" />
                     </div>
-                    <div>
-                      <h4 className="text-[16px] font-bold text-[#042C89] leading-tight">
+                    <div className="min-w-0">
+                      <h4 className="text-[14px] sm:text-[16px] font-bold text-[#042C89] leading-tight truncate">
                         {title}
                       </h4>
-                      <p className="text-[13px] text-[#797A88] font-normal mt-0.5">
-                        {s.meta || `Completed ${formattedDate} · 100 points earned`}
+                      <p className="text-[11px] sm:text-[13px] text-[#797A88] font-normal mt-0.5 truncate">
+                        {metaText}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 self-end sm:self-center">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-[#E6FAF2] text-[#00A368] shrink-0">
+                  {/* Desktop-only action items */}
+                  <div className="hidden sm:flex items-center gap-3 shrink-0">
+                    <span className="inline-flex min-h-[28px] items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold bg-[#E6FAF2] text-[#00A368] shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#00D084]" />
                       <span>Completed</span>
                     </span>
 
                     <button
                       type="button"
-                      onClick={() => handleViewSingleResponse(s.id || s.surveyId || 10, s)}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#E3F4FC] hover:bg-[#d0ecf9] text-[#042C89] text-xs font-bold transition cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleViewSingleResponse(s.id || s.surveyId || 10, s);
+                      }}
+                      className="inline-flex items-center min-h-[28px] gap-1.5 px-4 py-1.5 rounded-full bg-[#E3F4FC] hover:bg-[#d0ecf9] text-[#042C89] text-[12px] font-bold transition cursor-pointer"
                     >
                       <Eye size={13} />
                       <span>View response</span>

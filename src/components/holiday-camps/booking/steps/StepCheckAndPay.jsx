@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tag, List, ArrowLeft, ArrowRight, Check, CreditCard, ShieldCheck } from 'lucide-react';
+import { Tag, List, ArrowLeft, ArrowRight, Check, CreditCard, ShieldCheck, MapPin, Clock } from 'lucide-react';
 import Loader from '../../../Loader';
 import { showSuccess } from '../../../../../utils/swalHelper';
 
@@ -60,20 +60,50 @@ const StepCheckAndPay = ({
     };
 
     return (
-        <div className="pt-10">
+        <div className="pt-2 sm:pt-6">
+            {/* Camp Pill Chip */}
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F4FC] text-[#042C89] text-[11px] sm:text-[12px] font-bold mb-3 sm:mb-4">
+                <MapPin size={12} className="shrink-0 text-[#00A6E3]" />
+                <span>Easter camp · Wimbledon · 6–9 Apr</span>
+            </div>
+
             {/* Heading */}
             <div>
-                <h1 className="text-[34px] sm:text-[36px] font-recline font-bold text-[#042C89] leading-[0.7] block">
+                <h1 className="text-[26px] sm:text-[36px] font-recline font-bold text-[#042C89] leading-tight block">
                     Check and
                 </h1>
-                <div className="text-[38px] sm:text-[44px] font-gasoek font-normal text-[#00D084] highlight-line leading-none block mt-1">
+                <div className="text-[30px] sm:text-[44px] font-gasoek font-normal text-[#00D084] highlight-line leading-none block mt-0.5 sm:mt-1">
                     pay today.
                 </div>
             </div>
 
+            {/* Camp Details Navy Card (Mobile only) */}
+            <div className="lg:hidden bg-[#042C89] text-white rounded-2xl p-4 space-y-2 mt-4 mb-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase text-[#FFDE14] tracking-wider">
+                        {selectedCamp?.category || 'EASTER SKILLS ACCELERATOR'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#FFDE14] text-[#042C89] text-[10px] font-bold">
+                        {selectedCamp?.distance || '0.5 mi'}
+                    </span>
+                </div>
+                <h4 className="text-[16px] font-bold leading-tight">
+                    {selectedCamp?.venueName || selectedCamp?.name || 'Wimbledon'} · {selectedCamp?.days || 'Mon 6 – Thu 9 Apr'}
+                </h4>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#C9D3F0]">
+                    <div className="flex items-center gap-1">
+                        <Clock size={12} className="text-[#00A6E3]" />
+                        <span>{selectedCamp?.time || '10:00am – 2:00pm'} · {selectedCamp?.totalDays || 4} days</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <span>{childName} · 4–7 years · Mini Samba</span>
+                    </div>
+                </div>
+            </div>
+
             {/* To pay today Card */}
-            <div className="bg-white rounded-[28px] border border-[#042C89]/10 p-6 sm:p-7 shadow-xs mt-6 mb-5">
-                <h4 className="text-[16px] font-bold text-[#042C89] mb-4">
+            <div className="bg-white rounded-2xl sm:rounded-[28px] border border-[#042C89]/10 p-4 sm:p-7 shadow-xs mt-4 sm:mt-6 mb-4 sm:mb-5">
+                <h4 className="text-[15px] sm:text-[16px] font-bold text-[#042C89] mb-3 sm:mb-4">
                     To pay today
                 </h4>
 
@@ -364,22 +394,22 @@ const StepCheckAndPay = ({
             </div>
 
             {/* Footer actions */}
-            <div className="border-t border-[#E4E9F4] pt-6 mt-3 flex items-start justify-between gap-4">
+            <div className="border-t border-[#E4E9F4] pt-5 sm:pt-6 mt-4 sm:mt-5 flex items-center justify-between gap-4">
                 <button
                     type="button"
                     onClick={onBack}
-                    className="inline-flex items-center gap-2 text-sm font-bold text-[#042C89] hover:underline cursor-pointer pt-3"
+                    className="hidden sm:inline-flex items-center gap-2 text-sm font-bold text-[#042C89] hover:underline cursor-pointer"
                 >
                     <ArrowLeft size={16} strokeWidth={2.5} />
                     <span>Back</span>
                 </button>
 
-                <div className="flex flex-col items-center">
+                <div className="w-full sm:w-auto flex flex-col items-center">
                     <button
                         type="button"
                         onClick={onConfirmPayment}
                         disabled={!agreedTerms || isSubmitting}
-                        className="w-[320px] inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#00D084] hover:bg-[#00be78] disabled:opacity-50 text-[#042C89] text-[15px] font-bold transition-all shadow-xs cursor-pointer"
+                        className="w-full sm:w-[320px] min-h-[48px] sm:min-h-[56px] inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#00D084] hover:bg-[#00be78] disabled:opacity-50 text-white text-[15px] sm:text-[16px] font-bold transition-all shadow-xs cursor-pointer"
                     >
                         <span>{isSubmitting ? 'Processing booking...' : `Pay £${totalToday.toFixed(2)} by card`}</span>
                         {isSubmitting ? (
@@ -389,7 +419,7 @@ const StepCheckAndPay = ({
                         )}
                     </button>
                     <span className="text-[11px] text-[#797A88] font-medium mt-2">
-                        Secure card payment by Stripe
+                        Secure payment saved by Stripe
                     </span>
                 </div>
             </div>

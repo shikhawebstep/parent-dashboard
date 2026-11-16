@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { X, Clock, MapPin, User, MessageSquare } from "lucide-react";
+import { X, Clock, Plus } from "lucide-react";
 import { useProfile } from "../../../context/ProfileContext";
 
 const topics = [
@@ -13,7 +13,41 @@ const topics = [
   'Other',
 ];
 
-const FeedbackTableTab = ({ feedbackList = [] }) => {
+const getStatusBadge = (status = "") => {
+  const s = String(status).toLowerCase();
+  if (s.includes("thank") || s.includes("thanks sent")) {
+    return {
+      label: "Thanks sent",
+      bg: "bg-[#E7FAF2]",
+      text: "text-[#00A368]",
+      dot: "bg-[#00D084]",
+    };
+  }
+  if (s.includes("resolve") || s.includes("resolved") || s.includes("done")) {
+    return {
+      label: "Resolved",
+      bg: "bg-[#E7FAF2]",
+      text: "text-[#00A368]",
+      dot: "bg-[#00D084]",
+    };
+  }
+  if (s.includes("progress") || s.includes("review") || s.includes("open") || s.includes("pending")) {
+    return {
+      label: "In progress",
+      bg: "bg-[#FEF3C7]",
+      text: "text-[#D97706]",
+      dot: "bg-[#F59E0B]",
+    };
+  }
+  return {
+    label: status || "Submitted",
+    bg: "bg-[#EAF0F9]",
+    text: "text-[#042C89]",
+    dot: "bg-[#042C89]",
+  };
+};
+
+const FeedbackTableTab = ({ feedbackList = [], onOpenFeedbackModal }) => {
   const { profile } = useProfile();
   const [selectedFeedback, setSelectedFeedback] = useState(null);
 
@@ -36,16 +70,27 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
 
   if (!feedbackList || feedbackList.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-[#042C89]/10 p-12 text-center shadow-xs">
+      <div className="bg-white rounded-3xl border border-[#042C89]/10 p-8 sm:p-12 text-center shadow-xs">
         <p className="text-[16px] font-bold text-[#042C89]">No feedback recorded yet</p>
         <p className="text-[13px] text-[#797A88] mt-1">When you leave feedback for a coach, venue, or class, it will appear here.</p>
+        {onOpenFeedbackModal && (
+          <button
+            type="button"
+            onClick={onOpenFeedbackModal}
+            className="sm:hidden w-full min-h-[46px] rounded-full bg-[#00D084] hover:bg-[#00b572] text-[#042C89] font-bold text-[14px] flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer mt-6"
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            <span>Give feedback</span>
+          </button>
+        )}
       </div>
     );
   }
 
   return (
     <>
-      <div className="bg-white rounded-3xl border border-[#042C89]/10 shadow-xs overflow-hidden">
+      {/* Desktop Table View (sm+) */}
+      <div className="hidden sm:block bg-white rounded-3xl border border-[#042C89]/10 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -108,6 +153,68 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Mobile Card View (< sm) */}
+      <div className="sm:hidden space-y-3">
+        {feedbackList.map((item, idx) => {
+          const badge = getStatusBadge(item.status);
+          const displayTitle = [
+            item.about || item.topic,
+            item.childVenue || (item.child ? `${item.child}${item.venue ? ` · ${item.venue}` : ""}` : "")
+          ].filter(Boolean).join(" · ");
+
+          return (
+            <div
+              key={item.id || idx}
+              className="bg-white rounded-2xl p-4 border border-[#042C89]/10 shadow-xs space-y-2"
+            >
+              {/* Top row: Title and Status badge */}
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[13.5px] font-bold text-[#042C89] truncate">
+                  {displayTitle}
+                </h3>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${badge.bg} ${badge.text}`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+                  <span>{badge.label}</span>
+                </span>
+              </div>
+
+              {/* Middle row: Message notes */}
+              <p className="text-[13px] text-[#2B2D42] leading-snug font-normal line-clamp-2">
+                {item.message}
+              </p>
+
+              {/* Bottom row: Date and View button */}
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[12px] text-[#797A88] font-medium">
+                  {item.date}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedFeedback(item)}
+                  className="text-[13px] font-bold text-[#00A6E3] hover:underline cursor-pointer"
+                >
+                  View
+                </button>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Mobile Bottom Give Feedback Button */}
+        {onOpenFeedbackModal && (
+          <button
+            type="button"
+            onClick={onOpenFeedbackModal}
+            className="w-full min-h-[46px] rounded-full bg-[#00D084] hover:bg-[#00b572] text-[#042C89] font-bold text-[14px] flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer mt-3"
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            <span>Give feedback</span>
+          </button>
+        )}
       </div>
 
       {/* View Feedback Modal (matching Create Modal form style) */}
@@ -175,49 +282,53 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
             onClick={(e) => {
               if (e.target === e.currentTarget) setSelectedFeedback(null);
             }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C89]/40 backdrop-blur-xs p-4 animate-fadeIn"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#042C89]/40 backdrop-blur-xs p-0 sm:p-4 animate-fadeIn"
           >
-            <div className="bg-white w-full max-w-[680px] max-h-[95vh] overflow-y-auto no-scrollbar rounded-[28px] p-6 sm:p-9 shadow-2xl relative">
+            <div className="bg-white w-full sm:max-w-[480px] md:max-w-[500px] max-h-[92vh] sm:max-h-[90vh] overflow-y-auto no-scrollbar rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-7 shadow-2xl relative">
+              {/* Mobile Drag Handle */}
+              <div className="w-10 h-1 rounded-full bg-[#D1D5DB] mx-auto mb-3 sm:hidden" />
+
               {/* Close Button */}
               <button
+                type="button"
                 onClick={() => setSelectedFeedback(null)}
                 aria-label="Close"
-                className="absolute top-8 right-8 w-10 h-10 rounded-full bg-[#F1F4FB] hover:bg-[#E6EBF6] text-[#042C89] flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute top-5 right-5 sm:top-6 sm:right-6 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#F1F4FB] hover:bg-[#E6EBF6] text-[#042C89] flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X size={18} strokeWidth={2.5} />
+                <X size={15} strokeWidth={2.5} />
               </button>
 
               {/* Header */}
-              <div className="pb-4 mb-4 border-b border-[#042C89]/10 pr-14">
-                <div className="flex items-center gap-2 mb-2">
+              <div className="pb-3 mb-3.5 border-b border-[#042C89]/10 pr-10">
+                <div className="flex items-center gap-2 mb-1.5">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                       isDone ? "bg-[#E6FAF2] text-[#067A4B]" : "bg-[#FFF3DC] text-[#9A5B00]"
                     }`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${isDone ? "bg-[#00D084]" : "bg-[#F5A524]"}`} />
                     <span>{selectedFeedback.status || "open"}</span>
                   </span>
-                  <span className="text-[12px] text-[#797A88] font-medium flex items-center gap-1">
+                  <span className="text-[11px] sm:text-[12px] text-[#797A88] font-medium flex items-center gap-1">
                     <Clock size={12} />
                     Submitted on {selectedFeedback.date}
                   </span>
                 </div>
-                <h2 className="text-[26px] font-poppins font-bold text-[#042C89] leading-tight mb-1">
-                  Give feedback
+                <h2 className="text-[18px] sm:text-[20px] font-recline font-bold text-[#042C89] leading-tight mb-0.5">
+                  Feedback details
                 </h2>
-                <p className="text-[13px] text-[#797A88] font-normal">
+                <p className="text-[11px] sm:text-[12px] text-[#797A88] font-normal">
                   We read every message and reply within 2 working days.
                 </p>
               </div>
 
-              <div className="space-y-5">
+              <div className="space-y-3.5 sm:space-y-4">
                 {/* Section 1: Good or Fix */}
                 <div>
-                  <label className="block text-[14px] font-bold text-[#042C89] mb-2">
+                  <label className="block text-[12px] sm:text-[13px] font-bold text-[#042C89] mb-1.5">
                     Is this about something good, or something we can fix?
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                     {[
                       { key: 'good', label: 'Something good' },
                       { key: 'fix', label: 'Something to fix' },
@@ -226,14 +337,13 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
                       return (
                         <div
                           key={o.key}
-                          style={!isSelected ? { filter: "blur(0.6px)" } : {}}
-                          className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
+                          className={`min-h-[40px] px-3 rounded-full text-[12px] sm:text-[13px] font-bold border flex items-center justify-center transition-all select-none ${
                             isSelected
-                              ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-40 filter blur-[0.6px] pointer-events-none'
+                              ? 'bg-[#EAF3FA] border-[#042C89] text-[#042C89] shadow-xs'
+                              : 'bg-white border-[#E2E8F0] text-[#042C89]/40 opacity-40 filter blur-[0.4px] pointer-events-none'
                           }`}
                         >
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#042C89] mr-2 inline-block shrink-0" />}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#042C89] mr-1.5 inline-block shrink-0" />}
                           {o.label}
                         </div>
                       );
@@ -243,20 +353,19 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
 
                 {/* Section 2: What's it about? */}
                 <div>
-                  <label className="block text-[14px] font-bold text-[#042C89] mb-2">
+                  <label className="block text-[12px] sm:text-[13px] font-bold text-[#042C89] mb-1.5">
                     What&apos;s it about?
                   </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-3 gap-2">
                     {topics.map((t) => {
                       const isSelected = selectedTopic.toLowerCase() === t.toLowerCase();
                       return (
                         <div
                           key={t}
-                          style={!isSelected ? { filter: "blur(0.6px)" } : {}}
-                          className={`min-h-[46px] px-3 rounded-full text-[13px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
+                          className={`min-h-[38px] px-2 rounded-full text-[12px] font-bold border flex items-center justify-center transition-all select-none ${
                             isSelected
-                              ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-40 filter blur-[0.6px] pointer-events-none'
+                              ? 'bg-[#EAF3FA] border-[#042C89] text-[#042C89] shadow-xs'
+                              : 'bg-white border-[#E2E8F0] text-[#042C89]/40 opacity-40 filter blur-[0.4px] pointer-events-none'
                           }`}
                         >
                           {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#042C89] mr-1.5 inline-block shrink-0" />}
@@ -269,30 +378,29 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
 
                 {/* Section 3: Which child? */}
                 <div>
-                  <label className="block text-[14px] font-bold text-[#042C89] mb-2">
+                  <label className="block text-[12px] sm:text-[13px] font-bold text-[#042C89] mb-1.5">
                     Which child?
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                     {displayChildren.map((c, idx) => {
                       const isSelected = idx === activeChildIndex;
                       return (
                         <div
                           key={c}
-                          style={!isSelected ? { filter: "blur(0.6px)" } : {}}
-                          className={`min-h-[54px] px-4 rounded-2xl text-[14px] font-bold border-[1.5px] flex items-center justify-center transition-all select-none ${
+                          className={`min-h-[40px] px-3 rounded-full text-[12px] sm:text-[13px] font-bold border flex items-center justify-center transition-all select-none truncate ${
                             isSelected
-                              ? 'bg-[#E6F4FC] border-[#042C89] text-[#042C89] shadow-xs'
-                              : 'bg-[#F8FAFC] border-slate-200 text-slate-400 opacity-40 filter blur-[0.6px] pointer-events-none'
+                              ? 'bg-[#EAF3FA] border-[#042C89] text-[#042C89] shadow-xs'
+                              : 'bg-white border-[#E2E8F0] text-[#042C89]/40 opacity-40 filter blur-[0.4px] pointer-events-none'
                           }`}
                         >
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#042C89] mr-2 inline-block shrink-0" />}
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#042C89] mr-1.5 inline-block shrink-0" />}
                           {c}
                         </div>
                       );
                     })}
                   </div>
                   {venueName && (
-                    <p className="text-[12px] text-[#797A88] mt-2 font-medium">
+                    <p className="text-[11px] text-[#797A88] mt-1.5 font-medium">
                       Venue: <span className="font-bold text-[#042C89]">{venueName}</span>
                     </p>
                   )}
@@ -300,20 +408,20 @@ const FeedbackTableTab = ({ feedbackList = [] }) => {
 
                 {/* Section 4: Your message */}
                 <div>
-                  <label className="block text-[14px] font-bold text-[#042C89] mb-2">
+                  <label className="block text-[12px] sm:text-[13px] font-bold text-[#042C89] mb-1.5">
                     Your message
                   </label>
-                  <div className="w-full p-4 rounded-2xl border-[1.5px] border-[#042C89] bg-[#F8FAFC] text-[14px] font-normal text-[#2B2D42] leading-relaxed whitespace-pre-wrap min-h-[110px] select-text cursor-default">
+                  <div className="w-full p-3 sm:p-3.5 rounded-2xl border-[1.5px] border-[#042C89] bg-[#F8FAFC] text-[12.5px] sm:text-[13px] font-normal text-[#2B2D42] leading-relaxed whitespace-pre-wrap min-h-[90px] select-text cursor-default">
                     {selectedFeedback.message || "No message recorded"}
                   </div>
                 </div>
 
                 {/* Close Button (No submit button, just view) */}
-                <div className="pt-2">
+                <div className="pt-1">
                   <button
                     type="button"
                     onClick={() => setSelectedFeedback(null)}
-                    className="w-full min-h-[56px] px-6 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[15px] font-bold flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                    className="w-full min-h-[46px] px-6 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[13px] sm:text-[14px] font-bold flex items-center justify-center transition-all cursor-pointer shadow-xs"
                   >
                     Close
                   </button>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, CheckCircle2, AlertCircle, Upload } from 'lucide-react';
 import Loader from '../Loader';
 import { showSuccess, showError } from '../../../utils/swalHelper';
 
@@ -284,35 +284,39 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-[28px] p-6 sm:p-7 max-w-[600px] w-full max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar shadow-2xl relative animate-scaleIn">
+    <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+      <div className="bg-white rounded-t-[28px] sm:rounded-[28px] p-4 sm:p-7 max-w-[600px] w-full max-h-[92vh] sm:max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar shadow-2xl relative animate-slideUp sm:animate-scaleIn">
+        {/* Mobile drag handle */}
+        <div className="w-9 h-1 bg-[#D1D5DB] rounded-full mx-auto mb-3 sm:hidden" />
+
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F0F3F9] hover:bg-[#E4E9F4] text-[#042C89] flex items-center justify-center transition cursor-pointer"
+          className="absolute top-3.5 sm:top-5 right-3.5 sm:right-5 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#F0F3F9] hover:bg-[#E4E9F4] text-[#042C89] flex items-center justify-center transition cursor-pointer"
         >
-          <X size={14} strokeWidth={3} />
+          <X size={13} strokeWidth={2.5} className="sm:hidden" />
+          <X size={14} strokeWidth={3} className="hidden sm:block" />
         </button>
 
         {/* Header */}
-        <div className="pb-3 mb-4 border-b border-[#042C89]/10 pr-10">
-          <h2 className="text-[22px] sm:text-[24px] font-poppins font-bold text-[#042C89] leading-tight">
+        <div className="pb-2.5 sm:pb-3 mb-3 sm:mb-4 border-b border-[#042C89]/10 pr-8 sm:pr-10">
+          <h2 className="text-[17px] sm:text-[24px] font-poppins font-bold text-[#042C89] leading-tight">
             Can&apos;t make it?
           </h2>
-          <p className="text-[13px] sm:text-[14px] text-[#797A88] font-normal mt-1">
+          <p className="text-[11px] sm:text-[14px] text-[#797A88] font-normal mt-0.5">
             Let the coach know {childName ? `${childName} ` : ''}won&apos;t be there.
           </p>
         </div>
 
         {/* Multi-student selector if applicable */}
         {studentsList.length > 1 && (
-          <div className="mb-4">
-            <label className="text-[13px] font-bold text-[#042C89] block mb-1.5">
+          <div className="mb-3 sm:mb-4">
+            <label className="text-[11.5px] sm:text-[13px] font-bold text-[#042C89] block mb-1.5">
               Which child won&apos;t be attending?
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {studentsList.map((st) => {
                 const sId = st.id || st.bookingStudentId;
                 const isSelected = String(sId) === String(selectedStudentId);
@@ -322,7 +326,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
                     key={sId}
                     type="button"
                     onClick={() => setSelectedStudentId(sId)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                    className={`px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition cursor-pointer ${
                       isSelected
                         ? 'bg-[#042C89] text-white shadow-xs'
                         : 'bg-[#F0F3F9] text-[#042C89] hover:bg-[#E4E9F4]'
@@ -337,36 +341,36 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
         )}
 
         {/* Selected Session Preview */}
-        <div className="bg-[#F6F8FC] rounded-2xl p-3 sm:p-4 flex items-center gap-4 mb-4">
-          <div className="bg-[#FFDE14] min-w-[66px] min-h-[76px] rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0">
-            <span className="text-[12px] uppercase font-extrabold">{displayDay}</span>
-            <span className="text-[26px] font-gasoek font-normal leading-none my-0.5">{displayDate}</span>
-            <span className="text-[12px] uppercase font-extrabold">{displayMonth}</span>
+        <div className="bg-[#F8FAFD] sm:bg-[#F6F8FC] rounded-2xl p-2.5 sm:p-4 flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+          <div className="bg-[#FFDE14] w-[50px] h-[56px] sm:min-w-[66px] sm:min-h-[76px] rounded-xl sm:rounded-2xl flex flex-col items-center justify-center text-[#042C89] shrink-0 p-1">
+            <span className="text-[9px] sm:text-[12px] uppercase font-extrabold leading-tight">{displayDay}</span>
+            <span className="text-[20px] sm:text-[26px] font-gasoek font-normal leading-none my-0.5">{displayDate}</span>
+            <span className="text-[9px] sm:text-[12px] uppercase font-extrabold leading-tight">{displayMonth}</span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[16px] font-poppins font-bold text-[#042C89] truncate">{className}</p>
-            <p className="text-[13px] text-[#797A88] font-normal mt-0.5">
+            <p className="text-[12.5px] sm:text-[16px] font-poppins font-bold text-[#042C89] truncate">{className}</p>
+            <p className="text-[10px] sm:text-[13px] text-[#797A88] font-normal mt-0.5 truncate">
               {venue !== 'NA' ? venue : ''}{venue !== 'NA' && time !== '-' ? ' · ' : ''}{time !== '-' ? time : ''}
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
           {/* Reason Selector */}
           <div>
-            <label className="text-[14px] sm:text-[15px] font-bold text-[#042C89] block mb-2">
+            <label className="text-[11.5px] sm:text-[15px] font-bold text-[#042C89] block mb-1.5 sm:mb-2">
               Why can&apos;t {childName || 'your child'} come?
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5 sm:gap-2">
               {['Unwell', 'Holiday', 'Other'].map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setReason(item)}
-                  className={`flex-1 h-[48px] sm:h-[52px] rounded-[18px] text-[13px] sm:text-[14px] font-bold transition cursor-pointer ${
+                  className={`flex-1 h-8 sm:h-[52px] rounded-full sm:rounded-[18px] text-[11px] sm:text-[14px] font-bold transition cursor-pointer flex items-center justify-center ${
                     reason === item
                       ? 'border-2 border-[#042C89] text-[#042C89] bg-[#EAF2FB]'
-                      : 'border border-[#C9D3F0] text-[#282829] bg-white hover:bg-gray-50'
+                      : 'border border-[#E2E8F0] sm:border-[#C9D3F0] text-[#042C89] sm:text-[#282829] bg-white hover:bg-gray-50'
                   }`}
                 >
                   {item}
@@ -376,31 +380,42 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
           </div>
 
           {/* Doctor's Note Upload */}
-          <div className="mt-3">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[14px] sm:text-[15px] font-bold text-[#042C89]">
+          <div className="mt-2.5 sm:mt-3">
+            <div className="flex items-center justify-between mb-1 sm:mb-1.5">
+              <span className="text-[11.5px] sm:text-[15px] font-bold text-[#042C89]">
                 Doctor&apos;s note
               </span>
-              <span className="text-[11px] sm:text-[12px] text-[#00A870] font-bold bg-[#E8FAF2] px-2.5 py-0.5 rounded-full">
+              <span className="sm:hidden text-[9.5px] text-[#797A88] font-normal">
+                Only needed for a credit
+              </span>
+              <span className="hidden sm:inline-block text-[11px] sm:text-[12px] text-[#00A870] font-bold bg-[#E8FAF2] px-2.5 py-0.5 rounded-full">
                 {isEligibleForCredit ? "+1 Class credit eligible" : "Only needed for credit"}
               </span>
             </div>
 
-            <label className="h-[76px] border-2 border-dashed border-[#00A6E3] bg-[#F4F8FD] rounded-xl flex items-center justify-center text-center cursor-pointer hover:bg-sky-50 transition px-3">
+            <label className="h-9 sm:h-[76px] border-2 border-dashed border-[#00A6E3] bg-white sm:bg-[#F4F8FD] rounded-xl flex items-center justify-center text-center cursor-pointer hover:bg-sky-50 transition px-3">
               <input
                 type="file"
                 className="hidden"
                 accept=".pdf,image/*"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
               />
-              <span className="text-[13px] sm:text-[14px] font-bold text-[#00A6E3] truncate">
-                {file ? `✓ ${file.name}` : "+ Upload a doctor's note or medical proof"}
-              </span>
+              <div className="flex items-center gap-1.5 truncate">
+                <Upload size={13} className="text-[#00A6E3] shrink-0 sm:hidden" />
+                <span className="text-[10.5px] sm:text-[14px] font-bold text-[#00A6E3] truncate">
+                  {file ? `✓ ${file.name}` : (
+                    <>
+                      <span className="sm:hidden">Upload a photo or PDF</span>
+                      <span className="hidden sm:inline">+ Upload a doctor's note or medical proof</span>
+                    </>
+                  )}
+                </span>
+              </div>
             </label>
           </div>
 
-          {/* Additional Note */}
-          <div>
+          {/* Additional Note (Desktop only) */}
+          <div className="hidden sm:block">
             <label className="text-[13px] sm:text-[14px] font-bold text-[#042C89] block mb-1">
               Message for coach (optional)
             </label>
@@ -415,23 +430,28 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
           {/* Alert / Eligibility notice */}
           {isEligibleForCredit ? (
-            <div className="bg-[#E6FAF2] border border-[#A7E8CD] rounded-2xl p-4 flex items-center gap-3 text-[13px] text-[#042C89]">
-              <CheckCircle2 size={20} className="text-[#00D084] shrink-0" />
+            <div className="bg-[#E6FAF2] border border-[#A7E8CD] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-[13px] text-[#042C89]">
+              <CheckCircle2 size={18} className="text-[#00D084] shrink-0 sm:w-5 sm:h-5" />
               <p className="leading-snug">
-                <span className="font-bold block">Medical Note Attached</span>
-                <span className="block text-[#797A88]">
+                <span className="font-bold block text-[10px] sm:text-[13px]">Medical Note Attached</span>
+                <span className="block text-[#797A88] text-[9px] sm:text-xs">
                   Your doctor&apos;s note will be reviewed by the admin team. Once approved, credit will be added as extra session(s) at the end of your membership term.
                 </span>
               </p>
             </div>
           ) : (
-            <div className="bg-[#FEF3D9] rounded-2xl p-4 flex items-center gap-3 text-[13px] text-[#9A5B00]">
-            <span className="w-[45px] h-[26px] flex items-center justify-center bg-[#9A5B00] rounded-full"><img className="w-4" src="/Samba-connect-images/icon-info-circle-white.png" alt="" />
+            <div className="bg-[#FFF8E6] sm:bg-[#FEF3D9] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-start sm:items-center gap-2 sm:gap-3 text-[#9A5B00]">
+              <span className="w-4 h-4 sm:w-[45px] sm:h-[26px] flex items-center justify-center bg-[#9A5B00] rounded-full shrink-0 mt-0.5 sm:mt-0">
+                <AlertCircle size={10} className="text-white sm:hidden" />
+                <img className="hidden sm:block w-4" src="/Samba-connect-images/icon-info-circle-white.png" alt="" />
               </span>  
-              <p className="leading-snug">
-                <span className="font-bold block">Missed sessions aren&apos;t credited without medical proof.</span>
-                <span className="block font-normal mt-1">
-                  Missed sessions aren&apos;t credited unless you upload a doctor&apos;s note, and an admin approves the credit (added at the end of your plan).
+              <p className="leading-tight sm:leading-snug">
+                <span className="font-bold block text-[9.5px] sm:text-[13px]">
+                  Missed sessions aren&apos;t refunded
+                </span>
+                <span className="block font-normal text-[9px] sm:text-[13px] mt-0.5 sm:mt-1">
+                  <span className="sm:hidden">or credited. We only add a credit when a doctor&apos;s note is provided.</span>
+                  <span className="hidden sm:inline">Missed sessions aren&apos;t credited unless you upload a doctor&apos;s note, and an admin approves the credit (added at the end of your plan).</span>
                 </span>
               </p>
             </div>
@@ -441,24 +461,28 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
             href="https://samba.com/terms"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[13px] font-bold text-[#00A6E3] hover:underline block text-left"
+            className="text-[9.5px] sm:text-[13px] font-bold text-[#00A6E3] hover:underline block text-left"
           >
-            See our attendance &amp; credit terms
+            <span className="sm:hidden">See our Terms and Conditions</span>
+            <span className="hidden sm:inline">See our attendance &amp; credit terms</span>
           </a>
 
           {/* Submit Button */}
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[58px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[15px] sm:text-[16px] transition disabled:opacity-70 cursor-pointer shadow-sm flex items-center justify-center gap-2"
+            className="w-full h-10 sm:min-h-[58px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white font-bold text-[12px] sm:text-[16px] transition disabled:opacity-70 cursor-pointer shadow-sm flex items-center justify-center gap-2 mt-2 sm:mt-0"
           >
             {submitting ? (
               <>
-                <Loader inline size="w-4 h-4" />
-                <span>Notifying team...</span>
+                <Loader inline size="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span>Notifying coach...</span>
               </>
             ) : (
-              <span>Let the team know</span>
+              <>
+                <span className="sm:hidden">Let the coach know</span>
+                <span className="hidden sm:inline">Let the team know</span>
+              </>
             )}
           </button>
         </form>

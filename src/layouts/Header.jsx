@@ -36,6 +36,12 @@ const ROUTE_HIERARCHY_OVERRIDES = {
     { label: "My family", path: "/my-family" },
     { label: "Details" },
   ],
+  "/refer": [
+    { label: "Rewards" },
+  ],
+  "/rewards": [
+    { label: "Rewards" },
+  ],
 };
 
 // Formats arbitrary route slugs into readable title labels
@@ -65,7 +71,8 @@ const Header = ({ onMenuClick }) => {
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const dropdownRef = useRef(null);
-  const notificationRef = useRef(null);
+  const mobileNotificationRef = useRef(null);
+  const desktopNotificationRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -144,6 +151,44 @@ const Header = ({ onMenuClick }) => {
       return ROUTE_HIERARCHY_OVERRIDES[pathname];
     }
 
+    if (pathname === "/surveys" && location.search.includes("tab=Issues")) {
+      return [
+        { label: "Surveys", path: "/surveys" },
+        { label: "Report an issue" },
+      ];
+    }
+
+    if (
+      pathname === "/surveys" &&
+      (location.search.includes("tab=Your+feedback") ||
+        location.search.includes("tab=Your%20feedback") ||
+        location.search.includes("tab=Feedback"))
+    ) {
+      return [
+        { label: "Surveys", path: "/surveys" },
+        { label: "Your feedback" },
+      ];
+    }
+
+    if (pathname.startsWith("/surveys/") && pathname !== "/surveys") {
+      return [
+        { label: "Surveys", path: "/surveys" },
+        { label: "Leo's first month" },
+      ];
+    }
+
+    if (pathname.startsWith("/skills")) {
+      const parts = pathname.split("/").filter(Boolean);
+      if (parts.length === 1) {
+        return [{ label: "Skills tracker" }];
+      } else if (parts.length >= 2) {
+        return [
+          { label: "Skills tracker", path: "/skills" },
+          { label: "Neymar Jr." },
+        ];
+      }
+    }
+
     const segments = pathname.split("/").filter(Boolean);
     let accumulatedPath = "";
 
@@ -155,7 +200,7 @@ const Header = ({ onMenuClick }) => {
         path: isLast ? null : accumulatedPath,
       };
     });
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   const API_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -210,10 +255,9 @@ const Header = ({ onMenuClick }) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsDropdownOpen(false);
       }
-      if (
-        notificationRef.current &&
-        !notificationRef.current.contains(event.target)
-      ) {
+      const clickedMobile = mobileNotificationRef.current?.contains(event.target);
+      const clickedDesktop = desktopNotificationRef.current?.contains(event.target);
+      if (!clickedMobile && !clickedDesktop) {
         setIsNotificationOpen(false);
       }
     };
@@ -277,18 +321,119 @@ const Header = ({ onMenuClick }) => {
   ];
 
   return (
-    <header className="w-full bg-white min-h-[76px] border-b border-[#042C89]/10 shadow-xs px-10 py-4">
-      <div className="flex items-center justify-between">
-        {/* Left: Mobile menu toggle & Breadcrumbs */}
-        <div className="flex items-center gap-3">
-          <button
-            className="lg:hidden text-[#042C89] p-1.5 rounded-lg hover:bg-gray-100 cursor-pointer"
-            onClick={onMenuClick}
-            aria-label="Toggle menu"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
+    <header className="w-full bg-white lg:min-h-[76px] lg:border-b lg:border-[#042C89]/10 lg:shadow-xs lg:px-10 lg:py-4">
+      {/* ── MOBILE HEADER (< lg) ── */}
+      <div className="lg:hidden w-full">
+        {/* Navy Top Bar */}
+        <div className="bg-[#042C89] px-4 py-2.5 min-h-[88px] flex items-center justify-between text-white shadow-xs">
+          {/* Left: Samba S Icon */}
+          <Link to="/" className="flex items-center">
+            <img
+              src="/Samba-connect-images/samba-connect-s-icon.png"
+              alt="Samba Connect"
+              className=" h-[44px] w-auto object-contain"
+            />
+          </Link>
 
+          {/* Right: Notifications & White Circular Menu Button */}
+          <div className="flex items-center gap-2.5">
+            {/* Notification bell */}
+            <div className="relative" ref={mobileNotificationRef}>
+              <button
+                onClick={handleNotificationToggle}
+                className="relative w-[44px] h-[44px] rounded-full bg-white/15 hover:bg-white/20 flex items-center justify-center transition cursor-pointer text-white"
+                aria-label="Notifications"
+              >
+                <img
+                  src="/Samba-connect-images/icon-bell-notification-navy.png"
+                  alt="Notifications"
+                  className="w-[12px] object-contain brightness-0 invert"
+                />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-[#FFDE14] rounded-full ring-2 ring-[#042C89]" />
+                )}
+              </button>
+
+              {isNotificationOpen && (
+                <div className="fixed sm:absolute right-4 top-14 sm:top-full sm:right-0 sm:mt-2 z-50">
+                  <NotificationPopup
+                    notifications={notifications}
+                    onMarkRead={markNotificationsAsRead}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Circular White Menu Button */}
+            <button
+              className="w-[44px] h-[44px] rounded-full bg-white text-[#042C89] flex items-center justify-center shadow-xs hover:bg-gray-100 transition cursor-pointer"
+              onClick={onMenuClick}
+              aria-label="Toggle menu"
+            >
+              <Menu className="w-[13px]  text-[#042C89]" strokeWidth={3} />
+            </button>
+          </div>
+        </div>
+
+        {/* White Sub-header Breadcrumb Bar */}
+        <div className="bg-white border-b border-[#042C89]/10 px-4 py-3.5 md:py-2 min-h-[38px] flex items-center">
+          {breadcrumbs.length === 0 ? (
+            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#042C89]">
+              <img
+                src="/Samba-connect-images/icon-home-cyan.png"
+                alt="Home"
+                className="w-3.5 h-3.5 object-contain"
+              />
+              <span>Home</span>
+            </div>
+          ) : (
+            <nav
+              aria-label="Breadcrumbs"
+              className="flex items-center gap-1.5 text-xs font-bold text-[#042C89] overflow-x-auto"
+            >
+              <Link
+                to="/"
+                className="flex items-center gap-1.5 hover:underline text-[#042C89] shrink-0"
+              >
+                <img
+                  src="/Samba-connect-images/icon-home-cyan.png"
+                  alt="Home"
+                  className="w-3.5 h-3.5 object-contain"
+                />
+                <span>Home</span>
+              </Link>
+              {breadcrumbs.map((crumb, index) => {
+                const isLast = index === breadcrumbs.length - 1;
+                return (
+                  <div
+                    key={crumb.path || `${crumb.label}-${index}`}
+                    className="flex items-center gap-1.5 shrink-0"
+                  >
+                    <span className="text-[#797A88] select-none text-[11px]">&gt;</span>
+                    {isLast || !crumb.path ? (
+                      <span className="text-[#042C89] truncate max-w-[140px]">
+                        {crumb.label}
+                      </span>
+                    ) : (
+                      <Link
+                        to={crumb.path}
+                        className="text-[#042C89] hover:underline truncate max-w-[120px]"
+                      >
+                        {crumb.label}
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
+          )}
+        </div>
+      </div>
+
+      {/* ── DESKTOP HEADER (lg and above) ── */}
+      <div className="hidden lg:flex items-center justify-between">
+        {/* Left: Breadcrumbs */}
+        <div className="flex items-center gap-3">
           {/* Dynamic Breadcrumbs */}
           {breadcrumbs.length === 0 ? (
             <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#042C89]">
@@ -350,10 +495,10 @@ const Header = ({ onMenuClick }) => {
           </span>
 
           {/* Notification bell */}
-          <div className="relative" ref={notificationRef}>
+          <div className="relative" ref={desktopNotificationRef}>
             <button
               onClick={handleNotificationToggle}
-              className="relative w-[40px] h-[40px] rounded-full bg-[#F6F8FC] flex items-center justify-center transition cursor-pointer "
+              className="relative w-[40px] h-[40px] rounded-full bg-[#F6F8FC] flex items-center justify-center transition cursor-pointer"
               aria-label="Notifications"
             >
               <img

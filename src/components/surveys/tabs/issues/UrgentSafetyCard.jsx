@@ -2,11 +2,11 @@ import React from "react";
 import { Phone } from "lucide-react";
 
 const UrgentSafetyCard = () => (
-  <div className="bg-[#FFF2F2] rounded-3xl p-6 text-left border border-[#FFD5D5]">
-    <h4 className="text-[15px] sm:text-[16px] font-bold text-[#E53E3E] leading-snug">
+  <div className="bg-[#FDECEC] rounded-[24px] p-8 pb-5 text-left ">
+    <h4 className="text-[15px] sm:text-[16px] font-bold text-[#C2383D] leading-snug">
       Something urgent?
     </h4>
-    <p className="text-[12.5px] sm:text-[13px] text-[#E53E3E] font-medium mt-1 mb-4">
+    <p className="text-[12.5px] sm:text-[13px] text-[#C2383D] font-normal mt-1 mb-4">
       If it&apos;s about a child&apos;s safety, call us now.
     </p>
     <a

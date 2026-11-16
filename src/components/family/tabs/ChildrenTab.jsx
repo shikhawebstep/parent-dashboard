@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertCircle, Plus } from 'lucide-react';
 import InfoField from '../common/InfoField';
 import FamilyCardHeader from '../common/FamilyCardHeader';
 import AvatarBadge from '../common/AvatarBadge';
@@ -61,7 +62,7 @@ const ChildrenTab = ({
   onEditStudent,
   onAddStudent,
 }) => (
-  <div className="space-y-5">
+  <div className="space-y-3.5 sm:space-y-5">
     {students.length > 0 ? (
       students.map((student, index) => {
         const firstName = student.studentFirstName || student.firstName || "";
@@ -88,15 +89,25 @@ const ChildrenTab = ({
         const classLabel = formatClass(student.activeClass);
         const level = student.level || "-";
         const kitSize = student.kitSize || "-";
+        const levelKitSize = [student.level, student.kitSize].filter((v) => v && v !== "-").join(" · ") || "-";
 
         const medicalInfo = (student.medicalInformation || "").trim();
         const hasMedicalAlert =
           medicalInfo && !NO_MEDICAL_VALUES.includes(medicalInfo.toLowerCase());
 
+        const pronoun =
+          gender.toLowerCase() === "boy"
+            ? "his"
+            : gender.toLowerCase() === "girl"
+            ? "her"
+            : firstName
+            ? `${firstName}'s`
+            : "their";
+
         const letter = (firstName || "C").charAt(0).toUpperCase();
         const avatarBg =
           index % 2 === 0
-            ? "linear-gradient(135deg,#00B4F0,#0095D6)"
+            ? "#00A6E3"
             : "#00D084";
 
         const consentOn = consents[studentId] ?? student.photoConsent ?? true;
@@ -110,7 +121,8 @@ const ChildrenTab = ({
               onEdit={() => onEditStudent?.(student)}
             />
 
-            <div className={GRID_CLASS}>
+            {/* Desktop Fields Grid */}
+            <div className={`hidden sm:grid ${GRID_CLASS}`}>
               <InfoField label="Date of birth" value={formatDob(student)} />
               <InfoField label="Class" value={classLabel} />
               <InfoField label="Level" value={level} />
@@ -131,11 +143,38 @@ const ChildrenTab = ({
               )}
             </div>
 
+            {/* Mobile Fields: Class, Level · kit size, and Medical alert */}
+            <div className="sm:hidden flex flex-col gap-2.5">
+              <InfoField label="Class" value={classLabel} />
+              <InfoField label="Level · kit size" value={levelKitSize} />
+
+              {hasMedicalAlert && (
+                <div className="bg-[#FFF8E6] rounded-xl p-2.5 flex items-center gap-2.5 text-[#9A5B00]">
+                  <span className="w-5 h-5 rounded-full bg-[#9A5B00] text-white flex items-center justify-center shrink-0">
+                    <AlertCircle size={13} className="text-white" strokeWidth={2.5} />
+                  </span>
+                  <p className="leading-tight">
+                    <span className="font-bold text-[11px] block text-[#8A4A00]">
+                      {medicalInfo}
+                    </span>
+                    <span className="text-[10px] block text-[#B07228] font-medium">
+                      Only shared with {pronoun} coaches.
+                    </span>
+                  </p>
+                </div>
+              )}
+            </div>
+
             <SwitchToggle
-              spacing="mt-4"
+              spacing="mt-3.5 sm:mt-4"
               on={consentOn}
               onChange={() => onToggleConsent?.(studentId)}
-              label={`${firstName || "Child"} can appear in Samba photos and videos`}
+              label={
+                <>
+                  <span className="sm:hidden">{firstName || "Child"} can appear in Samba photos/videos</span>
+                  <span className="hidden sm:inline">{firstName || "Child"} can appear in Samba photos and videos</span>
+                </>
+              }
             />
           </div>
         );
@@ -146,10 +185,25 @@ const ChildrenTab = ({
       </div>
     )}
 
-    <AddCardButton
-      label="Add another child"
-      onClick={onAddStudent}
-    />
+    {/* Mobile CTA: Solid green Add a child button */}
+    <div className="sm:hidden pt-1">
+      <button
+        type="button"
+        onClick={onAddStudent}
+        className="w-full h-12 bg-[#00D084] hover:bg-[#00b875] text-[#042C89] font-bold text-sm rounded-full flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.99] cursor-pointer"
+      >
+        <Plus size={16} strokeWidth={2.5} />
+        <span>Add a child</span>
+      </button>
+    </div>
+
+    {/* Desktop CTA: Dashed button */}
+    <div className="hidden sm:block">
+      <AddCardButton
+        label="Add another child"
+        onClick={onAddStudent}
+      />
+    </div>
   </div>
 );
 

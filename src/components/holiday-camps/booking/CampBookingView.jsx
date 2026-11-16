@@ -88,7 +88,7 @@ const CampBookingView = ({
             </div>
 
             {/* RIGHT COLUMN: Camp Summary Sidebar */}
-            <div className="pt-0">
+            <div className="hidden lg:block pt-0">
                 <BookingSidebar
                     bookingStep={bookingStep}
                     selectedChild={selectedChild}

@@ -13,7 +13,7 @@ const ClassDetailsCard = ({ booking, isMembership }) => {
           .join(' · ')}
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-[13px]">
         {booking.venue?.name && (
           <div className="p-3.5 rounded-2xl bg-[#F5F7FC]">
             <span className="text-[#797A88] font-semibold block mb-0.5">Venue</span>

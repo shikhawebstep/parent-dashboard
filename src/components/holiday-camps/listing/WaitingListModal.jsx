@@ -190,11 +190,14 @@ export const WaitingListModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-[#061838]/60 backdrop-blur-[2px] animate-fadeIn"
+            className="fixed inset-0 z-[250] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#061838]/60 backdrop-blur-[2px] animate-fadeIn"
             role="dialog"
             aria-modal="true"
         >
-            <div className="bg-white w-full max-w-[480px] rounded-[32px] p-6 sm:p-8 shadow-2xl relative overflow-hidden animate-scaleIn">
+            <div className="bg-white w-full max-w-[480px] rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-8 shadow-2xl relative overflow-hidden animate-slideUp sm:animate-scaleIn max-h-[90vh] overflow-y-auto">
+                {/* Mobile Handle bar */}
+                <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-3 sm:hidden" />
+
                 {/* Close Button */}
                 <button
                     type="button"

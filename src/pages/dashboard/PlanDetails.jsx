@@ -300,7 +300,7 @@ const PlanDetails = () => {
 
   if (loading) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto py-28 flex justify-center items-center">
+      <div className="p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto py-16 sm:py-28 flex justify-center items-center">
         <Loader />
       </div>
     );
@@ -308,23 +308,23 @@ const PlanDetails = () => {
 
   if (error || !bookingDetail) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto py-20 text-center animate-fadeIn">
-        <div className="bg-white rounded-[28px] border border-red-200 p-8 max-w-lg mx-auto shadow-xs">
-          <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center mb-3">
-            <XCircle size={24} />
+      <div className="p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto py-12 sm:py-20 text-center animate-fadeIn">
+        <div className="bg-white rounded-[20px] sm:rounded-[28px] border border-red-200 p-5 sm:p-8 max-w-lg mx-auto shadow-xs">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center mb-3">
+            <XCircle size={22} className="sm:w-6 sm:h-6" />
           </div>
-          <h3 className="text-base font-bold text-[#042C89] mb-1">Failed to load booking details</h3>
+          <h3 className="text-sm sm:text-base font-bold text-[#042C89] mb-1">Failed to load booking details</h3>
           <p className="text-xs sm:text-sm text-[#797A88] mb-5">{error || 'Booking detail not found.'}</p>
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3">
             <button
               onClick={() => navigate('/payments')}
-              className="px-5 py-2.5 rounded-full border border-[#042C89] text-[#042C89] text-xs font-bold hover:bg-gray-50 transition cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-[#042C89] text-[#042C89] text-xs font-bold hover:bg-gray-50 transition cursor-pointer"
             >
               Back to Plans
             </button>
             <button
               onClick={fetchDetailData}
-              className="px-5 py-2.5 rounded-full bg-[#042C89] text-white text-xs font-bold hover:bg-[#032066] transition cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#042C89] text-white text-xs font-bold hover:bg-[#032066] transition cursor-pointer"
             >
               Try Again
             </button>

@@ -60,8 +60,8 @@ const IssuesTab = ({
       onAttachmentChange={onAttachmentChange}
     />
 
-    {/* RIGHT COLUMN: Your issues & Urgent Call card */}
-    <div className="space-y-6">
+    {/* RIGHT COLUMN: Your issues & Urgent Call card (Desktop) */}
+    <div className="hidden lg:block space-y-6">
       <IssuesHistoryCard issuesList={issuesList} loading={loadingIssues} />
       <UrgentSafetyCard />
     </div>

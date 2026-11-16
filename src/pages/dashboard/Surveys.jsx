@@ -44,14 +44,12 @@ const Surveys = () => {
   } = useSurveys();
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-fadeIn">
-      {/* Heading (shown on Surveys & Your feedback tabs) */}
-      {activeTab !== "Issues" && (
-        <SurveysHeader
-          activeTab={activeTab}
-          onOpenFeedbackModal={() => setIsFeedbackModalOpen(true)}
-        />
-      )}
+    <div className="p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 sm:space-y-6 animate-fadeIn">
+      {/* Heading */}
+      <SurveysHeader
+        activeTab={activeTab}
+        onOpenFeedbackModal={() => setIsFeedbackModalOpen(true)}
+      />
 
       {/* Tabs */}
       <SurveysTabs activeTab={activeTab} onTabChange={handleTabChange} />
@@ -61,7 +59,10 @@ const Surveys = () => {
 
       {/* TAB 2: YOUR FEEDBACK */}
       {activeTab === "Your feedback" && (
-        <FeedbackTableTab feedbackList={feedbackList} />
+        <FeedbackTableTab
+          feedbackList={feedbackList}
+          onOpenFeedbackModal={() => setIsFeedbackModalOpen(true)}
+        />
       )}
 
       {/* TAB 3: ISSUES */}

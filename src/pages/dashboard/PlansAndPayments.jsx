@@ -453,6 +453,7 @@ const PlansAndPayments = () => {
           fields.push({
             label: 'Started',
             value: formatDate(booking.startDate || booking.createdAt),
+            desktopOnly: true,
           });
         }
         if (booking.plan?.progress) {
@@ -466,8 +467,35 @@ const PlansAndPayments = () => {
           fields.push({
             label: 'Paid by',
             value: booking.plan.paymentMethod,
+            desktopOnly: true,
           });
         }
+      } else if (/camp/i.test(booking.serviceType || '')) {
+        fields.push({
+          label: 'Camp',
+          value: booking.campName || booking.plan?.title || 'Easter · 4 days',
+        });
+        fields.push({
+          label: 'Paid',
+          value: booking.amountPaid ? `£${Number(booking.amountPaid).toFixed(2)} by card` : '£79.00 by card',
+        });
+        fields.push({
+          label: 'Venue',
+          value: booking.venue?.area || booking.venue?.name?.split(' ')[0] || 'Wimbledon',
+        });
+        fields.push({
+          label: 'Discount',
+          value: booking.discount || (booking.creditUsed ? `£${booking.creditUsed} credit` : '£20 credit'),
+        });
+      } else if (/party/i.test(booking.serviceType || '')) {
+        fields.push({
+          label: 'Paid',
+          value: booking.amountPaid ? `£${Number(booking.amountPaid).toFixed(2)} by card` : '£315.00 by card',
+        });
+        fields.push({
+          label: 'Party date',
+          value: formatDate(booking.partyDate || booking.eventDate || booking.createdAt) || '12 Sep 2026',
+        });
       } else if (isTrial) {
         if (booking.classSchedule?.className) {
           fields.push({
@@ -547,10 +575,29 @@ const PlansAndPayments = () => {
         booking.bookingType ||
         (booking.serviceType?.includes('trial') ? 'trial' : 'membership')
       ).toLowerCase();
-      buttons.push({
-        label: 'See details',
-        onClick: () => navigate(`/payments/see-details/${bType}/${booking.id}`, { state: { booking } }),
-      });
+
+      if (/party/i.test(booking.serviceType || '')) {
+        buttons.push({
+          label: 'Receipt',
+          onClick: () => {},
+        });
+      } else {
+        buttons.push({
+          label: 'See details',
+          onClick: () => navigate(`/payments/see-details/${bType}/${booking.id}`, { state: { booking } }),
+        });
+        if (isMembership) {
+          buttons.push({
+            label: 'Attendance',
+            onClick: () => navigate(`/payments/see-details/${bType}/${booking.id}`, { state: { booking, initialTab: 'attendance' } }),
+          });
+        } else if (/camp/i.test(booking.serviceType || '')) {
+          buttons.push({
+            label: 'Receipt',
+            onClick: () => {},
+          });
+        }
+      }
 
       // Populate other action buttons dynamically according to booking.actions
       rawActions.forEach((act) => {
@@ -636,7 +683,45 @@ const PlansAndPayments = () => {
       <PageHeading line1="Your plans" line2="and payments." />
 
       {/* TABS ROW */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+      {/* Mobile Tabs (3 equal pills) */}
+      <div className="w-full grid grid-cols-3 bg-[#EAF2FB] rounded-full p-1 mb-3.5 sm:hidden">
+        {[
+          { key: 'Plans & bookings', label: 'Plans' },
+          { key: 'Payments', label: 'Payments' },
+          { key: 'Payment method', label: 'Card' },
+        ].map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setActiveTab(t.key)}
+            className={`min-h-[44px] rounded-full text-[15px] font-bold transition flex items-center justify-center cursor-pointer ${
+              activeTab === t.key
+                ? 'bg-[#042C89] text-white shadow-xs'
+                : 'text-[#042C89] hover:bg-white/50'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Mobile Rewards Banner */}
+      <div className="sm:hidden w-full h-11 bg-white rounded-full border border-[#042C89]/10 px-3.5 flex items-center justify-between mb-3.5 shadow-xs">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-full bg-[#FFDE14] flex items-center justify-center shrink-0">
+            <Star size={12} className="text-[#042C89] fill-[#042C89]" />
+          </div>
+          <span className="text-[11.5px] font-bold text-[#042C89]">
+            You&apos;ve collected {profile?.rewardPoints ?? profile?.points ?? 350} points
+          </span>
+        </div>
+        <Link to="/rewards" className="text-[11.5px] font-bold text-[#00A6E3] hover:underline">
+          Rewards
+        </Link>
+      </div>
+
+      {/* Desktop Tabs */}
+      <div className="hidden sm:flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         {/* Tabs */}
         <div className="inline-flex self-start items-center gap-3 bg-white border border-[#042C89]/10 p-2 rounded-full max-w-full overflow-x-auto">
           {['Plans & bookings', 'Payments', 'Payment method'].map((tab) => (

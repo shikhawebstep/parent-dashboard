@@ -2,7 +2,7 @@ import Login from "../../components/auth/Login";
 
 const LoginPage = () => {
   return (
-    <div className="w-full min-h-screen bg-white flex flex-col lg:flex-row overflow-x-hidden">
+    <div className="w-full min-h-screen bg-[#F6F8FC] lg:bg-white flex flex-col lg:flex-row overflow-x-hidden">
       {/* LEFT SECTION (HERO ON DESKTOP & TABLET) */}
       <div className="hidden lg:flex lg:w-1/2 relative bg-[#042C89] flex-col justify-between p-8 xl:p-14 xl:pb-4 overflow-hidden select-none min-h-screen">
         {/* Background textured animal-spot pattern */}
@@ -85,7 +85,7 @@ const LoginPage = () => {
       </div>
 
       {/* MOBILE HEADER FOR SMALL SCREENS */}
-      <div className="lg:hidden bg-[#042C89] px-6 py-8 relative overflow-hidden flex flex-col items-center text-center">
+      <div className="hidden bg-[#042C89] px-6 py-8 relative overflow-hidden flex flex-col items-center text-center">
         <img
           src="/Samba-connect-images/bg-samba-pattern-navy-optimized.png"
           alt=""
@@ -102,8 +102,8 @@ const LoginPage = () => {
       </div>
 
       {/* RIGHT SECTION: FORM */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-12 bg-white min-h-screen">
-        <div className="w-full max-w-[450px]">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-10 lg:p-12 bg-[#F6F8FC] lg:bg-white min-h-screen">
+        <div className="w-full max-w-[340px] xs:max-w-[360px] sm:max-w-[450px] sm sm:py-0 py-8">
           <Login />
         </div>
       </div>

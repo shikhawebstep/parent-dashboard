@@ -113,7 +113,8 @@ const Feedback = () => {
     <>
       {/* ── List View ── */}
       <div className={`p-3.5 sm:p-4 lg:p-0 ${openResolve ? "hidden" : "block"}`}>
-        <div className="flex justify-end md:justify-between items-center mb-4 md:mb-6 lg:absolute md:top-10 md:right-5">
+        {/* Desktop Top Button */}
+        <div className="hidden md:flex justify-end md:justify-between items-center mb-4 md:mb-6 lg:absolute md:top-10 md:right-5">
           <button
             onClick={() => setIsModalOpen(true)}
             className="flex items-center gap-1 px-3 sm:px-4 py-2 sm:py-2.5 font-semibold rounded-[12px] text-[14px] sm:text-[16px] md:text-[18px] bg-[#0DD180] text-white hover:bg-[#0bb36d] transition-colors cursor-pointer"
@@ -203,65 +204,82 @@ const Feedback = () => {
           </table>
         </div>
 
-        {/* Mobile Cards */}
-        <div className="md:hidden space-y-3 sm:space-y-4 mt-3 sm:mt-4">
+        {/* Mobile Cards View (< md) matching modern mobile card layout */}
+        <div className="md:hidden space-y-3 mt-3">
           {safeFeedback.length === 0 && (
-            <div className="text-center py-8 text-gray-500 font-medium gilory">
-              No feedback found.
+            <div className="bg-white rounded-2xl border border-[#042C89]/10 p-8 text-center shadow-xs">
+              <p className="text-[15px] font-bold text-[#042C89]">No feedback found</p>
+              <p className="text-[13px] text-[#797A88] mt-1">When you leave feedback, it will appear here.</p>
             </div>
           )}
-          {currentItems.map((item, idx) => (
-            <div
-              key={item?.id ?? idx}
-              className="bg-white rounded-[18px] sm:rounded-[20px] p-3 sm:p-4 shadow-sm border border-[#EFEEF2]"
-            >
-              <div className="space-y-3 sm:space-y-4">
-                <MobileRow label="Date submitted" value={formatDate(item?.createdAt)} />
-                <MobileRow
-                  label="Type of feedback"
-                  value={renderValue(item?.feedbackType || item?.category || item?.regarding)}
-                />
-                <MobileRow label="Venue / Address" value={safeVenueName(item)} />
-                <MobileRow
-                  label="Category"
-                  value={renderValue(item?.category || item?.regarding || item?.feedbackType)}
-                />
-                <MobileRow
-                  label="Notes"
-                  value={renderValue(item?.notes || item?.message || item?.description || item?.subject)}
-                  align="start"
-                />
-              </div>
+          {currentItems.map((item, idx) => {
+            const rawStatus = (item?.status || "").toLowerCase();
+            const isDone = rawStatus.includes("thank") || rawStatus.includes("resolve") || rawStatus.includes("done");
+            const isProgress = rawStatus.includes("progress") || rawStatus.includes("review") || rawStatus.includes("open") || rawStatus.includes("pending");
 
-              <div className="mt-4 sm:mt-6 flex flex-wrap gap-2 items-center justify-between pt-3 sm:pt-4 border-t border-[#042C89]/10">
-                {item?.assignedAgents ? (
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={item?.profile || "/assets/Ethan-test1.png"}
-                      className="w-7 h-7 sm:w-9 sm:h-9 rounded-full object-cover"
-                      alt=""
-                    />
-                    <span className="font-semibold text-[#282829] text-[13.5px] sm:text-[15px]">
-                      {renderAgentName(item.assignedAgents)}
-                    </span>
-                  </div>
-                ) : (
-                  <div />
+            const badgeBg = isDone ? "bg-[#E7FAF2]" : isProgress ? "bg-[#9A5B00]" : "bg-[#F1F4FB]";
+            const badgeText = isDone ? "text-[#00A368]" : isProgress ? "text-[#D97706]" : "text-[#042C89]";
+            const badgeDot = isDone ? "bg-[#00D084]" : isProgress ? "bg-[#F59E0B]" : "bg-[#042C89]";
+            const badgeLabel = isDone
+              ? (rawStatus.includes("thank") ? "Thanks sent" : "Resolved")
+              : (rawStatus.includes("progress") ? "In progress" : safeStatus(item?.status));
+
+            const cat = renderValue(item?.category || item?.regarding || item?.feedbackType, "Feedback");
+            const venue = safeVenueName(item);
+            const title = venue && venue !== "-" ? `${cat} · ${venue}` : cat;
+            const message = renderValue(item?.notes || item?.message || item?.description || item?.subject, "");
+
+            return (
+              <div
+                key={item?.id ?? idx}
+                className="bg-white rounded-2xl p-4 border border-[#042C89]/10 shadow-xs space-y-2"
+              >
+                {/* Top row: Title and Status badge */}
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-[14px] font-bold text-[#042C89] truncate">
+                    {title}
+                  </h3>
+                  <span
+                    className={`inline-flex min-h-[24px] items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${badgeBg} ${badgeText}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${badgeDot}`} />
+                    <span>{badgeLabel}</span>
+                  </span>
+                </div>
+
+                {/* Middle row: Message */}
+                {message && (
+                  <p className="text-[13px] text-[#2B2D42] leading-snug font-normal line-clamp-2">
+                    {message}
+                  </p>
                 )}
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-[#FDF6E5] capitalize text-[#EDA600] rounded-[8px] text-[12px] sm:text-[13px] font-semibold">
-                    {safeStatus(item?.status)}
+
+                {/* Bottom row: Date and View button */}
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[12px] text-[#797A88] font-bold md:font-medium">
+                    {formatDate(item?.createdAt)}
                   </span>
                   <button
+                    type="button"
                     onClick={() => handleResolve(item)}
-                    className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-[#237FEA] text-white rounded-[8px] text-[12.5px] sm:text-[14px] font-semibold hover:bg-blue-600 transition-colors cursor-pointer"
+                    className="text-[13px] font-bold text-[#00A6E3] hover:underline cursor-pointer"
                   >
-                    Resolve
+                    View
                   </button>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
+
+          {/* Mobile Bottom Give Feedback Button */}
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="w-full min-h-[46px] rounded-full bg-[#00D084] hover:bg-[#00b572] text-[#042C89] font-bold text-[14px] flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer mt-3"
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            <span>Give feedback</span>
+          </button>
         </div>
 
         {/* Pagination */}

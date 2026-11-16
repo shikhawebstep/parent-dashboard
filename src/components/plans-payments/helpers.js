@@ -1,4 +1,4 @@
-export const DETAIL_CARD = 'bg-white rounded-[28px] p-6 border border-[#042C89]/10';
+export const DETAIL_CARD = 'bg-white rounded-[20px] sm:rounded-[30px] p-3.5 sm:p-8 border border-[#042C89]/10';
 
 export const TILE_STYLES = {
   attended: 'bg-[#00D084] text-white',

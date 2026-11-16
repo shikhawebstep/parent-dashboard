@@ -5,75 +5,75 @@ const WhatHappensNextCard = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="space-y-4 pt-2">
+        <div className="space-y-3 sm:space-y-4 pt-1 sm:pt-2">
             <div>
-                <h3 className="text-[26px] sm:text-[28px] font-recline font-bold text-[#042C89] leading-tight block">
+                <h3 className="text-[20px] sm:text-[28px] font-recline font-bold text-[#042C89] leading-tight block">
                     What happens
                 </h3>
-                <div className="text-[28px] sm:text-[34px] font-gasoek font-normal text-[#00A6E3] highlight-line leading-none block mt-0.5">
+                <div className="text-[24px] sm:text-[34px] font-gasoek font-normal text-[#00A6E3] highlight-line leading-none block mt-0.5">
                     next.
                 </div>
             </div>
 
-            <div className="space-y-0 pt-2">
+            <div className="space-y-0 pt-1 sm:pt-2">
                 {/* Step 1 */}
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-start gap-3 sm:gap-3.5">
                     <div className="flex flex-col items-center">
-                        <div className="w-7 h-7 sm:w-[40px] sm:h-[40px] rounded-full bg-[#00D084] text-[#042C89] flex items-center justify-center font-poppins font-bold text-xs sm:text-sm">
+                        <div className="w-6 h-6 sm:w-[40px] sm:h-[40px] rounded-full bg-[#00D084] text-[#042C89] flex items-center justify-center font-poppins font-bold text-xs sm:text-sm shrink-0">
                             1
                         </div>
-                        <div className="w-0.5 h-6 sm:h-7 border-l-2 border-dashed border-[#00D084] my-1" />
+                        <div className="w-0.5 h-5 sm:h-7 border-l-2 border-dashed border-[#00D084] my-1" />
                     </div>
-                    <div className="pt-0.5">
-                        <h4 className="text-[16px] font-bold text-[#042C89] leading-tight">
+                    <div className="pt-0.5 min-w-0">
+                        <h4 className="text-[14px] sm:text-[16px] font-bold text-[#042C89] leading-tight">
                             Reminder the day before
                         </h4>
-                        <p className="text-[14px] text-[#797A88] font-normal mt-0.5">
+                        <p className="text-[12px] sm:text-[14px] text-[#797A88] font-normal mt-0.5">
                             By text and email, with drop-off info
                         </p>
                     </div>
                 </div>
 
                 {/* Step 2 */}
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-start gap-3 sm:gap-3.5">
                     <div className="flex flex-col items-center">
-                        <div className="w-7 h-7 sm:w-[40px] sm:h-[40px] rounded-full bg-[#00D084] text-[#042C89] flex items-center justify-center font-poppins font-bold text-xs sm:text-sm">
+                        <div className="w-6 h-6 sm:w-[40px] sm:h-[40px] rounded-full bg-[#00D084] text-[#042C89] flex items-center justify-center font-poppins font-bold text-xs sm:text-sm shrink-0">
                             2
                         </div>
-                        <div className="w-0.5 h-6 sm:h-7 border-l-2 border-dashed border-[#00D084] my-1" />
+                        <div className="w-0.5 h-5 sm:h-7 border-l-2 border-dashed border-[#00D084] my-1" />
                     </div>
-                    <div className="pt-0.5">
-                        <h4 className="text-[16px] font-bold text-[#042C89] leading-tight">
+                    <div className="pt-0.5 min-w-0">
+                        <h4 className="text-[14px] sm:text-[16px] font-bold text-[#042C89] leading-tight">
                             Day 1: his Road to Rio map
                         </h4>
-                        <p className="text-[14px] text-[#797A88] font-normal mt-0.5">
+                        <p className="text-[12px] sm:text-[14px] text-[#797A88] font-normal mt-0.5">
                             A sticker for every skill he learns
                         </p>
                     </div>
                 </div>
 
                 {/* Step 3 */}
-                <div className="flex items-start gap-3.5">
-                    <div className="w-7 h-7 sm:w-[40px] sm:h-[40px] rounded-full bg-[#00D084] text-[#042C89] flex items-center justify-center font-poppins font-bold text-xs sm:text-sm">
+                <div className="flex items-start gap-3 sm:gap-3.5">
+                    <div className="w-6 h-6 sm:w-[40px] sm:h-[40px] rounded-full bg-[#00D084] text-[#042C89] flex items-center justify-center font-poppins font-bold text-xs sm:text-sm shrink-0">
                         3
                     </div>
-                    <div className="pt-0.5">
-                        <h4 className="text-[16px] font-bold text-[#042C89] leading-tight">
+                    <div className="pt-0.5 min-w-0">
+                        <h4 className="text-[14px] sm:text-[16px] font-bold text-[#042C89] leading-tight">
                             Day 4: Copa de Samba
                         </h4>
-                        <p className="text-[14px] text-[#797A88] font-normal mt-0.5">
+                        <p className="text-[12px] sm:text-[14px] text-[#797A88] font-normal mt-0.5">
                             Tournament, medals and trophies
                         </p>
                     </div>
                 </div>
             </div>
 
-            {/* Bottom Actions */}
-            <div className="flex flex-wrap items-center gap-3 pt-4">
+            {/* Bottom Actions: Full-width stacked on mobile, row on desktop */}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-3 sm:pt-4">
                 <button
                     type="button"
                     onClick={() => navigate('/bookings')}
-                    className="h-11 sm:h-12 px-6 sm:px-7 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[13px] sm:text-[14px] font-bold inline-flex items-center justify-center gap-2.5 transition cursor-pointer shadow-xs"
+                    className="w-full sm:w-auto h-11 sm:h-12 px-6 sm:px-7 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[13px] sm:text-[14px] font-bold inline-flex items-center justify-center gap-2.5 transition cursor-pointer shadow-xs"
                 >
                     <span>Go to my bookings</span>
                     <svg
@@ -94,7 +94,7 @@ const WhatHappensNextCard = () => {
                     href="https://wa.me/447700900123"
                     target="_blank"
                     rel="noreferrer"
-                    className="h-11 sm:h-12 px-5 sm:px-6 rounded-full bg-white border border-[#00D084] hover:bg-emerald-50/40 text-[#067A4B] text-[13px] font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+                    className="w-full sm:w-auto h-11 sm:h-12 px-5 sm:px-6 rounded-full bg-white border border-[#00D084] hover:bg-emerald-50/40 text-[#067A4B] text-[13px] sm:text-[14px] font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
                 >
                     <svg
                         className="w-4 h-4 text-[#25D366] fill-current shrink-0"
