@@ -98,7 +98,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
   const savedStudents = useSavedStudents();
 
   const [step, setStep] = useState(1);
-  const [postcode, setPostcode] = useState('SW19 1AB');
+  const [postcode, setPostcode] = useState('');
   const [dynamicClasses, setDynamicClasses] = useState([]);
   const [loadingVenues, setLoadingVenues] = useState(false);
   const [selectedVenueFilter, setSelectedVenueFilter] = useState('All');
@@ -747,7 +747,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                     />
                     <button
                       type="button"
-                      onClick={() => setPostcode('SW19 1AB')}
+                      onClick={() => setPostcode('')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#00A6E3] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <LocateFixed size={12} />

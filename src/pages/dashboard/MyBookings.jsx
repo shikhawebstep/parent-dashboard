@@ -112,62 +112,7 @@ const DirectionsDiamondIcon = ({ size = 15 }) => (
     </svg>
 );
 
-const DEFAULT_UPCOMING_BOOKINGS = [
-    {
-        id: "demo-booking-1",
-        classType: "Weekly class",
-        level: "Beginners",
-        groupName: "Beginners",
-        venueName: "Wimbledon Community Sports Hub",
-        venue: {
-            name: "Wimbledon Community Sports Hub",
-            area: "Wimbledon",
-            town: "Wimbledon",
-            address: "Pelham Road, London SW19 1NX"
-        },
-        address: "Pelham Road, London SW19 1NX",
-        sessionDate: {
-            dayOfWeek: "TUE",
-            dayOfMonth: "28",
-            month: "OCT",
-            fullDate: "2026-10-28"
-        },
-        time: "4:00 – 5:00pm",
-        ageGroup: "4–5 Years",
-        childName: "Leo",
-        coachName: "Ethan",
-        status: "active",
-        serviceType: "weekly_class",
-        isNextUp: true
-    },
-    {
-        id: "demo-booking-2",
-        classType: "Weekly class",
-        level: "Intermediate",
-        groupName: "Intermediate",
-        venueName: "Greenwich Peninsula Football Arena",
-        venue: {
-            name: "Greenwich Peninsula Football Arena",
-            area: "Greenwich",
-            town: "Greenwich",
-            address: "Tunnel Avenue, London SE10 0QE"
-        },
-        address: "Tunnel Avenue, London SE10 0QE",
-        sessionDate: {
-            dayOfWeek: "TUE",
-            dayOfMonth: "28",
-            month: "OCT",
-            fullDate: "2026-10-28"
-        },
-        time: "9:00 – 10:00am",
-        ageGroup: "6–7 Years",
-        childName: "Mia",
-        coachName: "Ethan",
-        status: "active",
-        serviceType: "weekly_class",
-        isNextUp: false
-    }
-];
+
 
 const MyBookings = () => {
     const navigate = useNavigate();
@@ -226,7 +171,7 @@ const MyBookings = () => {
         if (!token) {
             setLoading(false);
             setBookings({
-                upcoming: DEFAULT_UPCOMING_BOOKINGS,
+                upcoming: [],
                 past: [],
                 cancelled: []
             });
@@ -366,7 +311,7 @@ const MyBookings = () => {
             }
 
             if (upcoming.length === 0) {
-                upcoming = DEFAULT_UPCOMING_BOOKINGS;
+                upcoming = [];
             }
 
             setBookings({
@@ -377,7 +322,7 @@ const MyBookings = () => {
         } catch (err) {
             console.error("Error fetching bookings:", err);
             setBookings({
-                upcoming: DEFAULT_UPCOMING_BOOKINGS,
+                upcoming: [],
                 past: [],
                 cancelled: []
             });
@@ -1396,6 +1341,16 @@ const MyBookings = () => {
 
                         const isMenuOpen = openActionMenuId === (item.id || index);
 
+                        const bType = (item.bookingType || item.bookingRaw?.bookingType || "").toLowerCase();
+                        const sType = (item.serviceType || item.bookingRaw?.serviceType || item.bookingRaw?.type || "").toLowerCase();
+                        const isPaidBooking = bType === "paid" || bType.includes("paid");
+                        const isMembershipBooking =
+                            sType === "book a membership" ||
+                            sType === "weekly class membership" ||
+                            sType.includes("membership") ||
+                            Boolean(item.isWeeklyMembership);
+                        const canShowCantMakeIt = isPaidBooking && isMembershipBooking;
+
                         return (
                             <div key={item.id || index} className="space-y-4">
                                 {/* Month Section Header / Category Banner matching Figma */}
@@ -1512,13 +1467,15 @@ const MyBookings = () => {
                                                     <span>Directions</span>
                                                 </a>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setCantMakeItModal({ open: true, booking: item })}
-                                                    className="h-11 px-5 rounded-full bg-white border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-[#F5F8FF] font-bold text-[13.5px] inline-flex items-center justify-center transition cursor-pointer whitespace-nowrap"
-                                                >
-                                                    Can’t make it
-                                                </button>
+                                                {canShowCantMakeIt && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCantMakeItModal({ open: true, booking: item })}
+                                                        className="h-11 px-5 rounded-full bg-white border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-[#F5F8FF] font-bold text-[13.5px] inline-flex items-center justify-center transition cursor-pointer whitespace-nowrap"
+                                                    >
+                                                        Can’t make it
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
 
@@ -1538,7 +1495,7 @@ const MyBookings = () => {
                                                 </div>
                                             </div>
 
-                                            <div className="grid grid-cols-2 gap-2 pt-1">
+                                            <div className={`grid ${canShowCantMakeIt ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pt-1`}>
                                                 <a
                                                     href={`https://maps.google.com/?q=${encodeURIComponent(item.fullAddress || item.address || item.venueDisplayLine)}`}
                                                     target="_blank"
@@ -1549,13 +1506,15 @@ const MyBookings = () => {
                                                     <span>Directions</span>
                                                 </a>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setCantMakeItModal({ open: true, booking: item })}
-                                                    className="h-9 px-3 rounded-full bg-white border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-[#F5F8FF] font-bold text-[12px] inline-flex items-center justify-center transition cursor-pointer"
-                                                >
-                                                    Can’t make it
-                                                </button>
+                                                {canShowCantMakeIt && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCantMakeItModal({ open: true, booking: item })}
+                                                        className="h-9 px-3 rounded-full bg-white border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-[#F5F8FF] font-bold text-[12px] inline-flex items-center justify-center transition cursor-pointer"
+                                                    >
+                                                        Can’t make it
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
                                     </div>

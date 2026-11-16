@@ -98,7 +98,7 @@ export async function fetchClassById(classId) {
       redirect: 'follow'
     };
 
-    const url = `${BASE_URL}/api/open/find-class/${classId}`;
+    const url = `${BASE_URL}api/open/find-class/${classId}`;
     const response = await fetch(url, requestOptions);
 
     if (!response.ok) {
@@ -857,14 +857,22 @@ export async function bookMembership(payload) {
 
   const isStartMembership = Boolean(payload.bookingId || payload.isTrialConversion);
   const method = isStartMembership ? 'PUT' : 'POST';
+  const resolvedConversionToken =
+    payload.conversionToken ||
+    payload.conversion_token ||
+    payload.payment?.conversionToken ||
+    payload.payment?.conversion_token ||
+    null;
+
   const url = isStartMembership
     ? `${cleanBase}/api/parent/actions/weekly-classes/trial/start-membership/${payload.bookingId}`
     : `${cleanBase}/api/parent/actions/weekly-classes/membership/create/${parentId || ''}`;
 
   const myHeaders = new Headers();
   myHeaders.append('Content-Type', 'application/json');
-  if (token) {
-    myHeaders.append('Authorization', `Bearer ${token}`);
+  const effectiveAuthToken = token || (resolvedConversionToken && resolvedConversionToken.startsWith('ey') ? resolvedConversionToken : null);
+  if (effectiveAuthToken) {
+    myHeaders.append('Authorization', `Bearer ${effectiveAuthToken}`);
   }
 
   const resolvedStarterPackSize = toVariantSize(
@@ -885,8 +893,28 @@ export async function bookMembership(payload) {
         : (defaultStarterPackPrice * (payload.totalStudents || payload.students?.length || 1))
   );
 
+  const resolvedProRataAmount = Number(
+    payload.proRataAmount !== undefined && payload.proRataAmount !== null
+      ? payload.proRataAmount
+      : (payload.proratedAmount !== undefined && payload.proratedAmount !== null
+          ? payload.proratedAmount
+          : (payload.payment?.proRataAmount ?? payload.paymentDetails?.proRataAmount ?? 0))
+  );
+
+  const resolvedDeliveryFee = Number(
+    payload.deliveryFee !== undefined
+      ? payload.deliveryFee
+      : (payload.isTransfer ? 0 : 3.99)
+  );
+
   const enrichedPayload = {
     venueId: Number(payload.venueId),
+    conversionToken: resolvedConversionToken,
+    conversion_token: resolvedConversionToken,
+    bookingId: payload.bookingId !== undefined ? Number(payload.bookingId) : undefined,
+    id: payload.id !== undefined ? Number(payload.id) : (payload.bookingId !== undefined ? Number(payload.bookingId) : undefined),
+    isTrialConversion: payload.isTrialConversion,
+    isWaitingListConversion: payload.isWaitingListConversion,
     startDate: payload.startDate,
     totalStudents: Number(payload.totalStudents || payload.students?.length || 1),
     students: (payload.students || []).map((s, idx) => {
@@ -927,14 +955,16 @@ export async function bookMembership(payload) {
       isCustomReason: Boolean(p.isCustomReason),
       id: p.id !== undefined && p.id !== null ? p.id : undefined,
     })),
+    proRataAmount: resolvedProRataAmount,
+    proratedAmount: resolvedProRataAmount,
     starterPack: calculatedStarterPackAmount,
     starterPackOriginalPrice: payload.starterPackOriginalPrice !== undefined ? payload.starterPackOriginalPrice : (89.99 * Number(payload.totalStudents || payload.students?.length || 1)),
     starterPackSize: resolvedStarterPackSize,
     discountId: payload.discountId !== undefined ? payload.discountId : (payload.discount_id ?? null),
     discountCode: payload.discountCode || payload.code || undefined,
-    starterPackDiscount: payload.starterPackDiscount !== undefined ? payload.starterPackDiscount : (payload.isTrialOffer ? 45.00 : 0),
-    deliveryFee: Number(payload.deliveryFee !== undefined ? payload.deliveryFee : (payload.totalStudents === 1 ? 4.99 : 4.99 + (payload.totalStudents - 1) * 2.0)),
-    starterPackDeliveryFee: Number(payload.deliveryFee !== undefined ? payload.deliveryFee : (payload.totalStudents === 1 ? 4.99 : 4.99 + (payload.totalStudents - 1) * 2.0)),
+    starterPackDiscount: payload.starterPackDiscount !== undefined ? payload.starterPackDiscount : (payload.isTrialOffer ? 44.99 : 0),
+    deliveryFee: resolvedDeliveryFee,
+    starterPackDeliveryFee: resolvedDeliveryFee,
     totalAmountToday: Number(payload.totalPaid || payload.totalAmountToday || payload.payment?.totalPaid || 0),
     totalAmount: Number(payload.totalPaid || payload.totalAmount || payload.payment?.totalPaid || 0),
     totalPaid: Number(payload.totalPaid || payload.payment?.totalPaid || 0),
@@ -962,6 +992,8 @@ export async function bookMembership(payload) {
     paymentPlanId: Number(payload.paymentPlanId) || 58,
     payment: {
       paymentType: payload.payment?.paymentType || payload.paymentDetails?.paymentType || 'bank',
+      conversionToken: resolvedConversionToken,
+      conversion_token: resolvedConversionToken,
       firstName: payload.payment?.firstName || payload.paymentDetails?.firstName || payload.parents?.[0]?.parentFirstName || 'Parent',
       lastName: payload.payment?.lastName || payload.paymentDetails?.lastName || payload.parents?.[0]?.parentLastName || 'Guardian',
       account_number: payload.payment?.account_number || payload.paymentDetails?.account_number || '',
@@ -969,7 +1001,8 @@ export async function bookMembership(payload) {
       account_holder_name: payload.payment?.account_holder_name || payload.paymentDetails?.account_holder_name || '',
       authorise: payload.payment?.authorise ?? payload.paymentDetails?.authorise ?? true,
       price: Number(payload.payment?.price ?? payload.paymentDetails?.price ?? payload.selectedPlan?.monthlyPrice ?? 1000),
-      proRataAmount: Number(payload.payment?.proRataAmount ?? payload.paymentDetails?.proRataAmount ?? 0),
+      proRataAmount: resolvedProRataAmount,
+      proratedAmount: resolvedProRataAmount,
       totalPaid: Number(payload.payment?.totalPaid ?? payload.totalPaid ?? 0),
       totalAmount: Number(payload.payment?.totalPaid ?? payload.totalPaid ?? 0),
       line1: payload.payment?.line1 || payload.deliveryAddress?.street || payload.paymentDetails?.line1 || '',
@@ -1232,15 +1265,26 @@ export async function convertWaitingListToMembership(payload) {
   const cleanBase = BASE_URL.replace(/\/+$/, '');
   const url = `${cleanBase}/api/parent/actions/weekly-classes/waiting-list/convert-to-membership`;
 
+  const resolvedConversionToken =
+    payload.conversionToken ||
+    payload.conversion_token ||
+    payload.payment?.conversionToken ||
+    payload.payment?.conversion_token ||
+    null;
+
   const myHeaders = new Headers();
   myHeaders.append('Content-Type', 'application/json');
-  if (token) {
-    myHeaders.append('Authorization', `Bearer ${token}`);
+  const effectiveAuthToken = token || (resolvedConversionToken && resolvedConversionToken.startsWith('ey') ? resolvedConversionToken : null);
+  if (effectiveAuthToken) {
+    myHeaders.append('Authorization', `Bearer ${effectiveAuthToken}`);
   }
 
   const enrichedPayload = {
     id: Number(payload.id || payload.bookingId || 20),
+    bookingId: Number(payload.id || payload.bookingId || 20),
     venueId: Number(payload.venueId || 1),
+    conversionToken: resolvedConversionToken,
+    conversion_token: resolvedConversionToken,
     startDate: payload.startDate || '2026-11-15',
     paymentPlanId: Number(payload.paymentPlanId || 2),
     totalStudents: Number(payload.totalStudents || payload.students?.length || 1),
@@ -1284,6 +1328,8 @@ export async function convertWaitingListToMembership(payload) {
     } : undefined,
     payment: {
       paymentType: payload.payment?.paymentType || 'bank',
+      conversionToken: resolvedConversionToken,
+      conversion_token: resolvedConversionToken,
       account_holder_name: payload.payment?.account_holder_name || payload.paymentDetails?.account_holder_name || '',
       account_number: payload.payment?.account_number || payload.paymentDetails?.account_number || '',
       branch_code: payload.payment?.branch_code || payload.paymentDetails?.branch_code || '',

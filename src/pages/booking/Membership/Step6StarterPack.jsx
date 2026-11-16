@@ -119,8 +119,9 @@ export function Step6StarterPack({
     }
   };
 
-  // Delivery calculation based on children count
-  const deliveryCharge = totalChildren === 1 ? '4.99' : (4.99 + (totalChildren - 1) * 2.0).toFixed(2);
+  // Fixed delivery fee, same for any number of children (£0 for transfers)
+  const DELIVERY_FEE = 3.99;
+  const deliveryCharge = isTransfer ? '0.00' : DELIVERY_FEE.toFixed(2);
 
   const handleSaveAddress = (e) => {
     if (e) e.preventDefault();
@@ -262,11 +263,10 @@ export function Step6StarterPack({
                   key={idx}
                   type="button"
                   onClick={() => setActiveChildIdx(idx)}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${
-                    isSelected
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${isSelected
                       ? 'bg-white shadow-xs border border-[#042C89] text-[#042C89]'
                       : 'bg-transparent hover:bg-white/50 text-[#64748B]'
-                  }`}
+                    }`}
                 >
                   <ChildAvatar
                     firstName={chName}
@@ -356,11 +356,10 @@ export function Step6StarterPack({
                 key={s.id}
                 type="button"
                 onClick={() => handleSelectSize(s.id)}
-                className={`rounded-[22px]  py-2.5 min-h-[90px] px-1 text-center transition-all cursor-pointer ${
-                  isSelected
+                className={`rounded-[22px]  py-2.5 min-h-[90px] px-1 text-center transition-all cursor-pointer ${isSelected
                     ? 'border-2 border-[#0B2A8A] bg-[#E6F5FC]'
                     : 'border border-[#C9D3F0] bg-white hover:border-slate-400'
-                }`}
+                  }`}
               >
                 <div className="text-[14px] sm:text-[19px] font-extrabold text-[#0B2A8A] leading-tight">
                   {s.label}
@@ -418,7 +417,7 @@ export function Step6StarterPack({
               type="text"
               value={postcodeInput}
               onChange={(e) => setPostcodeInput(e.target.value)}
-              placeholder="e.g. SW19 1AB"
+              placeholder="e.g. "
               className="w-full h-11 pl-4 pr-28 rounded-xl border border-[#C9D3F0] bg-white min-h-[56px] text-[13px] font-semibold text-[#1E1E2E] outline-none focus:border-[#0B2A8A]"
             />
             <button
@@ -527,7 +526,7 @@ export function Step6StarterPack({
                   type="text"
                   value={cityLine}
                   onChange={(e) => setCityLine(e.target.value)}
-                  placeholder="e.g. London SW19 1AB"
+                  placeholder="e.g. London "
                   className="w-full h-10 px-3 rounded-xl border border-[#C9D3F0] text-[13px] font-medium outline-none focus:border-[#0B2A8A]"
                 />
               </div>
@@ -555,32 +554,31 @@ export function Step6StarterPack({
         <div className="flex items-center gap-2 text-[11px] sm:text-[14px] font-bold text-[#34353B] pt-0.5">
           <Truck className="w-3.5 h-3.5 stroke-[3] text-[#00A6E3] shrink-0" />
           <span>
-            Delivery by Royal Mail · £{deliveryCharge}
-            {totalChildren > 1 && ` (combined for ${totalChildren} children)`} · 3–5 working days
+            Delivery by Royal Mail · {isTransfer ? 'Free (£0.00)' : `£${deliveryCharge}`} · 3–5 working days
           </span>
         </div>
       </div>
 
       {/* Navigation Footer */}
       <div className="flex items-center justify-between pt-7 mt-2 border-t border-[#E2E4EC]">
-             <button
-               type="button"
-               onClick={onBack}
-               className="flex items-center gap-1.5 text-[#002B9A] hover:underline font-bold text-[11px] sm:text-[15px] cursor-pointer"
-             >
-               <ArrowLeft className="w-3.5 h-3.5" />
-               <span>Back</span>
-             </button>
-     
-             <button
-               type="button"
-               onClick={onContinue}
-               className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[17px] w-[200px] sm:w-[260px] h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
-             >
-               <span>Continue</span>
-               <ArrowRight className="w-3.5 h-3.5" />
-             </button>
-           </div>
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1.5 text-[#002B9A] hover:underline font-bold text-[11px] sm:text-[15px] cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onContinue}
+          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[17px] w-[200px] sm:w-[260px] h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+        >
+          <span>Continue</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       {/* Size Guide Modal */}
       <KitSizeGuideModal

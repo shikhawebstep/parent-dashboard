@@ -394,33 +394,44 @@ const BookMembership = () => {
   // ── Reserved booking via URL (?bookingId=&venueId=&createdAt=) ──
   const searchParams = new URLSearchParams(location.search);
   const urlBookingId = searchParams.get("bookingId");
-  const conversionToken = searchParams.get("token");
+  const conversionToken =
+    searchParams.get("token") ||
+    searchParams.get("conversionToken") ||
+    searchParams.get("conversion_token");
   const urlVenueId = searchParams.get("venueId");
 
-  // ── 24-Hour Starter Pack Discount: only active if specific discount param present in URL
-  const hasDiscountParam = useMemo(() => {
-    if (searchParams.has("discount")) {
-      const v = (searchParams.get("discount") || "").toLowerCase().trim();
-      if (v !== "false" && v !== "0" && v !== "no") return true;
-    }
-    if (searchParams.has("offer")) {
-      const v = (searchParams.get("offer") || "").toLowerCase().trim();
-      if (v === "24h" || v.includes("discount") || v.includes("starter")) return true;
-    }
-    if (searchParams.has("starterPackDiscount") || searchParams.has("trialDiscount")) {
-      const v = (searchParams.get("starterPackDiscount") || searchParams.get("trialDiscount") || "").toLowerCase().trim();
-      if (v !== "false" && v !== "0" && v !== "no") return true;
-    }
-    return false;
-  }, [searchParams]);
-  const urlCreatedAt =
+  const urlDateParam =
     searchParams.get("createdAt") ||
     searchParams.get("created_at") ||
     searchParams.get("CreatedAt") ||
-    location?.state?.createdAt ||
-    (urlBookingId && typeof window !== "undefined"
-      ? localStorage.getItem(`samba_booking_createdAt_${urlBookingId}`)
-      : null);
+    searchParams.get("dated") ||
+    searchParams.get("date");
+
+  let jwtDate = null;
+  if (conversionToken && conversionToken.startsWith("ey") && conversionToken.includes(".")) {
+    try {
+      const parts = conversionToken.split(".");
+      if (parts.length === 3) {
+        const payload = JSON.parse(atob(parts[1]));
+        if (payload?.iat) {
+          jwtDate = new Date(payload.iat * 1000).toISOString();
+        } else if (payload?.createdAt || payload?.created_at) {
+          jwtDate = payload.createdAt || payload.created_at;
+        }
+      }
+    } catch (_) {}
+  }
+
+  const effectiveOfferDate = urlDateParam || jwtDate;
+  const hasTokenAndDate = Boolean(conversionToken && effectiveOfferDate);
+
+  // ── 24-Hour Starter Pack Discount: only active when URL has token AND date (e.g. reservation link)
+  const hasDiscountParam = useMemo(() => {
+    if (!hasTokenAndDate) return false;
+    return true;
+  }, [hasTokenAndDate]);
+
+  const urlCreatedAt = effectiveOfferDate;
 
   // If token is in URL (e.g. reservation link), persist it immediately for seamless authentication
   if (conversionToken && typeof window !== "undefined") {
@@ -463,8 +474,8 @@ const BookMembership = () => {
 
   const RESERVATION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hr
   const [reservationTimeLeft, setReservationTimeLeft] = useState(() => {
+    if (!hasDiscountParam || !urlCreatedAt) return null;
     const target = urlCreatedAt;
-    if (!target) return null;
     let t = new Date(target);
     if (Number.isNaN(t.getTime())) {
       try {
@@ -476,8 +487,8 @@ const BookMembership = () => {
     return diff > 0 ? diff : 0;
   });
   const [reservationExpired, setReservationExpired] = useState(() => {
+    if (!hasDiscountParam || !urlCreatedAt) return false;
     const target = urlCreatedAt;
-    if (!target) return false;
     let t = new Date(target);
     if (Number.isNaN(t.getTime())) {
       try {
@@ -1828,6 +1839,9 @@ const BookMembership = () => {
         const payload = {
           venueId: selectedVenue?.value,
           conversionToken: conversionToken || null,
+          conversion_token: conversionToken || null,
+          bookingId: urlBookingId ? Number(urlBookingId) : undefined,
+          id: urlBookingId ? Number(urlBookingId) : undefined,
           startDate: selectedDate,
           totalStudents: membershipStudents.length,
           students: membershipStudents.map(buildStudentPayload),
@@ -1856,6 +1870,8 @@ const BookMembership = () => {
           paymentPlanId: Number(membershipPlan?.value) || null ,
           payment: {
             account_holder_name: payment.account_holder_name || "",
+            conversionToken: conversionToken || null,
+            conversion_token: conversionToken || null,
             authorise: payment.authorise || false,
             price: Number(pricingBreakdown.nextMonthPayment) || 0,
             amount: totalAmountToday,

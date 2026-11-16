@@ -80,6 +80,31 @@ export function MembershipPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const conversionToken = useMemo(() => {
+    return (
+      searchParams.get('token') ||
+      searchParams.get('conversionToken') ||
+      searchParams.get('conversion_token') ||
+      location.state?.conversionToken ||
+      location.state?.token ||
+      location.state?.booking?.conversionToken ||
+      (typeof window !== 'undefined'
+        ? localStorage.getItem('conversionToken') || localStorage.getItem('conversion_token')
+        : null) ||
+      null
+    );
+  }, [searchParams, location.state]);
+
+  // If token is in URL (e.g. reservation link), persist it immediately for seamless authentication
+  useEffect(() => {
+    if (conversionToken && typeof window !== 'undefined') {
+      const existing = localStorage.getItem('parentToken');
+      if (!existing && conversionToken.startsWith('ey')) {
+        localStorage.setItem('parentToken', conversionToken);
+      }
+    }
+  }, [conversionToken]);
+
   const bookingIdParam = searchParams.get('bookingId') || location.state?.bookingId || location.state?.booking?.id;
   const isWaitingListConversion =
     searchParams.get('isWaitingListConversion') === 'true' ||
@@ -229,118 +254,69 @@ export function MembershipPage() {
   const [kitSize, setKitSize] = useState(null);
   const [kitsData, setKitsData] = useState([]);
   const [deliveryAddress, setDeliveryAddress] = useState({
-    postcode: 'SW19 1AB',
-    street: '12 Merton Road',
-    city: 'London SW19 1AB'
+    postcode: '',
+    street: '',
+    city: ' '
   });
 
   const [paymentBreakdown, setPaymentBreakdown] = useState(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   // ── 24-Hour Starter Pack Discount & Countdown state ─────────────
-  // Detect if specific discount parameter is present in URL or state
-  const hasDiscountParam = useMemo(() => {
-    // 1. Direct flags for trial offer / trial conversion from email or dashboard
-    if (
-      searchParams.get('isTrialConversion') === 'true' ||
-      searchParams.get('trialConversion') === 'true' ||
-      searchParams.get('isTrialOffer') === 'true' ||
-      searchParams.get('trialOffer') === 'true' ||
-      searchParams.get('completedTrial') === 'true' ||
-      searchParams.has('trialId') ||
-      searchParams.get('trial') === 'completed' ||
-      searchParams.get('trial') === 'attended' ||
-      searchParams.get('trial') === 'true' ||
-      searchParams.get('type') === 'trial' ||
-      searchParams.get('type') === 'trialConversion' ||
-      location.state?.isTrialConversion ||
-      location.state?.isTrialOffer
-    ) {
-      return true;
-    }
-
-    // 2. Primary 'discount' parameter: e.g. ?discount=true, ?discount=50, ?discount=50%, ?discount=24h, ?discount=starter-pack, ?discount
-    if (searchParams.has('discount')) {
-      const v = (searchParams.get('discount') || '').toLowerCase().trim();
-      if (v !== 'false' && v !== '0' && v !== 'no') return true;
-    }
-
-    // 3. 'offer' parameter: e.g. ?offer=24h, ?offer=50, ?offer=50%, ?offer=starter-pack, ?offer=trial, ?offer=discount, ?offer=true
-    if (searchParams.has('offer')) {
-      const v = (searchParams.get('offer') || '').toLowerCase().trim();
-      if (v !== 'false' && v !== '0' && v !== 'no') return true;
-    }
-
-    // 4. 'starterPackDiscount' or 'trialDiscount'
-    if (searchParams.has('starterPackDiscount') || searchParams.has('trialDiscount')) {
-      const v = (searchParams.get('starterPackDiscount') || searchParams.get('trialDiscount') || '').toLowerCase().trim();
-      if (v !== 'false' && v !== '0' && v !== 'no') return true;
-    }
-
-    // 5. Booking conversion for trial bookings (not waiting list)
-    if (bookingIdParam && !isWaitingListConversion && isTrialConversion) {
-      return true;
-    }
-
-    return false;
-  }, [searchParams, location.state, bookingIdParam, isWaitingListConversion, isTrialConversion]);
-
-  const DURATION_24H_MS = 24 * 60 * 60 * 1000;
-
-  // Compute 24-hour expiry: starts only when discount param is in URL; does NOT reset on refresh
-  const deadlineMs = useMemo(() => {
-    if (!hasDiscountParam) return null;
-
-    const storageKey = bookingIdParam
-      ? `samba_discount_deadline_${bookingIdParam}`
-      : `samba_discount_deadline_default`;
-
-    // 1. Check for explicit creation timestamp in URL
-    const rawUrlCreatedAt =
+  // 24-hour offer ONLY applies when URL has token AND date (e.g. reservation link: ?token=...&createdAt=... or &dated=...)
+  const urlDateParam = useMemo(() => {
+    return (
       searchParams.get('createdAt') ||
       searchParams.get('created_at') ||
-      searchParams.get('CreatedAt');
+      searchParams.get('CreatedAt') ||
+      searchParams.get('dated') ||
+      searchParams.get('date') ||
+      null
+    );
+  }, [searchParams]);
 
-    if (rawUrlCreatedAt) {
-      let t = new Date(rawUrlCreatedAt);
-      if (Number.isNaN(t.getTime())) {
-        try {
-          t = new Date(decodeURIComponent(rawUrlCreatedAt));
-        } catch (_) {}
-      }
-      if (!Number.isNaN(t.getTime())) {
-        const explicitDeadline = t.getTime() + DURATION_24H_MS;
-        if (typeof window !== 'undefined') {
-          try {
-            localStorage.setItem(storageKey, String(explicitDeadline));
-          } catch (_) {}
-        }
-        return explicitDeadline;
-      }
-    }
-
-    // 2. Check localStorage to maintain original expiry time across refreshes
-    if (typeof window !== 'undefined') {
+  const jwtDate = useMemo(() => {
+    if (conversionToken && conversionToken.startsWith('ey') && conversionToken.includes('.')) {
       try {
-        const saved = localStorage.getItem(storageKey);
-        if (saved) {
-          const parsed = Number(saved);
-          if (!Number.isNaN(parsed) && parsed > 0) {
-            return parsed;
+        const parts = conversionToken.split('.');
+        if (parts.length === 3) {
+          const parsed = JSON.parse(atob(parts[1]));
+          if (parsed?.iat) {
+            return new Date(parsed.iat * 1000).toISOString();
+          }
+          if (parsed?.createdAt || parsed?.created_at) {
+            return parsed.createdAt || parsed.created_at;
           }
         }
       } catch (_) {}
     }
+    return null;
+  }, [conversionToken]);
 
-    // 3. First time arriving with discount param: start new 24h countdown
-    const newDeadline = Date.now() + DURATION_24H_MS;
-    if (typeof window !== 'undefined') {
+  const effectiveOfferDate = urlDateParam || jwtDate;
+  const hasTokenAndDate = Boolean(conversionToken && effectiveOfferDate);
+
+  const hasDiscountParam = useMemo(() => {
+    if (!hasTokenAndDate) return false;
+    return true;
+  }, [hasTokenAndDate]);
+
+  const DURATION_24H_MS = 24 * 60 * 60 * 1000;
+
+  // Compute 24-hour expiry: starts only when token AND date are present in URL
+  const deadlineMs = useMemo(() => {
+    if (!hasDiscountParam || !effectiveOfferDate) return null;
+
+    let t = new Date(effectiveOfferDate);
+    if (Number.isNaN(t.getTime())) {
       try {
-        localStorage.setItem(storageKey, String(newDeadline));
+        t = new Date(decodeURIComponent(effectiveOfferDate));
       } catch (_) {}
     }
-    return newDeadline;
-  }, [hasDiscountParam, bookingIdParam, searchParams]);
+    if (Number.isNaN(t.getTime())) return null;
+
+    return t.getTime() + DURATION_24H_MS;
+  }, [hasDiscountParam, effectiveOfferDate]);
 
   const trialCountdown = useOfferCountdown(deadlineMs);
 
@@ -458,7 +434,14 @@ export function MembershipPage() {
               const plans = cls.venue.paymentGroups?.[0]?.paymentPlans || [];
               if (plans.length > 0) setPaymentPlans(plans);
 
-              const termList = cls.venue.termGroups?.[0]?.terms || [];
+              const termList = [];
+              if (Array.isArray(cls.venue.termGroups)) {
+                cls.venue.termGroups.forEach((tg) => {
+                  if (Array.isArray(tg?.terms)) termList.push(...tg.terms);
+                });
+              }
+              if (Array.isArray(cls.terms)) termList.push(...cls.terms);
+              if (Array.isArray(cls.venue.terms)) termList.push(...cls.venue.terms);
               if (termList.length > 0) setTerms(termList);
             }
           }
@@ -484,8 +467,16 @@ export function MembershipPage() {
             if (cls.venue?.paymentGroups?.[0]?.paymentPlans) {
               setPaymentPlans(cls.venue.paymentGroups[0].paymentPlans);
             }
-            if (cls.venue?.termGroups?.[0]?.terms) {
-              setTerms(cls.venue.termGroups[0].terms);
+            if (cls.venue?.termGroups) {
+              const termList = [];
+              if (Array.isArray(cls.venue.termGroups)) {
+                cls.venue.termGroups.forEach((tg) => {
+                  if (Array.isArray(tg?.terms)) termList.push(...tg.terms);
+                });
+              }
+              if (Array.isArray(cls.terms)) termList.push(...cls.terms);
+              if (Array.isArray(cls.venue.terms)) termList.push(...cls.venue.terms);
+              if (termList.length > 0) setTerms(termList);
             }
           }
         })
@@ -597,6 +588,7 @@ export function MembershipPage() {
   // Card payment completion from Step 7 (transitions to direct debit step)
   const [cardPaymentDetails, setCardPaymentDetails] = useState(null);
   const [todayPaidAmount, setTodayPaidAmount] = useState('');
+  const [stepTotalToday, setStepTotalToday] = useState(null);
 
   const handleCardPaymentSuccess = (paymentData) => {
     setCardPaymentDetails(paymentData);
@@ -645,7 +637,11 @@ export function MembershipPage() {
             ? Number(Number(cardPaymentDetails.starterPackNet).toFixed(2))
             : Number(Math.max(0, starterPackBaseTotal - totalStarterDiscount).toFixed(2)));
 
-      const deliveryFeeAmount = isTransfer ? 0 : (totalStudents === 1 ? 4.99 : 4.99 + (totalStudents - 1) * 2.0);
+      const deliveryFeeAmount = isTransfer
+        ? 0
+        : (cardPaymentDetails?.deliveryFee !== undefined
+            ? Number(cardPaymentDetails.deliveryFee)
+            : 3.99);
 
       const students = childrenData.slice(0, childrenCount).map((c, idx) => {
         const y = c.dobYear || '';
@@ -729,9 +725,31 @@ export function MembershipPage() {
       const ddFirstName = holderParts[0] || parentData.firstName || '';
       const ddLastName = holderParts.slice(1).join(' ') || parentData.lastName || '';
 
+      // Pro-rata session amount matching Step 7 exactly
+      const fallbackSessionsCount = Number(paymentBreakdown?.sessionsLeft) || 0;
+      const fallbackPricePerSession = Number(
+        paymentBreakdown?.singlePerSession ||
+        paymentBreakdown?.perSession ||
+        (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0)
+      );
+      const computedProRata = Math.min(
+        fallbackSessionsCount * fallbackPricePerSession * totalStudents,
+        Number(selectedPlan?.monthlyPrice || selectedPlan?.totalPrice || selectedPlan?.price || 0) || Infinity
+      );
+
+      const resolvedProRataAmount = Number(
+        cardPaymentDetails?.proRataAmount !== undefined && cardPaymentDetails?.proRataAmount !== null
+          ? cardPaymentDetails.proRataAmount
+          : (cardPaymentDetails?.sessionsTotal !== undefined && cardPaymentDetails?.sessionsTotal !== null
+              ? cardPaymentDetails.sessionsTotal
+              : (paymentBreakdown?.proRataAmount ?? paymentBreakdown?.proratedAmount ?? computedProRata ?? 0))
+      );
+
       const combinedPaymentDetails = {
         ...cardPaymentDetails,
         paymentType: 'bank',
+        conversionToken: conversionToken || null,
+        conversion_token: conversionToken || null,
         firstName: ddFirstName,
         lastName: ddLastName,
         account_holder_name: directDebitData?.accountHolderName || `${parentData.firstName || ''} ${parentData.lastName || ''}`.trim(),
@@ -740,15 +758,27 @@ export function MembershipPage() {
         authorise: directDebitData?.authorise ?? true,
         totalPaid: todayPaidAmount,
         discountId: resolvedDiscountId,
-        price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0))
+        price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0)),
+        proRataAmount: resolvedProRataAmount,
+        proratedAmount: resolvedProRataAmount
       };
 
       const payload = {
         venueId,
+        conversionToken: conversionToken || null,
+        conversion_token: conversionToken || null,
+        bookingId: bookingIdParam ? Number(bookingIdParam) : undefined,
+        id: bookingIdParam ? Number(bookingIdParam) : undefined,
+        isTrialConversion: Boolean(isTrialConversion),
+        isWaitingListConversion: Boolean(isWaitingListConversion),
+        isTrialOffer: Boolean(isTrialOffer),
+        isTransfer: Boolean(isTransfer),
         startDate: trialDate,
         totalStudents,
         students,
         parents,
+        proRataAmount: resolvedProRataAmount,
+        proratedAmount: resolvedProRataAmount,
         starterPack: resolvedStarterPackAmount,
         starterPackOriginalPrice: starterPackBaseTotal,
         starterPackSize: resolvedPrimarySize,
@@ -778,6 +808,8 @@ export function MembershipPage() {
         paymentPlanId: Number(selectedPlan?.id) || undefined,
         payment: {
           paymentType: 'bank',
+          conversionToken: conversionToken || null,
+          conversion_token: conversionToken || null,
           firstName: ddFirstName,
           lastName: ddLastName,
           account_number: directDebitData?.accountNumber || '',
@@ -785,7 +817,8 @@ export function MembershipPage() {
           account_holder_name: directDebitData?.accountHolderName || `${parentData.firstName || ''} ${parentData.lastName || ''}`.trim(),
           authorise: directDebitData?.authorise ?? true,
           price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0)),
-          proRataAmount: Number(paymentBreakdown?.proRataAmount ?? 0),
+          proRataAmount: resolvedProRataAmount,
+          proratedAmount: resolvedProRataAmount,
           totalPaid: Number(todayPaidAmount || cardPaymentDetails?.totalPaid || 0),
           discountId: resolvedDiscountId,
           line1: cardPaymentDetails?.line1 || deliveryAddress?.street || deliveryAddress?.line1 || '',
@@ -1000,6 +1033,7 @@ export function MembershipPage() {
                     kitsData={kitsData}
                     onBack={goToPrevStep}
                     onFinalSubmit={handleCardPaymentSuccess}
+                    onTotalChange={setStepTotalToday}
                     isSubmitting={isSubmitting}
                   />
                 )}
@@ -1035,7 +1069,7 @@ export function MembershipPage() {
                   paymentBreakdown={paymentBreakdown}
                   isTrialOffer={isTrialOffer}
                   isTransfer={isTransfer}
-                  totalToday={todayPaidAmount || undefined}
+                  totalToday={todayPaidAmount || (currentStep === 'check-and-pay' ? stepTotalToday : undefined)}
                   currentStep={currentStep}
                   showPaymentSummary={
                     currentStep === 'starter-pack' ||

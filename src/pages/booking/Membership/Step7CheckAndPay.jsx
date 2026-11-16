@@ -7,6 +7,13 @@ import { applyMembershipDiscount } from '../../../services/venueService';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
 
+// Fixed delivery fee, same for any number of children (£0 for transfers)
+const DELIVERY_FEE = 3.99;
+
+// true  = API `price` is the amount charged every month (same as Step 2, Step 3 and sidebar)
+// false = API `price` is the total for the whole plan (monthly = price / duration)
+const PRICE_IS_MONTHLY = true;
+
 // Resolves clean API base URL for open endpoints
 const rawBaseUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'https://api.grabbite.com/';
 const API_BASE = rawBaseUrl.replace(/\/+$/, '');
@@ -47,12 +54,13 @@ export function Step7CheckAndPay({
   kitsData = [],
   onBack,
   onFinalSubmit,
+  onTotalChange,
   isSubmitting = false
 }) {
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [discountCode, setDiscountCode] = useState('');
-  const [appliedDiscount, setAppliedDiscount] = useState(0); // sirf starter pack ka discount
+  const [appliedDiscount, setAppliedDiscount] = useState(0); // starter pack discount only
   const [appliedCode, setAppliedCode] = useState('');
   const [appliedDiscountId, setAppliedDiscountId] = useState(null);
   const [discountMessage, setDiscountMessage] = useState('');
@@ -63,16 +71,20 @@ export function Step7CheckAndPay({
   const totalChildren = childrenData.length || 1;
   const primaryChild = childrenData?.[0] || {};
   const childName = primaryChild.firstName || 'your child';
-  const planDuration = selectedPlan?.duration || 12;
+  const planDuration = Number(selectedPlan?.duration) || 12;
+  const joiningFee = Number(selectedPlan?.joiningFee ?? selectedPlan?.raw?.joiningFee) || 0;
 
-  // Monthly single child price
-  const baseMonthlyPrice = Number(
-    selectedPlan?.monthlyPrice ||
-    (selectedPlan?.price && planDuration ? (selectedPlan.price / planDuration) : 0)
+  // Monthly Direct Debit. The API price is already for the whole plan
+  // (all students on that plan), so it is NOT multiplied by the number of children.
+  const planTotalPrice = Number(
+    selectedPlan?.totalPrice ?? selectedPlan?.raw?.price ?? selectedPlan?.price ?? 0
   );
-
-  // Total monthly direct debit across all children
-  const totalMonthlyDirectDebit = (baseMonthlyPrice * totalChildren).toFixed(2);
+  const baseMonthlyPrice = PRICE_IS_MONTHLY
+    ? planTotalPrice
+    : planDuration
+    ? planTotalPrice / planDuration
+    : 0;
+  const totalMonthlyDirectDebit = baseMonthlyPrice.toFixed(2);
 
   // Dynamic pro-rata session calculations
   const startMonthName = paymentBreakdown?.monthName || selectedDate?.monthFull || 'NA';
@@ -82,12 +94,14 @@ export function Step7CheckAndPay({
     paymentBreakdown?.perSession ||
     (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0)
   );
-  const singleChildProRata = Number(paymentBreakdown?.singleProRata) || Math.min(sessionsCount * pricePerSession, baseMonthlyPrice);
-  const sessionsTotal = Number(paymentBreakdown?.proratedAmount || paymentBreakdown?.proRataAmount) || (singleChildProRata * totalChildren);
+  // Pro-rata for all children, never more than one full month of the plan
+  const sessionsTotal =
+    Number(paymentBreakdown?.proratedAmount || paymentBreakdown?.proRataAmount) ||
+    Math.min(sessionsCount * pricePerSession * totalChildren, baseMonthlyPrice || Infinity);
 
   // Starter pack calculation
   const baseStarterPrice = 89.99;
-  // 24-hour trial offer discount: 50% off starter pack for one child (offer: "50% off your starter pack · 24 hours only for one child")
+  // 24-hour trial offer discount: 50% off starter pack for one child
   const trialDiscount = isTrialOffer && !isTransfer ? Number((baseStarterPrice * 0.5).toFixed(2)) : 0.0;
   const starterPackBaseTotal = isTransfer ? 0.0 : Number((baseStarterPrice * totalChildren).toFixed(2));
 
@@ -97,8 +111,8 @@ export function Step7CheckAndPay({
   const totalStarterDiscount = trialDiscount + promoDiscount;
   const starterPackNet = Math.max(0, starterPackBaseTotal - totalStarterDiscount);
 
-  // Delivery fee calculation (£4.99 for 1st, +£2.00 for subsequent children; £0 for transfers)
-  const deliveryFee = isTransfer ? 0.0 : (totalChildren === 1 ? 4.99 : 4.99 + (totalChildren - 1) * 2.0);
+  // Delivery fee: fixed £3.99 for any number of children; £0 for transfers
+  const deliveryFee = isTransfer ? 0.0 : DELIVERY_FEE;
 
   // Next direct debit date
   const nextDebitDate = paymentBreakdown?.nextMonthDirectDebit || 'NA';
@@ -107,7 +121,14 @@ export function Step7CheckAndPay({
   const totalTodayNum = Math.max(0, sessionsTotal + starterPackNet + deliveryFee);
   const totalTodayFormatted = totalTodayNum.toFixed(2);
 
-  // Bachhon ki sankhya / trial / transfer badle toh purana discount reset karo
+  // Sync calculated total today with parent/sidebar (including promo codes)
+  useEffect(() => {
+    if (typeof onTotalChange === 'function') {
+      onTotalChange(totalTodayFormatted);
+    }
+  }, [totalTodayFormatted, onTotalChange]);
+
+  // Reset any applied discount if the number of children / trial / transfer changes
   useEffect(() => {
     setAppliedDiscount(0);
     setAppliedCode('');
@@ -204,6 +225,8 @@ export function Step7CheckAndPay({
         agreedToTerms,
         mediaConsent,
         totalChildren,
+        proRataAmount: Number(sessionsTotal.toFixed(2)),
+        sessionsTotal: Number(sessionsTotal.toFixed(2)),
         starterPackTotal: starterPackBaseTotal.toFixed(2),
         starterPackNet: starterPackNet.toFixed(2),
         starterDiscount: promoDiscount.toFixed(2),
@@ -328,15 +351,10 @@ export function Step7CheckAndPay({
             </div>
           )}
 
-          {/* Delivery fee */}
+          {/* Delivery fee (fixed) */}
           <div className="flex items-center justify-between text-[#34353B]">
             <div>
               <span>Delivery by Royal Mail</span>
-              {totalChildren > 1 && !isTransfer && (
-                <span className="text-xs text-[#64748B] block">
-                  Combined shipping for {totalChildren} children
-                </span>
-              )}
               {isTransfer && (
                 <span className="text-xs text-[#64748B] block">
                   No delivery required
@@ -383,7 +401,7 @@ export function Step7CheckAndPay({
           </div>
 
           <p className="text-[12px] sm:text-[13px] text-[#64748B] mt-1 leading-snug">
-            No joining fee. £{totalMonthlyDirectDebit} by Direct Debit on the 1st of each month starting from {nextDebitDate}
+            {joiningFee === 0 ? 'No joining fee. ' : ''}£{totalMonthlyDirectDebit} by Direct Debit on the 1st of each month starting from {nextDebitDate}
             {totalChildren > 1 ? ` (covers all ${totalChildren} children).` : '.'}
           </p>
         </div>
@@ -420,7 +438,7 @@ export function Step7CheckAndPay({
         </div>
 
         {discountMessage && (
-          <p className={`text-xs px-2 ${starterDiscount > 0 ? 'text-[#0D7A4A] font-bold' : 'text-red-500'}`}>
+          <p className={`text-xs px-2 ${appliedDiscount > 0 ? 'text-[#0D7A4A] font-bold' : 'text-red-500'}`}>
             {discountMessage}
           </p>
         )}

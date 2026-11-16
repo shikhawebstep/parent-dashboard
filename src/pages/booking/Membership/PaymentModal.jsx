@@ -269,7 +269,7 @@ export function PaymentModal({
                 type="text"
                 value={zipCode}
                 onChange={(e) => setZipCode(e.target.value)}
-                placeholder="e.g. SW19 1AB"
+                placeholder="e.g. "
                 className="w-full h-11 px-4 rounded-xl border border-[#CBD5E1] text-sm font-medium outline-none focus:border-[#0B2A8A]"
               />
             </div>

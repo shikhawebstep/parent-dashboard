@@ -3,6 +3,13 @@ import { Check, ArrowRight, ArrowLeft } from 'lucide-react';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
 
+// true  = API `price` is the amount charged every month (shown as £540/month)
+// false = API `price` is the total for the whole plan (monthly = price / duration)
+const PRICE_IS_MONTHLY = true;
+
+// How many upcoming start dates to show
+const DATE_COUNT = 5;
+
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
@@ -23,6 +30,8 @@ export function Step3StartDate({
   onBack,
   onBreakdownChange
 }) {
+  const count = Number(childrenCount) || 1;
+
   const dayName = selectedClass?.day
     ? selectedClass.day.charAt(0).toUpperCase() + selectedClass.day.slice(1)
     : 'Tuesday';
@@ -31,23 +40,106 @@ export function Step3StartDate({
 
   // Parse term dates from API
   const termDatesList = useMemo(() => {
-    const list = [];
+    // Collect terms from props and selectedClass
+    const termsPool = [];
     if (Array.isArray(terms)) {
-      terms.forEach((t) => {
-        if (Array.isArray(t.sessions)) {
-          t.sessions.forEach((s) => {
-            if (s.sessionDate) {
-              const d = new Date(s.sessionDate);
-              if (!isNaN(d.getTime())) list.push(d);
-            }
-          });
-        }
+      termsPool.push(...terms);
+    }
+    if (Array.isArray(selectedClass?.venue?.termGroups)) {
+      selectedClass.venue.termGroups.forEach((tg) => {
+        if (Array.isArray(tg?.terms)) termsPool.push(...tg.terms);
       });
     }
-    return list;
-  }, [terms]);
+    if (Array.isArray(selectedClass?.terms)) {
+      termsPool.push(...selectedClass.terms);
+    }
+    if (Array.isArray(selectedClass?.venue?.terms)) {
+      termsPool.push(...selectedClass.venue.terms);
+    }
 
-  // Compute the next 4 dates dynamically from API terms or upcoming dates
+    // Deduplicate terms by id
+    const seenTermIds = new Set();
+    const uniqueTerms = [];
+    for (const t of termsPool) {
+      if (t?.id != null) {
+        if (!seenTermIds.has(t.id)) {
+          seenTermIds.add(t.id);
+          uniqueTerms.push(t);
+        }
+      } else if (t) {
+        uniqueTerms.push(t);
+      }
+    }
+
+    // Parse termIds if provided on class
+    let parsedTermIds = null;
+    if (selectedClass?.termIds) {
+      try {
+        const parsed =
+          typeof selectedClass.termIds === 'string'
+            ? JSON.parse(selectedClass.termIds)
+            : selectedClass.termIds;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          parsedTermIds = parsed.map(Number);
+        }
+      } catch {
+        parsedTermIds = null;
+      }
+    }
+
+    // Filter terms by termIds if specified, or by matching day if specified
+    let filteredTerms = uniqueTerms;
+    if (parsedTermIds && parsedTermIds.length > 0) {
+      const matched = uniqueTerms.filter((t) => parsedTermIds.includes(Number(t.id)));
+      if (matched.length > 0) {
+        filteredTerms = matched;
+      }
+    } else if (dayName) {
+      const targetDay = dayName.toLowerCase().replace(/s$/, '');
+      const matched = uniqueTerms.filter(
+        (t) => t.day && t.day.toLowerCase().replace(/s$/, '') === targetDay
+      );
+      if (matched.length > 0) {
+        filteredTerms = matched;
+      }
+    }
+
+    // Extract sessions
+    const list = [];
+    const seenIsoDates = new Set();
+
+    filteredTerms.forEach((t) => {
+      const exclusions = Array.isArray(t.exclusionDates) ? t.exclusionDates : [];
+      const rawSessions = Array.isArray(t.sessionsMap)
+        ? t.sessionsMap
+        : Array.isArray(t.sessions)
+        ? t.sessions
+        : [];
+
+      rawSessions.forEach((s) => {
+        const dStr = s?.sessionDate || s?.date || (typeof s === 'string' ? s : null);
+        if (dStr && !exclusions.includes(dStr) && !seenIsoDates.has(dStr)) {
+          seenIsoDates.add(dStr);
+          const parts = dStr.split('-');
+          if (parts.length === 3) {
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10) - 1;
+            const dayNum = parseInt(parts[2], 10);
+            const d = new Date(y, m, dayNum, 12, 0, 0);
+            if (!isNaN(d.getTime())) list.push(d);
+          } else {
+            const d = new Date(dStr);
+            if (!isNaN(d.getTime())) list.push(d);
+          }
+        }
+      });
+    });
+
+    list.sort((a, b) => a - b);
+    return list;
+  }, [terms, selectedClass, dayName]);
+
+  // Compute the upcoming dates dynamically from API terms or generate upcoming dates
   const availableDates = useMemo(() => {
     const termDates = [...termDatesList];
 
@@ -59,8 +151,8 @@ export function Step3StartDate({
       .filter((d) => d >= now)
       .sort((a, b) => a - b);
 
-    // 2. If no valid upcoming dates in API terms, generate next 4 occurrences of this weekday
-    if (futureDates.length < 4) {
+    // If fewer than DATE_COUNT future dates from API terms, generate remaining weekly occurrences
+    if (futureDates.length < DATE_COUNT) {
       const DAY_MAP = {
         sunday: 0,
         monday: 1,
@@ -72,45 +164,61 @@ export function Step3StartDate({
       };
       const targetDay = DAY_MAP[dayName.toLowerCase()] ?? 2; // default Tuesday
 
-      const generated = [];
-      const cursor = new Date(now);
-      // find next occurrence
-      let daysToAdd = (targetDay - cursor.getDay() + 7) % 7;
-      if (daysToAdd === 0) daysToAdd = 7;
-      cursor.setDate(cursor.getDate() + daysToAdd);
+      const generated = [...futureDates];
+      let cursor;
+      if (generated.length > 0) {
+        // Start from 7 days after the last known future session
+        cursor = new Date(generated[generated.length - 1]);
+        cursor.setDate(cursor.getDate() + 7);
+      } else {
+        // Find next occurrence of this weekday from now
+        cursor = new Date(now);
+        let daysToAdd = (targetDay - cursor.getDay() + 7) % 7;
+        if (daysToAdd === 0) daysToAdd = 7;
+        cursor.setDate(cursor.getDate() + daysToAdd);
+      }
 
-      for (let i = 0; i < 4; i++) {
+      while (generated.length < DATE_COUNT) {
         generated.push(new Date(cursor));
         cursor.setDate(cursor.getDate() + 7);
       }
       futureDates = generated;
     }
 
-    // Format the top 4 dates
-    return futureDates.slice(0, 4).map((d) => {
+    const DAY_NAMES_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+    // Format the top DATE_COUNT dates
+    return futureDates.slice(0, DATE_COUNT).map((d) => {
       const dayNum = d.getDate();
       const monthAbbr = MONTH_NAMES[d.getMonth()];
       const monthFull = FULL_MONTHS[d.getMonth()];
       const year = d.getFullYear();
+      const itemDayAbbr = DAY_NAMES_SHORT[d.getDay()] || dayAbbr;
       const isoDate = `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
 
       return {
         isoDate,
         dateObj: d,
-        dayAbbr,
+        dayAbbr: itemDayAbbr,
         dayNum,
         monthAbbr,
         monthFull,
         year,
-        displayShort: `${dayAbbr.charAt(0) + dayAbbr.slice(1).toLowerCase()} ${dayNum} ${monthAbbr}`,
+        displayShort: `${itemDayAbbr} ${dayNum} ${monthAbbr}`,
         formattedDate: `${dayName} ${dayNum} ${monthFull} ${year}`
       };
     });
-  }, [terms, dayName, dayAbbr]);
+  }, [termDatesList, dayName, dayAbbr]);
 
-  // Set default selected date
+  // Set default selected date, or re-select if current selection is invalid
   useEffect(() => {
     if (!selectedDate && availableDates.length > 0) {
+      setSelectedDate(availableDates[0]);
+    } else if (
+      selectedDate &&
+      availableDates.length > 0 &&
+      !availableDates.some((item) => item.isoDate === selectedDate.isoDate)
+    ) {
       setSelectedDate(availableDates[0]);
     }
   }, [selectedDate, availableDates, setSelectedDate]);
@@ -120,18 +228,21 @@ export function Step3StartDate({
     const activeDate = selectedDate || availableDates[0];
     if (!activeDate) return null;
 
-    const count = Number(childrenCount) || 1;
     const duration = Number(selectedPlan?.duration) || 12;
 
-    // Single child monthly price
-    const baseMonthlyPrice = Number(
-      selectedPlan?.monthlyPrice ||
-      (selectedPlan?.price ? Number(selectedPlan.price) / duration : 50.00)
+    // The API price is already for the whole plan (all students on that plan),
+    // so it is NOT multiplied by the number of children.
+    const planTotalPrice = Number(
+      selectedPlan?.totalPrice ?? selectedPlan?.raw?.price ?? selectedPlan?.price ?? 0
     );
-    const totalMonthlyPrice = (baseMonthlyPrice * count).toFixed(2);
+    const monthlyAmount =
+      planTotalPrice > 0
+        ? (PRICE_IS_MONTHLY ? planTotalPrice : planTotalPrice / duration)
+        : 50.0;
 
-    // Active start month
+    // Active start month and year
     const startMonth = activeDate.dateObj.getMonth();
+    const startYear = activeDate.dateObj.getFullYear();
     const monthName = FULL_MONTHS[startMonth];
 
     // Determine how many sessions remain in the starting month from activeDate onwards
@@ -143,7 +254,11 @@ export function Step3StartDate({
     const termDatesInMonth = termDatesList.filter((td) => {
       const d = new Date(td);
       d.setHours(0, 0, 0, 0);
-      return d.getMonth() === startMonth && d >= cursor;
+      return (
+        d.getFullYear() === startYear &&
+        d.getMonth() === startMonth &&
+        d >= cursor
+      );
     });
 
     if (termDatesInMonth.length > 0) {
@@ -159,11 +274,18 @@ export function Step3StartDate({
     if (sessionsThisMonth === 0) sessionsThisMonth = 1;
 
     // Single session price (per child)
+    const singleMonthly = count > 0 ? monthlyAmount / count : monthlyAmount;
     const baseLessonPrice = selectedPlan?.priceLesson
       ? Number(selectedPlan.priceLesson)
-      : baseMonthlyPrice / 4;
-    const singleChildProRata = Math.min(sessionsThisMonth * baseLessonPrice, baseMonthlyPrice);
-    const totalProRata = Number((singleChildProRata * count).toFixed(2));
+      : singleMonthly / 4;
+
+    // Single child pro-rata
+    const singleProRata = Math.min(sessionsThisMonth * baseLessonPrice, singleMonthly);
+
+    // Pro-rata for all children, never more than one full month of the plan
+    const totalProRata = Number(
+      Math.min(singleProRata * count, monthlyAmount).toFixed(2)
+    );
 
     // Next month for 1st direct debit
     const nextMonthIdx = (startMonth + 1) % 12;
@@ -175,14 +297,18 @@ export function Step3StartDate({
       perSession: baseLessonPrice.toFixed(2),
       singlePerSession: baseLessonPrice.toFixed(2),
       totalPerSession: (baseLessonPrice * count).toFixed(2),
-      singleProRata: singleChildProRata.toFixed(2),
+      singleProRata: singleProRata.toFixed(2),
       proratedAmount: totalProRata.toFixed(2),
       proRataAmount: totalProRata,
       nextMonthDirectDebit: `1 ${nextMonthAbbr}`,
-      monthlyPrice: totalMonthlyPrice,
-      duration
+      monthlyPrice: monthlyAmount.toFixed(2),
+      planTotalPrice: Number.isInteger(planTotalPrice)
+        ? String(planTotalPrice)
+        : planTotalPrice.toFixed(2),
+      duration,
+      count
     };
-  }, [selectedDate, availableDates, selectedPlan, childrenCount, termDatesList]);
+  }, [selectedDate, availableDates, selectedPlan, count, termDatesList]);
 
   // Sync breakdown with parent
   useEffect(() => {
@@ -212,13 +338,13 @@ export function Step3StartDate({
         </p>
       </div>
 
-      {/* The next 4 dates you can start */}
+      {/* Upcoming start dates */}
       <div>
         <h4 className="text-[12px] sm:text-[15px] font-bold text-[#042C89] mb-3">
-          The next 4 dates you can start
+          The next {DATE_COUNT} dates you can start
         </h4>
 
-        <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-5 gap-2 sm:gap-3">
           {availableDates.map((item) => {
             const isSelected = selectedDate?.isoDate === item.isoDate;
 
@@ -227,7 +353,7 @@ export function Step3StartDate({
                 key={item.isoDate}
                 type="button"
                 onClick={() => setSelectedDate(item)}
-                className={`rounded-[16px] px-2 min-h-[124px] py-3.5 sm:py-4 text-center transition-all cursor-pointer min-w-0 border ${
+                className={`rounded-[16px] px-1 sm:px-2 min-h-[124px] py-3.5 sm:py-4 text-center transition-all cursor-pointer min-w-0 border ${
                   isSelected
                     ? 'bg-[#042C89] border-[#042C89]'
                     : 'bg-white border-[#CFD6F3] hover:border-[#9FB0E8]'
@@ -242,7 +368,7 @@ export function Step3StartDate({
                 </div>
 
                 <div
-                  className={`gasoek font-normal text-[28px] sm:text-[36px] leading-none my-3 ${
+                  className={`gasoek font-normal text-[24px] sm:text-[36px] leading-none my-3 ${
                     isSelected ? 'text-[#FFE100]' : 'text-[#042C89]'
                   }`}
                 >
@@ -314,7 +440,7 @@ export function Step3StartDate({
                   1st of each month
                 </p>
                 <p className="text-[#797A88] text-[13px] sm:text-[14px] mt-1 font-normal leading-normal">
-                  Then every month, {paymentBreakdown.duration} months
+                  Then every month, {paymentBreakdown.duration} month{paymentBreakdown.duration > 1 ? 's' : ''}{!PRICE_IS_MONTHLY ? ` (£${paymentBreakdown.planTotalPrice} total)` : ''}
                 </p>
               </div>
               <span className="font-extrabold text-[16px] sm:text-[17px] text-[#042C89] shrink-0">
@@ -331,7 +457,7 @@ export function Step3StartDate({
           <Check className="w-3 h-3 stroke-[3.5]" />
         </div>
         <div>
-          <p className="font-bold text-[10px] sm:text-[13px] font-bold text-[#067A4B] leading-tight">
+          <p className="font-bold text-[10px] sm:text-[13px] text-[#067A4B] leading-tight">
             Starting mid-month? No problem.
           </p>
           <p className="text-[9px] sm:text-[13px] font-normal text-[#067A4B] mt-0.5 leading-tight">

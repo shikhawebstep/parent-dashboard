@@ -1,6 +1,13 @@
 import React, { useMemo } from 'react';
-import { MapPin, Clock, MessageCircle, Sparkles } from 'lucide-react';
+import { MapPin, Clock, Sparkles } from 'lucide-react';
 import { ChildAvatar } from './ChildAvatar';
+
+// true  = API `price` is the amount charged every month (shown as £540/month)
+// false = API `price` is the total for the whole plan (monthly = price / duration)
+const PRICE_IS_MONTHLY = true;
+
+// Fixed delivery fee, same for any number of children (£0 for transfers)
+const DELIVERY_FEE = 3.99;
 
 export function MembershipSidebar({
   venue,
@@ -32,16 +39,25 @@ export function MembershipSidebar({
   const startTimeSimple = selectedClass?.startTime || (classTime && classTime !== '-' ? classTime.split('–')[0].trim() : '-');
   const topPillText = `Membership${venueTitle !== 'NA' ? ` · ${venueTitle}` : ''}${shortDay !== '-' ? ` · ${shortDay}` : ''}${startTimeSimple !== '-' ? ` ${startTimeSimple}` : ''}`;
 
-  // Plan row label
-  const planDuration = selectedPlan?.duration || '-';
-  const singleMonthlyPrice = Number(
-    selectedPlan?.monthlyPrice ||
-    (selectedPlan?.price && planDuration !== '-' ? (selectedPlan.price / planDuration) : 0)
+  // ---- Plan pricing (straight from the API values) ----
+  // The API price is already for the whole plan (all students on that plan),
+  // so it must NOT be multiplied by the number of children.
+  const planDuration = Number(selectedPlan?.duration) || 0;
+  const planTotalPrice = Number(
+    selectedPlan?.totalPrice ?? selectedPlan?.raw?.price ?? selectedPlan?.price ?? 0
   );
-  const totalMonthlyPrice = singleMonthlyPrice > 0 ? (singleMonthlyPrice * childrenCount).toFixed(2) : '-';
+  const monthlyAmount =
+    planTotalPrice > 0 && planDuration > 0
+      ? (PRICE_IS_MONTHLY ? planTotalPrice : planTotalPrice / planDuration)
+      : 0;
+  const totalMonthlyPrice = monthlyAmount > 0 ? monthlyAmount.toFixed(2) : '-';
+
+  const formatMoney = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
   const planLabel = selectedPlan
-    ? `${planDuration !== '-' ? `${planDuration} months · ` : ''}£${singleMonthlyPrice.toFixed(2)}/mo`
+    ? PRICE_IS_MONTHLY || planDuration === 1
+      ? `${planDuration} month${planDuration > 1 ? 's' : ''} · £${formatMoney(planTotalPrice)}/mo`
+      : `${planDuration} months · £${formatMoney(planTotalPrice)}`
     : 'Choose a plan';
 
   // Starts row label
@@ -49,6 +65,9 @@ export function MembershipSidebar({
 
   // Next direct debit date label
   const nextMonthName = paymentBreakdown?.nextMonthDirectDebit || 'NA';
+
+  const baseKit = 89.99;
+  const trialDiscountAmount = isTrialOffer && !isTransfer ? Number((baseKit * 0.5).toFixed(2)) : 0;
 
   // Dynamic Today calculation if not explicitly provided
   const computedTotalToday = useMemo(() => {
@@ -60,14 +79,14 @@ export function MembershipSidebar({
         paymentBreakdown?.perSession ||
         (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : 0)
       );
-      return Math.min(sessions * perSession, singleMonthlyPrice) * childrenCount;
+      // Pro-rata can never exceed one full month of the plan
+      return Math.min(sessions * perSession * childrenCount, monthlyAmount || Infinity);
     })();
-    const baseKit = 89.99;
-    const trialDisc = isTrialOffer && !isTransfer ? (baseKit * 0.5) : 0;
-    const kitsCost = isTransfer ? 0 : Math.max(0, baseKit * childrenCount - trialDisc);
-    const delivery = isTransfer ? 0 : (childrenCount === 1 ? 4.99 : 4.99 + (childrenCount - 1) * 2.0);
+    const starterPackBaseTotal = isTransfer ? 0 : Number((baseKit * childrenCount).toFixed(2));
+    const kitsCost = isTransfer ? 0 : Math.max(0, starterPackBaseTotal - trialDiscountAmount);
+    const delivery = isTransfer ? 0 : DELIVERY_FEE;
     return (proRata + kitsCost + delivery).toFixed(2);
-  }, [totalToday, paymentBreakdown, selectedPlan, childrenCount, isTrialOffer, isTransfer, singleMonthlyPrice]);
+  }, [totalToday, paymentBreakdown, selectedPlan, childrenCount, isTrialOffer, isTransfer, monthlyAmount, trialDiscountAmount]);
 
   return (
     <aside className="w-full space-y-4">
@@ -202,7 +221,7 @@ export function MembershipSidebar({
 
               {!isTransfer && isTrialOffer && (
                 <p className="text-[11px] font-bold text-[#0D7A4A] bg-[#ECFDF5] px-2.5 py-1 rounded-lg">
-                  Includes 50% (£45.00) 24h Offer discount on starter pack
+                  Includes 50% (£{trialDiscountAmount.toFixed(2)}) 24h Offer discount on starter pack
                 </p>
               )}
             </div>
@@ -228,7 +247,7 @@ export function MembershipSidebar({
         rel="noopener noreferrer"
         className="flex items-center gap-2 text-[#00A3E0] hover:text-[#0088ba] text-[13px] font-bold px-2 py-1 transition-colors group cursor-pointer"
       >
-                <img src="https://webstepdev.com/demo/syncoWebsiteImages/waitinglist/chat.png" className="w-5 h-5" alt="" />
+        <img src="https://webstepdev.com/demo/syncoWebsiteImages/waitinglist/chat.png" className="w-5 h-5" alt="" />
         <span className="text-[#0B2A8A] font-bold group-hover:underline">
           Questions? WhatsApp us
         </span>
