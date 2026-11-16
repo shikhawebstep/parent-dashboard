@@ -9,44 +9,7 @@ const statusStyles = {
     default: { pill: 'bg-[#F1F4FB] text-[#797A88]', dot: 'bg-[#797A88]' },
 };
 
-const DEFAULT_REFERRALS = [
-    {
-        id: 'ref-1',
-        friend: 'Tom Jones',
-        date: '20 Oct 2026',
-        email: 'tom.jones@example.com',
-        status: 'Joined',
-        reward: 'Free month',
-        subtitle: '20 Oct 2026 · Free month',
-    },
-    {
-        id: 'ref-2',
-        friend: 'Priya Shah',
-        date: '12 Oct 2026',
-        email: 'priya.shah@example.com',
-        status: 'Trial booked',
-        reward: 'Waiting',
-        subtitle: '12 Oct 2026 · Waiting',
-    },
-    {
-        id: 'ref-3',
-        friend: 'Ella Brown',
-        date: '5 Oct 2026',
-        email: 'ella.brown@example.com',
-        status: 'Invited',
-        reward: 'Link sent',
-        subtitle: '5 Oct 2026 · Link sent',
-    },
-    {
-        id: 'ref-4',
-        friend: 'Sam Lee',
-        date: '28 Sep 2026',
-        email: 'sam.lee@example.com',
-        status: 'Invited',
-        reward: 'Link sent',
-        subtitle: '28 Sep 2026 · Link sent',
-    },
-];
+
 
 const getAvatarBg = (status) => {
     const s = String(status || '').toLowerCase();
@@ -102,7 +65,7 @@ const YourReferralsTab = () => {
     }
 
     const getStatus = (row) => row.status || (row.isJoined ? 'Joined' : 'Invited');
-    const displayReferrals = referrals.length > 0 ? referrals : DEFAULT_REFERRALS;
+    const displayReferrals = referrals.length > 0 ? referrals : [];
     const joinedCount = displayReferrals.filter((row) => getStatus(row) === 'Joined').length;
 
     return (

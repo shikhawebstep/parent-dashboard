@@ -29,6 +29,8 @@ const CampBookingView = ({
     setDiscountCode,
     onApplyDiscount,
     uniformPrice,
+    uniformProduct,
+    isUniformLoading,
     totalToday,
     onConfirmPayment,
     isSubmitting,
@@ -57,6 +59,8 @@ const CampBookingView = ({
                         deliveryAddress={deliveryAddress}
                         setDeliveryAddress={setDeliveryAddress}
                         selectedChild={selectedChild}
+                        uniformProduct={uniformProduct}
+                        isUniformLoading={isUniformLoading}
                         onContinue={() => setBookingStep(3)}
                         onBack={onPrevStep}
                     />
@@ -66,6 +70,7 @@ const CampBookingView = ({
                     <StepCheckAndPay
                         uniformChoice={uniformChoice}
                         uniformPrice={uniformPrice}
+                        uniformProduct={uniformProduct}
                         uniformSize={uniformSize}
                         deliveryAddress={deliveryAddress}
                         paymentData={paymentData}
@@ -94,6 +99,8 @@ const CampBookingView = ({
                     selectedChild={selectedChild}
                     uniformChoice={uniformChoice}
                     uniformSize={uniformSize}
+                    uniformPrice={uniformPrice}
+                    uniformProduct={uniformProduct}
                     totalToday={totalToday}
                     selectedCamp={selectedCamp}
                     campDetails={campDetails}

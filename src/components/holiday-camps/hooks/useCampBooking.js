@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { BASE_CAMP_PRICE, UNIFORM_PRICE, MEMBER_CREDIT } from '../constants/campData';
 import { showSuccess, showError } from '../../../../utils/swalHelper';
-import { fetchHolidayCampById, bookHolidayCamp, applyHolidayDiscount, createHolidayWaitingList } from '../../../services/venueService';
+import { fetchHolidayCampById, bookHolidayCamp, applyHolidayDiscount, createHolidayWaitingList, fetchHolidayUniformProduct } from '../../../services/venueService';
 
 export const useCampBooking = () => {
     const navigate = useNavigate();
@@ -114,9 +114,35 @@ export const useCampBooking = () => {
     const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    // Uniform product fetched from GET /api/parent/holiday/uniform-product
+    const [uniformProduct, setUniformProduct] = useState(null);
+    const [isUniformLoading, setIsUniformLoading] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+        setIsUniformLoading(true);
+        fetchHolidayUniformProduct()
+            .then((data) => {
+                if (isMounted && data) {
+                    setUniformProduct(data);
+                    console.log('[useCampBooking] Uniform product fetched from API:', data);
+                }
+            })
+            .catch((err) => {
+                console.warn('[useCampBooking] Failed to fetch holiday uniform product:', err);
+            })
+            .finally(() => {
+                if (isMounted) setIsUniformLoading(false);
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
     // Pricing
     const basePrice = selectedCamp?.price != null ? Number(selectedCamp.price) : BASE_CAMP_PRICE;
-    const uniformPrice = uniformChoice === 'new' ? UNIFORM_PRICE : 0.0;
+    const uniformPrice = uniformChoice === 'new' ? Number(uniformProduct?.price ?? UNIFORM_PRICE) : 0.0;
     const memberCredit = MEMBER_CREDIT;
 
     // Derived discount amount
@@ -238,6 +264,8 @@ export const useCampBooking = () => {
             const parentEmail = parentData.email || parentData.parentEmail || localStorage.getItem("parentEmail") || "";
             const parentPhone = parentData.phone || parentData.phoneNumber || parentData.parentPhoneNumber || localStorage.getItem("parentPhone") || "";
 
+            const uniformCost = isNewUniform ? Number(uniformProduct?.price ?? 15) : 0;
+
             // Construct payload according to backend specification
             const payload = {
                 venueId: Number(selectedCamp?.venueId || selectedCamp?.id || 1),
@@ -245,7 +273,8 @@ export const useCampBooking = () => {
                 paymentPlanId: Number(selectedCamp?.paymentPlanId || selectedCamp?.paymentGroups?.[0]?.holidayPaymentPlans?.[0]?.id || selectedCamp?.holidayPaymentPlans?.[0]?.id || 1),
                 totalStudents: 1,
                 includeUniform: isNewUniform,
-                uniformAmount: isNewUniform ? 15 : 0,
+                uniformAmount: uniformCost,
+                uniformProductId: isNewUniform ? (uniformProduct?.id || null) : null,
                 uniformOption: isNewUniform ? 'add_uniform' : 'existing_uniform',
                 uniformSize: isNewUniform ? uniformSize : null,
                 discountCode: discountCode?.trim() || null,
@@ -464,6 +493,8 @@ export const useCampBooking = () => {
         isWaitlistModalOpen,
         setIsWaitlistModalOpen,
         isSubmitting,
+        uniformProduct,
+        isUniformLoading,
         basePrice,
         uniformPrice,
         memberCredit,

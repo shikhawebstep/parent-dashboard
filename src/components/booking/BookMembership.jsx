@@ -499,9 +499,17 @@ const BookMembership = () => {
     return t.getTime() + 24 * 60 * 60 * 1000 - Date.now() <= 0;
   });
 
+  const isLinkExpired = Boolean(
+    conversionToken &&
+      tokenValidation &&
+      tokenValidation.valid === false,
+  );
+
+  const isTokenValid = Boolean(!isLinkExpired);
+
   // Genuine reservation link: has createdAt and venue (from URL or selected)
   const isReservedBookingFlow = Boolean(
-    hasDiscountParam && !reservationExpired
+    hasDiscountParam && !reservationExpired && isTokenValid
   );
 
   const bookingIdValid = true; // URL-provided booking ID in genuine reservation flow is valid
@@ -513,15 +521,6 @@ const BookMembership = () => {
   const setAssignment = (tmpId, value) => {
     setStudentAssignment((prev) => ({ ...prev, [tmpId]: value }));
   };
-
-  const isLinkExpired = Boolean(
-    conversionToken &&
-      tokenValidation &&
-      tokenValidation.valid === false &&
-      tokenValidation.isHardExpired === true,
-  );
-
-  const isTokenValid = Boolean(!isLinkExpired);
 
   const [editingClassId, setEditingClassId] = useState(null);
 
@@ -750,23 +749,9 @@ const BookMembership = () => {
     const validateToken = async () => {
       setTokenValidationLoading(true);
       try {
-        let isJwtValid = true;
-        if (conversionToken.startsWith("ey") && conversionToken.includes(".")) {
-          try {
-            const parts = conversionToken.split(".");
-            if (parts.length === 3) {
-              const payload = JSON.parse(atob(parts[1]));
-              if (payload?.exp && payload.exp * 1000 < Date.now()) {
-                isJwtValid = false;
-              }
-            }
-          } catch (_) {}
-        }
-
         const myHeaders = new Headers();
         myHeaders.append("Content-Type", "application/json");
-        const authToken = token || conversionToken;
-        if (authToken) myHeaders.append("Authorization", `Bearer ${authToken}`);
+        myHeaders.append("Authorization", `Bearer ${token || ""}`);
 
         const raw = JSON.stringify({ conversionToken });
 
@@ -791,18 +776,16 @@ const BookMembership = () => {
             typeof result?.valid === "boolean" ? result.valid : result?.status,
           );
 
-        const finalValid = isValid || (response.status === 404 && isJwtValid);
-
         setTokenValidation({
-          valid: finalValid,
-          message: result?.message || (finalValid ? null : "Token validation failed"),
+          valid: isValid,
+          message: result?.message || null,
           data: result,
         });
       } catch (err) {
-        console.warn("Token validation network note:", err);
+        console.error("Token validation failed:", err);
         setTokenValidation({
-          valid: true,
-          message: null,
+          valid: false,
+          message: "Something went wrong validating this link.",
           data: null,
         });
       } finally {
@@ -811,7 +794,7 @@ const BookMembership = () => {
     };
 
     validateToken();
-  }, [conversionToken, token, API_BASE_URL]);
+  }, [conversionToken]);
 
   // ISO (YYYY-MM-DD) → DD/MM/YYYY (UK format)
   const formatDateForDisplay = (isoDate) => {
@@ -2137,6 +2120,7 @@ const BookMembership = () => {
         </div>
         {hasDiscountParam &&
           !reservationExpired &&
+          isTokenValid &&
           (reservationTimeLeft !== null && reservationTimeLeft > 0 ? (
             (() => {
               const t = formatTimeLeft(reservationTimeLeft);
@@ -2175,7 +2159,7 @@ const BookMembership = () => {
             })()
           ) : null)}
 
-        {hasDiscountParam && reservationExpired && (
+        {hasDiscountParam && reservationExpired && isTokenValid && (
           <div className="mx-auto md:px-6 px-2 mt-4">
             <div className="bg-[#fff5f5] border border-[#feb2b2] text-[#c53030] rounded-[14px] px-5 py-3.5 flex items-center gap-2.5 font-semibold text-[14px]">
               <AlertTriangle size={18} />
@@ -2186,8 +2170,7 @@ const BookMembership = () => {
 
         {conversionToken &&
           tokenValidation &&
-          tokenValidation.valid === false &&
-          tokenValidation.isHardExpired === true && (
+          tokenValidation.valid === false && (
             <div className="mx-auto md:px-6 px-2 mt-4">
               <div className="bg-[#fff5f5] border border-[#feb2b2] text-[#c53030] rounded-[14px] px-5 py-3.5 flex items-center gap-2.5 font-semibold text-[14px]">
                 <AlertTriangle size={18} />

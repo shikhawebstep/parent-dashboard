@@ -1870,3 +1870,64 @@ export async function createHolidayWaitingList(payload) {
 
   return result;
 }
+
+/**
+ * Fetch Holiday Camp Uniform Product:
+ * GET /api/parent/holiday/uniform-product
+ * @returns {Promise<Object>}
+ */
+export async function fetchHolidayUniformProduct() {
+  const token = localStorage.getItem('parentToken') || localStorage.getItem('token');
+  const myHeaders = new Headers();
+  if (token) {
+    myHeaders.append('Authorization', `Bearer ${token}`);
+  }
+
+  const cleanBase = (BASE_URL || 'https://api.grabbite.com/').replace(/\/+$/, '');
+  const url = `${cleanBase}/api/parent/holiday/uniform-product`;
+
+  const requestOptions = {
+    method: 'GET',
+    headers: myHeaders,
+    redirect: 'follow',
+  };
+
+  console.log(`[fetchHolidayUniformProduct] Calling GET: ${url}`);
+  let response;
+  try {
+    response = await fetch(url, requestOptions);
+    if (!response.ok && response.status === 404 && !cleanBase.includes('localhost:5000')) {
+      const localhostUrl = 'https://api.grabbite.com/api/parent/holiday/uniform-product';
+      try {
+        const localRes = await fetch(localhostUrl, requestOptions);
+        if (localRes.ok) response = localRes;
+      } catch (_) {}
+    }
+  } catch (netErr) {
+    if (!cleanBase.includes('localhost:5000')) {
+      try {
+        response = await fetch('https://api.grabbite.com/api/parent/holiday/uniform-product', requestOptions);
+      } catch (_) {
+        throw netErr;
+      }
+    } else {
+      throw netErr;
+    }
+  }
+
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    result = { message: text };
+  }
+
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || result?.error || `Failed to fetch holiday uniform product: ${response.status}`);
+  }
+
+  const uniformData = result?.data ?? result;
+  console.log('[fetchHolidayUniformProduct] Uniform product loaded successfully:', uniformData);
+  return uniformData;
+}

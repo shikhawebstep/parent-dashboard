@@ -23,7 +23,7 @@ export const useSurveys = () => {
   };
 
   // Feedback list state (Tab 2: Your feedback)
-  const [feedbackList, setFeedbackList] = useState(INITIAL_FEEDBACK_LIST);
+  const [feedbackList, setFeedbackList] = useState([]);
 
   const handleAddFeedback = (newItem) => {
     setFeedbackList([newItem, ...feedbackList]);

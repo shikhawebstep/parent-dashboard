@@ -2,6 +2,14 @@ import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, MapPin, Shirt, Search, Loader2 } from 'lucide-react';
 import { getAddressesByPostcode } from '../../../../commom/getAddressesByPostcode';
 
+const AGE_BY_SIZE = {
+    'S': '4–5 yrs',
+    'M': '6–7 yrs',
+    'L': '8–9 yrs',
+    'XL': '10–12 yrs',
+    'XXL': '13–14 yrs',
+};
+
 const SIZES = [
     { id: 'S', label: 'S', age: '4–5 yrs' },
     { id: 'M', label: 'M', age: '6–7 yrs' },
@@ -18,12 +26,36 @@ const StepUniform = ({
     deliveryAddress = {},
     setDeliveryAddress,
     selectedChild = '',
+    uniformProduct = null,
+    isUniformLoading = false,
     onContinue,
     onBack,
 }) => {
     const isNew = uniformChoice === 'new';
     const isExisting = uniformChoice === 'existing';
     const childName = (typeof selectedChild === 'string' && selectedChild) || selectedChild?.firstName || 'Leo';
+
+    const uniformTitle = uniformProduct?.title || 'Add the Samba uniform';
+    const uniformDescription = uniformProduct?.description
+        ? (uniformProduct.description.includes('Includes:')
+            ? 'Shirt, shorts + socks'
+            : uniformProduct.description.split('\n')[0])
+        : 'Shirt, shorts + socks';
+
+    const uniformPriceNum = uniformProduct?.price != null ? Number(uniformProduct.price) : 15;
+    const uniformComparePriceNum = uniformProduct?.compareAtPrice != null ? Number(uniformProduct.compareAtPrice) : 32.99;
+    const uniformImage = uniformProduct?.image || uniformProduct?.imageUrl || uniformProduct?.images?.[0] || '/Samba-connect-images/samba-uniform.png';
+
+    const renderedSizes = Array.isArray(uniformProduct?.sizes) && uniformProduct.sizes.length > 0
+        ? uniformProduct.sizes.map((s) => {
+            const id = typeof s === 'string' ? s : s.size || s.id;
+            return {
+                id,
+                label: id,
+                age: AGE_BY_SIZE[id] || (typeof s === 'object' ? s.age : '') || '',
+            };
+        })
+        : SIZES;
 
     const [postcodeInput, setPostcodeInput] = useState(deliveryAddress?.postcode || '');
     const [addressLine, setAddressLine] = useState(deliveryAddress?.street || deliveryAddress?.line1 || '');
@@ -151,8 +183,8 @@ const StepUniform = ({
                         {/* Uniform image box */}
                         <div className="w-[56px] h-[72px] sm:w-[72px] sm:h-[88px] rounded-xl bg-[#F6F8FC] flex items-center justify-center p-1.5 shrink-0">
                             <img
-                                src="/Samba-connect-images/samba-uniform.png"
-                                alt="Samba uniform"
+                                src={uniformImage}
+                                alt={uniformTitle}
                                 className="h-full w-auto object-contain"
                             />
                         </div>
@@ -162,10 +194,10 @@ const StepUniform = ({
                                 Compulsory
                             </span>
                             <h4 className="text-[15px] sm:text-[19px] font-bold text-[#042C89] leading-tight truncate">
-                                Add the Samba uniform
+                                {uniformTitle}
                             </h4>
                             <p className="text-[11px] sm:text-[14px] text-[#797A88] font-normal mt-0.5 truncate">
-                                Shirt, shorts + socks
+                                {uniformDescription}
                             </p>
                         </div>
                     </div>
@@ -183,11 +215,13 @@ const StepUniform = ({
 
                         <div className="text-right mt-2 sm:mt-3">
                             <div className="text-[24px] sm:text-[34px] font-gasoek font-normal text-[#042C89] leading-none">
-                                £15
+                                £{Number.isInteger(uniformPriceNum) ? uniformPriceNum : uniformPriceNum.toFixed(2)}
                             </div>
-                            <div className="text-[11px] sm:text-[14px] font-bold text-[#797A88] line-through mt-0.5">
-                                £32.99
-                            </div>
+                            {uniformComparePriceNum > 0 && (
+                                <div className="text-[11px] sm:text-[14px] font-bold text-[#797A88] line-through mt-0.5">
+                                    £{uniformComparePriceNum.toFixed(2)}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -211,7 +245,7 @@ const StepUniform = ({
                             </p>
 
                             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5">
-                                {SIZES.map((s) => {
+                                {renderedSizes.map((s) => {
                                     const isSelected = uniformSize === s.id;
                                     return (
                                         <button

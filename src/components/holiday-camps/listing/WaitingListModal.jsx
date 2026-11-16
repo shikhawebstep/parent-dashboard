@@ -22,33 +22,7 @@ export const WaitingListModal = ({
     const [selectedChildId, setSelectedChildId] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    // Fallback students if none saved yet
-    const displayStudents = savedStudents.length > 0 ? savedStudents : [
-        {
-            id: '1',
-            name: 'Vishal Kumar',
-            firstName: 'Vishal',
-            lastName: 'Kumar',
-            age: 6,
-            gender: 'male',
-            dateOfBirth: '2020-02-25',
-            initial: 'V',
-            avatarBg: 'bg-[#00A6E3]',
-            medicalInformation: 'NA'
-        },
-        {
-            id: '2',
-            name: 'Mia Smith',
-            firstName: 'Mia',
-            lastName: 'Smith',
-            age: 7,
-            gender: 'female',
-            dateOfBirth: '2019-06-15',
-            initial: 'M',
-            avatarBg: 'bg-[#00D084]',
-            medicalInformation: 'NA'
-        },
-    ];
+    const displayStudents = Array.isArray(savedStudents) ? savedStudents : [];
 
     const activeVenue = venue || camp;
     const activeClass = selectedClass || classItem || group;
@@ -70,11 +44,32 @@ export const WaitingListModal = ({
 
     const selectedChildObj = displayStudents.find(
         (s) => String(s.id) === String(selectedChildId) || s.name === selectedChildId
-    ) || displayStudents[0];
-    const selectedChildName = selectedChildObj?.name || selectedChildObj?.firstName || 'Vishal Kumar';
+    ) || displayStudents[0] || null;
+    const selectedChildName = selectedChildObj?.name || selectedChildObj?.firstName || '';
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!selectedChildObj) {
+            showError('No child selected', 'Please add or select a child to join the waiting list.');
+            return;
+        }
+
+        const venueId = Number(activeVenue?.venueId || activeVenue?.id || camp?.venueId || camp?.id);
+        const classScheduleId = Number(
+            activeClass?.classScheduleId ||
+            activeClass?.classId ||
+            activeClass?.id ||
+            activeClass?.rawClass?.id ||
+            group?.id ||
+            group?.classId
+        );
+
+        if (!venueId || !classScheduleId) {
+            showError('Unable to join waiting list', 'Venue or class details are missing. Please try again.');
+            return;
+        }
+
         setSubmitting(true);
         try {
             const parentData = JSON.parse(localStorage.getItem("parentData") || "{}");
@@ -82,19 +77,14 @@ export const WaitingListModal = ({
 
             // Student Name
             const nameParts = selectedChildName.trim().split(' ');
-            const firstName = selectedChildObj?.firstName || selectedChildObj?.studentFirstName || nameParts[0] || 'Vishal';
-            const lastName = selectedChildObj?.lastName || selectedChildObj?.studentLastName || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : (parentData.lastName || 'Kumar'));
+            const firstName = selectedChildObj?.firstName || selectedChildObj?.studentFirstName || nameParts[0] || '';
+            const lastName = selectedChildObj?.lastName || selectedChildObj?.studentLastName || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : '');
 
             // Format dateOfBirth: YYYY-MM-DD
-            let dob = selectedChildObj?.dateOfBirth || selectedChildObj?.dob;
+            let dob = selectedChildObj?.dateOfBirth || selectedChildObj?.dob || '';
             if (!dob && selectedChildObj?.dobYear && selectedChildObj?.dobMonth && selectedChildObj?.dobDay) {
                 dob = `${selectedChildObj.dobYear}-${String(selectedChildObj.dobMonth).padStart(2, '0')}-${String(selectedChildObj.dobDay).padStart(2, '0')}`;
-            }
-            if (!dob) {
-                const childAge = Number(selectedChildObj?.age) || 6;
-                const birthYear = new Date().getFullYear() - childAge;
-                dob = `${birthYear}-02-25`;
-            } else if (dob.includes('/')) {
+            } else if (dob && dob.includes('/')) {
                 const parts = dob.split('/');
                 if (parts.length === 3) {
                     if (parts[2].length === 4) {
@@ -105,24 +95,29 @@ export const WaitingListModal = ({
                 }
             }
 
-            const rawGender = (selectedChildObj?.gender || 'male').toLowerCase();
-            const gender = (rawGender === 'female' || rawGender === 'girl') ? 'female' : 'male';
+            let age = Number(selectedChildObj?.age);
+            if (!age && dob) {
+                const birth = new Date(dob);
+                if (!Number.isNaN(birth.getTime())) {
+                    const today = new Date();
+                    age = today.getFullYear() - birth.getFullYear();
+                    const m = today.getMonth() - birth.getMonth();
+                    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age -= 1;
+                }
+            }
 
-            const venueId = Number(activeVenue?.venueId || activeVenue?.id || camp?.venueId || camp?.id || 1);
-            const classScheduleId = Number(
-                activeClass?.classScheduleId ||
-                activeClass?.classId ||
-                activeClass?.id ||
-                activeClass?.rawClass?.id ||
-                group?.id ||
-                group?.classId ||
-                2
-            );
+            const rawGender = (selectedChildObj?.gender || '').toLowerCase();
+            const gender = (rawGender === 'female' || rawGender === 'girl')
+                ? 'female'
+                : (rawGender === 'male' || rawGender === 'boy')
+                ? 'male'
+                : rawGender;
 
-            const pFirst = parentData.firstName || parentData.parentFirstName || parent?.firstName || parent?.parentFirstName || "Veena";
-            const pLast = parentData.lastName || parentData.parentLastName || parent?.lastName || parent?.parentLastName || "Devi";
-            const pEmail = parentData.email || parentData.parentEmail || parent?.email || parent?.parentEmail || "kapilakshu848@gmail.com";
-            const pPhone = parentData.phone || parentData.phoneNumber || parentData.parentPhoneNumber || parent?.phone || parent?.phoneNumber || "07123456789";
+            const pFirst = parentData.firstName || parentData.parentFirstName || parent?.firstName || parent?.parentFirstName || "";
+            const pLast = parentData.lastName || parentData.parentLastName || parent?.lastName || parent?.parentLastName || "";
+            const pEmail = parentData.email || parentData.parentEmail || parent?.email || parent?.parentEmail || "";
+            const pPhone = parentData.phone || parentData.phoneNumber || parentData.parentPhoneNumber || parent?.phone || parent?.phoneNumber || "";
+            const relation = parentData.relationToChild || parentData.relationship || parent?.relationToChild || "";
 
             const payload = {
                 venueId,
@@ -134,9 +129,9 @@ export const WaitingListModal = ({
                         studentFirstName: firstName,
                         studentLastName: lastName,
                         dateOfBirth: dob,
-                        age: Number(selectedChildObj?.age) || 6,
+                        age: age || undefined,
                         gender,
-                        medicalInformation: selectedChildObj?.medicalInformation || selectedChildObj?.medicalInfo || selectedChildObj?.medicalDetails || "NA",
+                        medicalInformation: selectedChildObj?.medicalInformation || selectedChildObj?.medicalInfo || selectedChildObj?.medicalDetails || "",
                         classScheduleId,
                     }
                 ],
@@ -146,15 +141,15 @@ export const WaitingListModal = ({
                         parentLastName: pLast,
                         parentEmail: pEmail,
                         parentPhoneNumber: pPhone,
-                        relationToChild: parentData.relationToChild || parentData.relationship || parent?.relationToChild || "Mother",
-                        howDidYouHear: parentData.howDidYouHear || parentData.hearAbout || "Google",
+                        relationToChild: relation,
+                        howDidYouHear: parentData.howDidYouHear || parentData.hearAbout || "",
                     }
                 ],
                 emergency: {
                     emergencyFirstName: parentData.emergencyFirstName || pFirst,
                     emergencyLastName: parentData.emergencyLastName || pLast,
                     emergencyPhoneNumber: parentData.emergencyPhoneNumber || pPhone,
-                    emergencyRelation: parentData.emergencyRelation || parentData.relationToChild || parent?.emergencyRelation || "Mother",
+                    emergencyRelation: parentData.emergencyRelation || parent?.emergencyRelation || relation,
                 }
             };
 
@@ -167,9 +162,12 @@ export const WaitingListModal = ({
                     camp?.holidayCamps?.[0]?.id ||
                     camp?.raw?.holidayCamps?.[0]?.id ||
                     activeVenue?.holidayCampId ||
-                    activeVenue?.holidayCamps?.[0]?.id ||
-                    1
+                    activeVenue?.holidayCamps?.[0]?.id
                 );
+                if (!holidayCampId) {
+                    showError('Unable to join waiting list', 'Holiday camp details are missing. Please try again.');
+                    return;
+                }
                 payload.holidayCampId = holidayCampId;
                 result = await createHolidayWaitingList(payload);
             }
@@ -221,49 +219,57 @@ export const WaitingListModal = ({
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {/* Children List */}
                     <div className="space-y-2.5">
-                        {displayStudents.map((child, idx) => {
-                            const childKey = String(child.id || child.name);
-                            const isSelected = String(selectedChildId) === String(childKey);
-                            const avatarColor = idx === 0 ? 'bg-[#00A6E3]' : 'bg-[#00D084]';
+                        {displayStudents.length > 0 ? (
+                            displayStudents.map((child, idx) => {
+                                const childKey = String(child.id || child.name);
+                                const isSelected = String(selectedChildId) === String(childKey);
+                                const avatarColor = idx % 2 === 0 ? 'bg-[#00A6E3]' : 'bg-[#00D084]';
 
-                            return (
-                                <div
-                                    key={childKey}
-                                    onClick={() => setSelectedChildId(childKey)}
-                                    className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl transition-all cursor-pointer ${
-                                        isSelected
-                                            ? 'bg-white border-2 border-[#042C89] shadow-xs'
-                                            : 'bg-white border border-[#E2E8F0] hover:border-slate-300'
-                                    }`}
-                                >
-                                    <div className="flex items-center gap-3.5 min-w-0">
-                                        {/* Circular Avatar */}
-                                        <div className={`w-9 h-9 rounded-full ${child.avatarBg || avatarColor} text-white flex items-center justify-center text-[14px] font-bold shrink-0`}>
-                                            {child.initial || (child.name ? child.name[0] : 'C')}
+                                return (
+                                    <div
+                                        key={childKey}
+                                        onClick={() => setSelectedChildId(childKey)}
+                                        className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl transition-all cursor-pointer ${
+                                            isSelected
+                                                ? 'bg-white border-2 border-[#042C89] shadow-xs'
+                                                : 'bg-white border border-[#E2E8F0] hover:border-slate-300'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-3.5 min-w-0">
+                                            {/* Circular Avatar */}
+                                            <div className={`w-9 h-9 rounded-full ${child.avatarBg || avatarColor} text-white flex items-center justify-center text-[14px] font-bold shrink-0`}>
+                                                {child.initial || (child.name ? child.name[0] : (child.firstName ? child.firstName[0] : 'C'))}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="text-[14px] font-bold text-[#042C89] truncate">
+                                                    {child.name || child.firstName} {child.age ? `· age ${child.age}` : ''}
+                                                </div>
+                                                <div className="text-[12px] text-[#797A88] font-medium mt-0.5 truncate">
+                                                    {ageGroup ? `${ageGroup} · ` : ''}{groupName}
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="min-w-0">
-                                            <div className="text-[14px] font-bold text-[#042C89] truncate">
-                                                {child.name || child.firstName} {child.age ? `· age ${child.age}` : ''}
-                                            </div>
-                                            <div className="text-[12px] text-[#797A88] font-medium mt-0.5 truncate">
-                                                {ageGroup ? `${ageGroup} · ` : ''}{groupName}
-                                            </div>
+
+                                        {/* Radio indicator */}
+                                        <div className="shrink-0 ml-3">
+                                            {isSelected ? (
+                                                <div className="w-6 h-6 rounded-full bg-[#042C89] text-white flex items-center justify-center">
+                                                    <Check size={14} strokeWidth={3} />
+                                                </div>
+                                            ) : (
+                                                <div className="w-6 h-6 rounded-full border-2 border-[#CBD5E1]" />
+                                            )}
                                         </div>
                                     </div>
-
-                                    {/* Radio indicator */}
-                                    <div className="shrink-0 ml-3">
-                                        {isSelected ? (
-                                            <div className="w-6 h-6 rounded-full bg-[#042C89] text-white flex items-center justify-center">
-                                                <Check size={14} strokeWidth={3} />
-                                            </div>
-                                        ) : (
-                                            <div className="w-6 h-6 rounded-full border-2 border-[#CBD5E1]" />
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                );
+                            })
+                        ) : (
+                            <div className="bg-white rounded-2xl py-8 px-6 text-center border border-[#E2E8F0]">
+                                <p className="text-[14px] font-semibold text-[#797A88]">
+                                    No children found
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     {/* Notice Box */}
@@ -285,8 +291,8 @@ export const WaitingListModal = ({
                     <div className="pt-1">
                         <button
                             type="submit"
-                            disabled={submitting}
-                            className="w-full py-3.5 px-6 rounded-full bg-[#00D084] hover:bg-[#00b875] text-white text-[14px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-60"
+                            disabled={submitting || displayStudents.length === 0}
+                            className="w-full py-3.5 px-6 rounded-full bg-[#00D084] hover:bg-[#00b875] text-white text-[14px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                             {submitting ? (
                                 <>

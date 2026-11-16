@@ -26,6 +26,8 @@ const HolidayCampBooking = () => {
         discountCode,
         setDiscountCode,
         isSubmitting,
+        uniformProduct,
+        isUniformLoading,
         uniformPrice,
         totalToday,
         handleConfirmPayment,
@@ -71,6 +73,8 @@ const HolidayCampBooking = () => {
             discountCode={discountCode}
             setDiscountCode={setDiscountCode}
             onApplyDiscount={handleApplyDiscount}
+            uniformProduct={uniformProduct}
+            isUniformLoading={isUniformLoading}
             uniformPrice={uniformPrice}
             totalToday={totalToday}
             onConfirmPayment={handleConfirmPayment}

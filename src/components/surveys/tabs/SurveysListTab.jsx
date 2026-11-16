@@ -459,23 +459,7 @@ const SurveysListTab = () => {
           },
         ];
 
-  const displayCompletedSurveys =
-    completedSurveys.length > 0
-      ? completedSurveys
-      : [
-          {
-            id: 101,
-            title: "Mia's summer term",
-            meta: "20 Jul 2026 · 100 points earned",
-            date: "2026-07-20",
-          },
-          {
-            id: 102,
-            title: "Birthday party",
-            meta: "15 Sep 2026 · 100 points earned",
-            date: "2026-09-15",
-          },
-        ];
+  const displayCompletedSurveys = completedSurveys;
 
   return (
     <div className="space-y-4 sm:space-y-6 pt-2 sm:pt-1">
@@ -558,7 +542,7 @@ const SurveysListTab = () => {
             <div className="w-5 h-5 border-2 border-[#00D084] border-t-transparent rounded-full animate-spin mx-auto mb-1" />
             <p className="text-xs text-[#797A88]">Loading completed surveys...</p>
           </div>
-        ) : (
+        ) : displayCompletedSurveys.length > 0 ? (
           <div className="space-y-2.5 sm:space-y-3">
             {displayCompletedSurveys.map((s, idx) => {
               const sid = s.id || s.surveyId || idx;
@@ -620,6 +604,12 @@ const SurveysListTab = () => {
                 </div>
               );
             })}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl py-10 px-6 text-center border border-[#042C89]/10 shadow-xs">
+            <p className="text-[14px] sm:text-[15px] font-semibold text-[#797A88]">
+              No data found
+            </p>
           </div>
         )}
       </div>

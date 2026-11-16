@@ -32,6 +32,8 @@ const HolidayCamps = () => {
         isWaitlistModalOpen,
         setIsWaitlistModalOpen,
         isSubmitting,
+        uniformProduct,
+        isUniformLoading,
         uniformPrice,
         totalToday,
         handleStartBooking,
@@ -39,6 +41,14 @@ const HolidayCamps = () => {
         handlePrevStep,
         handleApplyDiscount,
     } = useCampBooking();
+
+    // Print uniform product from API: {{HOST}}/api/parent/holiday/uniform-product
+    React.useEffect(() => {
+        if (uniformProduct) {
+            console.log('[HolidayCamps] Uniform product from /api/parent/holiday/uniform-product:', uniformProduct);
+        }
+    }, [uniformProduct]);
+    console.log('[HolidayCamps] Uniform product:', uniformProduct);
 
     // ─────────────────────────────────────────────────────────────
     // RENDER: BOOKED CONFIRMATION (Screen 23)
@@ -75,6 +85,8 @@ const HolidayCamps = () => {
                 discountCode={discountCode}
                 setDiscountCode={setDiscountCode}
                 onApplyDiscount={handleApplyDiscount}
+                uniformProduct={uniformProduct}
+                isUniformLoading={isUniformLoading}
                 uniformPrice={uniformPrice}
                 totalToday={totalToday}
                 onConfirmPayment={handleConfirmPayment}

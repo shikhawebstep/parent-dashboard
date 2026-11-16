@@ -6,6 +6,8 @@ const BookingSidebar = ({
     selectedChild = '',
     uniformChoice = 'existing',
     uniformSize = 'M',
+    uniformPrice = 0.0,
+    uniformProduct = null,
     totalToday = 79.0,
     selectedCamp,
     campDetails,
@@ -58,7 +60,7 @@ const BookingSidebar = ({
                         <span className={`font-bold ${bookingStep >= 2 ? 'text-[#042C89]' : 'text-[#797A88]'}`}>
                             {bookingStep >= 2
                                 ? uniformChoice === 'new'
-                                    ? `Added (£15${uniformSize ? ` · ${uniformSize}` : ''})`
+                                    ? `Added (£${(uniformPrice || uniformProduct?.price || 15)}${uniformSize ? ` · ${uniformSize}` : ''})`
                                     : 'Has his own'
                                 : 'Later step'}
                         </span>

@@ -16,51 +16,6 @@ const shortTime = (time = '') => {
   return `${day} ${start}${suffix}`;
 };
 
-const defaultClasses = [
-  {
-    id: '34-19',
-    venueId: 34,
-    classScheduleId: 19,
-    venue: 'Raynes Park',
-    distance: '1.8 mi',
-    time: 'Saturdays · 9:00 – 10:00am',
-    shortTime: 'Sat · 9:00 - 10:00am',
-    address: 'Taunton Avenue, London SW20 0BH',
-    shortAddress: 'Taunton Avenue, SW20 0BH',
-    className: 'Beginners (4-5 yrs)',
-    groupName: 'Beginners',
-    status: 'spaces',
-  },
-  {
-    id: '34-20',
-    venueId: 34,
-    classScheduleId: 20,
-    venue: 'Wimbledon',
-    distance: '0.5 mi',
-    time: 'Thursdays · 4:00 – 5:00pm',
-    shortTime: 'Thu · 4:00 - 5:00pm',
-    address: 'Pelham Road, London SW19 1NX',
-    shortAddress: 'Pelham Road, SW19 1NX',
-    className: 'Beginners (4-5 yrs)',
-    groupName: 'Beginners',
-    status: 'spaces',
-  },
-  {
-    id: '34-21',
-    venueId: 34,
-    classScheduleId: 21,
-    venue: 'Putney',
-    distance: '2.4 mi',
-    time: 'Wednesdays · 4:30 – 5:30pm',
-    shortTime: 'Wed · 4:30 - 5:30pm',
-    address: 'Dryburgh Road, London SW15 1BN',
-    shortAddress: 'Dryburgh Road, SW15 1BN',
-    className: 'Beginners (4-5 yrs)',
-    groupName: 'Beginners',
-    status: 'waiting',
-  },
-];
-
 const mobileReasons = [
   'Day or time',
   'Moving house',
@@ -77,22 +32,6 @@ const desktopReasons = [
   'Other',
 ];
 
-const mobileFirstDateOptions = [
-  { date: '7 Nov', day: 'SAT', fullDate: '2026-11-07', dayNum: '7', month: 'NOV' },
-  { date: '14 Nov', day: 'SAT', fullDate: '2026-11-14', dayNum: '14', month: 'NOV' },
-  { date: '21 Nov', day: 'SAT', fullDate: '2026-11-21', dayNum: '21', month: 'NOV' },
-  { date: '28 Nov', day: 'SAT', fullDate: '2026-11-28', dayNum: '28', month: 'NOV' },
-];
-
-const parseDateParts = (dateStr, dayStr) => {
-  if (!dateStr) return { day: 'SAT', dayNum: '7', month: 'NOV' };
-  const parts = dateStr.trim().split(' ');
-  const dayNum = parts[0] || '7';
-  const month = (parts[1] || 'NOV').toUpperCase();
-  const day = (dayStr || 'SAT').toUpperCase();
-  return { day, dayNum, month };
-};
-
 const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
   const { profile } = useProfile();
   const savedStudents = useSavedStudents();
@@ -102,12 +41,13 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
   const [dynamicClasses, setDynamicClasses] = useState([]);
   const [loadingVenues, setLoadingVenues] = useState(false);
   const [selectedVenueFilter, setSelectedVenueFilter] = useState('All');
-  const [selectedClassId, setSelectedClassId] = useState('34-19');
-  const [selectedFirstDate, setSelectedFirstDate] = useState('7 Nov');
+  const [selectedClassId, setSelectedClassId] = useState('');
+  const [selectedFirstDate, setSelectedFirstDate] = useState('');
   const [transferReason, setTransferReason] = useState('Day or time');
   const [transferNotes, setTransferNotes] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasCompleted, setHasCompleted] = useState(false);
 
   // Dynamic next 4 weekly dates
   const firstDateOptions = useMemo(() => {
@@ -134,6 +74,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
     const add = (id, name, extra = {}) => {
       if (!name) return;
       const cleanName = String(name).trim();
+      if (!cleanName) return;
       const key = String(id || cleanName).toLowerCase();
       if (!map.has(key)) {
         map.set(key, {
@@ -189,13 +130,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
       });
     }
 
-    const list = Array.from(map.values());
-    if (list.length > 0) return list;
-
-    return [
-      { id: 1, name: booking?.childName || 'Leo' },
-      { id: 2, name: 'Mia' },
-    ];
+    return Array.from(map.values());
   }, [booking, profile, savedStudents]);
 
   const activeStudent = useMemo(() => {
@@ -212,14 +147,14 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
     booking?.students?.[0]?.studentFirstName ||
     booking?.students?.[0]?.firstName ||
     booking?.childName ||
-    'Leo';
+    '';
 
   const currentVenue =
     booking?.venueName ||
     (typeof booking?.venue === 'object' ? booking?.venue?.name : booking?.venue) ||
     booking?.bookingRaw?.venue?.name ||
     booking?.bookingRaw?.venueName ||
-    'Wimbledon';
+    '';
 
   const currentClassName =
     booking?.groupName ||
@@ -229,13 +164,13 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
     booking?.classSchedule?.name ||
     booking?.bookingRaw?.classSchedule?.className ||
     activeStudent?.classSchedule?.className ||
-    'Beginners (4-5 yrs)';
+    '';
 
   const currentTime =
     booking?.time ||
     booking?.scheduleTime ||
     booking?.classSchedule?.time ||
-    'Tue 4:00pm';
+    '';
 
   // Fetch real available venues and classes from API when modal opens
   useEffect(() => {
@@ -244,23 +179,17 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
       setLoadingVenues(true);
       try {
         const token = localStorage.getItem('parentToken');
-        const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
+        const rawBase = import.meta.env.VITE_API_BASE_URL || 'https://api.grabbite.com/';
         const API_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
         const headers = {};
         if (token) headers.Authorization = `Bearer ${token}`;
 
-        let res = await fetch(`${API_URL}api/parent/venues`, { headers });
-        if (!res.ok && !API_URL.includes('localhost:5000')) {
-          try {
-            const localRes = await fetch('http://localhost:5000/api/parent/venues', { headers });
-            if (localRes.ok) res = localRes;
-          } catch (_) {}
-        }
+        const res = await fetch(`${API_URL}api/parent/venues`, { headers });
         if (res.ok) {
           const json = await res.json();
           const list = json?.data?.capacityVenues || json?.data || [];
           const flat = [];
-          list.forEach((v) => {
+          (Array.isArray(list) ? list : []).forEach((v) => {
             if (v.classes && typeof v.classes === 'object') {
               Object.entries(v.classes).forEach(([day, classList]) => {
                 if (Array.isArray(classList)) {
@@ -277,7 +206,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                       time: timeStr,
                       shortTime: `${day.slice(0, 3)} · ${cls.time}`,
                       className: cls.className,
-                      groupName: cls.level || cls.className || 'Beginners',
+                      groupName: cls.level || cls.className || '',
                       level: cls.level || '',
                       status: (cls.capacity ?? 1) > 0 ? 'spaces' : 'full',
                     });
@@ -286,9 +215,12 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
               });
             }
           });
+          setDynamicClasses(flat);
           if (flat.length > 0) {
-            setDynamicClasses(flat);
-            setSelectedClassId(flat[0].id);
+            const firstAvailable = flat.find((c) => c.status !== 'full') || flat[0];
+            setSelectedClassId(firstAvailable.id);
+          } else {
+            setSelectedClassId('');
           }
         }
       } catch (e) {
@@ -306,7 +238,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
       setStep(1);
       setTransferReason('Day or time');
       setTransferNotes('');
-      setSelectedFirstDate('7 Nov');
+      setSelectedFirstDate(firstDateOptions[0]?.date || '');
       const initialStudentId =
         booking?.studentId ||
         booking?.childId ||
@@ -315,11 +247,17 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
       setSelectedStudentId(initialStudentId);
     }
-  }, [isOpen, booking, availableStudents]);
+  }, [isOpen, booking, availableStudents, firstDateOptions]);
+
+  // Resolve active date object for confirmation card
+  const selectedDateObj = useMemo(
+    () => firstDateOptions.find((d) => d.date === selectedFirstDate) || null,
+    [firstDateOptions, selectedFirstDate]
+  );
 
   if (!isOpen) return null;
 
-  const allClasses = dynamicClasses.length > 0 ? dynamicClasses : defaultClasses;
+  const allClasses = dynamicClasses;
 
   const availableVenues = Array.from(new Set(allClasses.map((c) => c.venue))).filter(Boolean);
 
@@ -327,9 +265,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
     ? allClasses
     : allClasses.filter((c) => c.venue === selectedVenueFilter);
 
-  const selectedClass = allClasses.find((c) => String(c.id) === String(selectedClassId)) || allClasses[0];
-
-  const [hasCompleted, setHasCompleted] = useState(false);
+  const selectedClass = allClasses.find((c) => String(c.id) === String(selectedClassId)) || null;
 
   const handleResetAndClose = () => {
     const shouldRefresh = hasCompleted || step === 3;
@@ -345,31 +281,35 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
    * Submit class transfer to POST api/parent/actions/weekly-classes/membership/transfer-class
    */
   const handleTransferSubmit = async () => {
+    const bookingId = Number(booking?.id || booking?.bookingId);
+    const studentId = Number(
+      selectedStudentId ||
+      activeStudent?.id ||
+      booking?.studentId ||
+      booking?.childId ||
+      booking?.bookingRaw?.studentId
+    );
+    const venueId = Number(selectedClass?.venueId);
+    const classScheduleId = Number(selectedClass?.classScheduleId);
+
+    if (!bookingId || !studentId || !venueId || !classScheduleId) {
+      showError('Transfer Failed', 'Booking, student or class details are missing. Please try again.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const token = localStorage.getItem('parentToken');
-      const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/';
+      const rawBase = import.meta.env.VITE_API_BASE_URL || 'https://api.grabbite.com/';
       const API_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
-
-      const bookingId = Number(booking?.id || booking?.bookingId);
-      const studentId = Number(
-        selectedStudentId ||
-        activeStudent?.id ||
-        booking?.studentId ||
-        booking?.childId ||
-        booking?.bookingRaw?.studentId ||
-        114
-      );
-      const venueId = Number(selectedClass?.venueId || 34);
-      const classScheduleId = Number(selectedClass?.classScheduleId || 19);
 
       const payload = {
         bookingId,
-        venueId: isNaN(venueId) ? 34 : venueId,
+        venueId,
         transfers: [
           {
-            studentId: isNaN(studentId) ? 114 : studentId,
-            classScheduleId: isNaN(classScheduleId) ? 19 : classScheduleId,
+            studentId,
+            classScheduleId,
             transferReasonClass: transferReason,
             notes: transferNotes || '',
           },
@@ -418,10 +358,11 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
    * Download .ics calendar event
    */
   const handleAddToCalendar = () => {
+    if (!selectedClass) return;
     try {
-      const title = `${childName} · ${selectedClass?.venue || 'Raynes Park'} Football Class`;
-      const description = `Weekly football class at ${selectedClass?.venue || 'Raynes Park'}`;
-      const location = selectedClass?.address || selectedClass?.shortAddress || 'Taunton Avenue, SW20 0BH';
+      const title = `${childName ? `${childName} · ` : ''}${selectedClass.venue || ''} Class`.trim();
+      const description = `Weekly class at ${selectedClass.venue || ''}`.trim();
+      const location = selectedClass.address || selectedClass.shortAddress || '';
       const icsContent = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
@@ -439,7 +380,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `${childName}-class-${selectedFirstDate || 'transfer'}.ics`);
+      link.setAttribute('download', `${childName || 'class'}-transfer-${selectedFirstDate || 'class'}.ics`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -454,13 +395,6 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
     2: 'STEP 2 OF 3 · DATE AND REASON',
     3: 'STEP 3 OF 3 · DONE',
   }[step];
-
-  // Resolve active date object for confirmation card
-  const selectedDateObj = useMemo(() => {
-    const found = mobileFirstDateOptions.find((d) => d.date === selectedFirstDate);
-    if (found) return found;
-    return parseDateParts(selectedFirstDate, 'SAT');
-  }, [selectedFirstDate]);
 
   return (
     <div className="fixed inset-0 bg-[#00000080] backdrop-blur-xs flex justify-center items-end sm:items-center z-50 p-0 sm:p-4 animate-fadeIn">
@@ -484,7 +418,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
             Transfer class
           </h2>
           <p className="text-[10px] sm:text-xs text-[#797A88] font-medium mt-0.5">
-            Move {childName} to another venue, day or time
+            {childName ? `Move ${childName} to another venue, day or time` : 'Move to another venue, day or time'}
           </p>
         </div>
 
@@ -538,85 +472,80 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
               </div>
 
               {/* Subheading */}
-              <p className="text-[9.5px] font-bold text-[#797A88] pt-0.5">
-                4-5 Years · Beginners near you
+              <p className="text-[9.5px] font-bold text-[#797A88] pt-0.5 flex items-center justify-between">
+                <span>Available classes near you</span>
+                {loadingVenues && <span className="text-[#00A6E3] font-normal">Loading...</span>}
               </p>
 
               {/* Available classes list */}
-              <div className="space-y-2">
-                {allClasses.slice(0, 3).map((cls) => {
-                  const isSelected = selectedClassId === cls.id;
-                  const isWaitingList = cls.status === 'waiting' || cls.status === 'full';
+              <div className="space-y-2 max-h-[260px] overflow-y-auto no-scrollbar">
+                {allClasses.length === 0 ? (
+                  <div className="p-4 text-center text-[11px] text-[#797A88] border border-dashed border-[#DCE4F2] rounded-2xl">
+                    {loadingVenues ? 'Loading classes...' : 'No data found'}
+                  </div>
+                ) : (
+                  allClasses.map((cls) => {
+                    const isSelected = selectedClassId === cls.id;
+                    const isWaitingList = cls.status === 'waiting' || cls.status === 'full';
 
-                  return (
-                    <div
-                      key={cls.id}
-                      onClick={() => {
-                        if (!isWaitingList) setSelectedClassId(cls.id);
-                      }}
-                      className={`p-3 rounded-2xl border transition flex items-center justify-between gap-2.5 ${
-                        isWaitingList ? 'cursor-default' : 'cursor-pointer'
-                      } ${
-                        isSelected
-                          ? 'bg-[#EAF5FC] border-[1.5px] border-[#042C89]'
-                          : 'bg-white border-[#DCE4F2]'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <h4 className="text-[11px] font-bold text-[#042C89] truncate">
-                            {cls.venue}
-                          </h4>
-                          {cls.distance && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#FFDE14] text-[#042C89] text-[8.5px] font-bold shrink-0">
-                              {cls.distance}
+                    return (
+                      <div
+                        key={cls.id}
+                        onClick={() => {
+                          if (!isWaitingList) setSelectedClassId(cls.id);
+                        }}
+                        className={`p-3 rounded-2xl border transition flex items-center justify-between gap-2.5 ${
+                          isWaitingList ? 'cursor-default' : 'cursor-pointer'
+                        } ${
+                          isSelected
+                            ? 'bg-[#EAF5FC] border-[1.5px] border-[#042C89]'
+                            : 'bg-white border-[#DCE4F2]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <h4 className="text-[11px] font-bold text-[#042C89] truncate">
+                              {cls.venue}
+                            </h4>
+                            {cls.distance && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-[#FFDE14] text-[#042C89] text-[8.5px] font-bold shrink-0">
+                                {cls.distance}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-[#042C89] font-medium mt-1 flex items-center gap-1.5 truncate">
+                            <Clock size={11} className="text-[#00A6E3] shrink-0" />
+                            <span>{cls.shortTime || cls.time}</span>
+                          </p>
+                        </div>
+
+                        <div className="shrink-0">
+                          {isWaitingList ? (
+                            <span className="inline-flex items-center h-7 px-3 rounded-full bg-[#FDE8EA] text-[#E5383B] text-[10px] font-bold">
+                              Full
                             </span>
+                          ) : isSelected ? (
+                            <div className="w-5 h-5 rounded-full bg-[#042C89] text-white flex items-center justify-center">
+                              <Check size={11} strokeWidth={3.5} />
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedClassId(cls.id);
+                              }}
+                              className="h-7 px-3.5 rounded-full bg-[#042C89] text-white text-[10.5px] font-bold transition cursor-pointer"
+                            >
+                              Select
+                            </button>
                           )}
                         </div>
-                        <p className="text-[10px] text-[#042C89] font-medium mt-1 flex items-center gap-1.5 truncate">
-                          <Clock size={11} className="text-[#00A6E3] shrink-0" />
-                          <span>{cls.shortTime || cls.time}</span>
-                        </p>
                       </div>
-
-                      <div className="shrink-0">
-                        {isWaitingList ? (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedClassId(cls.id);
-                            }}
-                            className="h-7 px-3 rounded-full bg-[#EAF2FB] text-[#042C89] text-[10px] font-bold transition cursor-pointer"
-                          >
-                            Waiting list
-                          </button>
-                        ) : isSelected ? (
-                          <div className="w-5 h-5 rounded-full bg-[#042C89] text-white flex items-center justify-center">
-                            <Check size={11} strokeWidth={3.5} />
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedClassId(cls.id);
-                            }}
-                            className="h-7 px-3.5 rounded-full bg-[#042C89] text-white text-[10.5px] font-bold transition cursor-pointer"
-                          >
-                            Select
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
-
-              {/* Waiting list helper notice */}
-              <p className="text-[8.5px] text-[#797A88] leading-tight pt-1">
-                Full? Join the waiting list and we&apos;ll offer you a place within 24 hours.
-              </p>
 
               {/* Action Button */}
               <div className="pt-2">
@@ -640,9 +569,11 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                   <label className="block text-xs font-bold text-[#042C89]">
                     Select Student
                   </label>
-                  <span className="text-[11px] text-[#797A88]">
-                    Transferring: <strong className="text-[#042C89]">{childName}</strong>
-                  </span>
+                  {childName && (
+                    <span className="text-[11px] text-[#797A88]">
+                      Transferring: <strong className="text-[#042C89]">{childName}</strong>
+                    </span>
+                  )}
                 </div>
 
                 {availableStudents.length > 1 ? (
@@ -681,7 +612,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                       );
                     })}
                   </div>
-                ) : (
+                ) : availableStudents.length === 1 ? (
                   <div className="px-4 py-2.5 rounded-2xl bg-[#F6F8FC] border border-[#D9E1F1] flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <div className="w-7 h-7 rounded-full bg-[#042C89] text-white flex items-center justify-center text-xs font-extrabold shrink-0">
@@ -696,24 +627,30 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                       Selected
                     </span>
                   </div>
+                ) : (
+                  <div className="px-4 py-3 rounded-2xl bg-[#F6F8FC] border border-dashed border-[#D9E1F1] text-center text-xs text-[#797A88]">
+                    No students found
+                  </div>
                 )}
               </div>
 
               {/* Current Enrolled Class Info Banner */}
-              <div className="px-4 py-3 rounded-2xl bg-[#F6F8FC] border border-[#D9E1F1] flex items-center justify-between gap-3 text-xs">
-                <div>
-                  <span className="text-[10px] font-extrabold tracking-wider text-[#797A88] uppercase block">
-                    Current Class & Venue
+              {(currentVenue || currentClassName || currentTime) && (
+                <div className="px-4 py-3 rounded-2xl bg-[#F6F8FC] border border-[#D9E1F1] flex items-center justify-between gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] font-extrabold tracking-wider text-[#797A88] uppercase block">
+                      Current Class & Venue
+                    </span>
+                    <p className="font-poppins font-bold text-[#042C89] mt-0.5">
+                      {[currentVenue, currentClassName].filter(Boolean).join(' · ')}
+                    </p>
+                    {currentTime && <p className="text-[#797A88] text-[11px] mt-0.5">{currentTime}</p>}
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-[#EAF2FB] text-[#042C89] font-bold text-[11px] shrink-0">
+                    Active
                   </span>
-                  <p className="font-poppins font-bold text-[#042C89] mt-0.5">
-                    {currentVenue} · {currentClassName}
-                  </p>
-                  {currentTime && <p className="text-[#797A88] text-[11px] mt-0.5">{currentTime}</p>}
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-[#EAF2FB] text-[#042C89] font-bold text-[11px] shrink-0">
-                  Active
-                </span>
-              </div>
+              )}
 
               {/* Select Venue Filter */}
               <div>
@@ -767,7 +704,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                 <div className="space-y-2.5 max-h-[240px] overflow-y-auto no-scrollbar">
                   {filteredClasses.length === 0 ? (
                     <div className="p-4 text-center text-xs text-[#797A88] border border-dashed rounded-xl">
-                      No classes available for this venue. Try selecting another venue above.
+                      {loadingVenues ? 'Loading classes...' : 'No data found'}
                     </div>
                   ) : (
                     filteredClasses.map((cls) => {
@@ -848,7 +785,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
         )}
 
         {/* ── STEP 2: DATE & REASON ── */}
-        {step === 2 && (
+        {step === 2 && selectedClass && (
           <div className="animate-fadeIn">
             {/* ── MOBILE STEP 2 VIEW ── */}
             <div className="sm:hidden space-y-3">
@@ -860,10 +797,10 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                     FROM
                   </span>
                   <p className="text-[11px] font-bold text-[#042C89] mt-0.5 truncate">
-                    {currentVenue || 'Wimbledon'}
+                    {currentVenue}
                   </p>
                   <p className="text-[9.5px] text-[#797A88] mt-0.5 truncate">
-                    {currentTime || 'Tue 4:00pm'}
+                    {currentTime}
                   </p>
                 </div>
 
@@ -873,10 +810,10 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                     TO
                   </span>
                   <p className="text-[11px] font-bold text-[#042C89] mt-0.5 truncate">
-                    {selectedClass?.venue || 'Raynes Park'}
+                    {selectedClass.venue}
                   </p>
                   <p className="text-[9.5px] text-[#797A88] mt-0.5 truncate">
-                    {selectedClass?.shortTime?.split(' · ')[1] || 'Sat 9:00am'}
+                    {selectedClass.shortTime?.split(' · ')[1] || selectedClass.shortTime || ''}
                   </p>
                 </div>
               </div>
@@ -887,11 +824,11 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                   First class
                 </label>
                 <div className="grid grid-cols-4 gap-2">
-                  {mobileFirstDateOptions.map((item) => {
+                  {firstDateOptions.map((item) => {
                     const isSelected = selectedFirstDate === item.date;
                     return (
                       <button
-                        key={item.date}
+                        key={item.fullDate}
                         type="button"
                         onClick={() => setSelectedFirstDate(item.date)}
                         className={`py-1.5 px-1 rounded-2xl border text-center transition cursor-pointer ${
@@ -945,9 +882,11 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                 </div>
                 <div className="text-[10px] leading-tight">
                   <p className="font-bold text-[#042C89]">Same plan, same price.</p>
-                  <p className="text-[8.5px] text-[#797A88] mt-0.5">
-                    Last {currentVenue || 'Wimbledon'} class: Tue 3 Nov.
-                  </p>
+                  {currentVenue && (
+                    <p className="text-[8.5px] text-[#797A88] mt-0.5">
+                      Your last {currentVenue} class runs until the new class begins.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -957,7 +896,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleTransferSubmit}
-                  className="w-full h-11 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-[13px] transition cursor-pointer flex items-center justify-center gap-1.5"
+                  className="w-full h-11 rounded-full bg-[#042C89] hover:bg-[#032066] disabled:opacity-60 text-white font-bold text-[13px] transition cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   {isSubmitting ? (
                     <>
@@ -1007,7 +946,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                 <div className="grid grid-cols-4 gap-2">
                   {firstDateOptions.map((item) => (
                     <button
-                      key={item.date}
+                      key={item.fullDate}
                       type="button"
                       onClick={() => setSelectedFirstDate(item.date)}
                       className={`py-2 px-1 rounded-xl border text-center transition cursor-pointer ${
@@ -1065,9 +1004,11 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                 </div>
                 <div className="text-xs">
                   <p className="font-bold text-[#042C89]">Same plan, same monthly fee.</p>
-                  <p className="text-[#042C89]/80 font-medium text-[11px]">
-                    {childName}&apos;s last {currentVenue} class runs until the new class begins.
-                  </p>
+                  {currentVenue && (
+                    <p className="text-[#042C89]/80 font-medium text-[11px]">
+                      {childName ? `${childName}'s last` : 'The last'} {currentVenue} class runs until the new class begins.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -1084,7 +1025,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleTransferSubmit}
-                  className="h-11 px-7 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-sm transition cursor-pointer flex items-center gap-2"
+                  className="h-11 px-7 rounded-full bg-[#042C89] hover:bg-[#032066] disabled:opacity-60 text-white font-bold text-sm transition cursor-pointer flex items-center gap-2"
                 >
                   {isSubmitting ? (
                     <>
@@ -1110,7 +1051,7 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
 
             {/* Heading & Subtitle */}
             <h3 className="text-[14px] sm:text-xl font-poppins font-bold text-[#042C89] text-center">
-              {childName}&apos;s class has moved
+              {childName ? `${childName}'s class has moved` : 'Your class has moved'}
             </h3>
             <p className="text-[9.5px] sm:text-xs text-[#797A88] text-center max-w-[260px] sm:max-w-none mx-auto mt-1 leading-tight">
               <span className="sm:hidden">
@@ -1121,86 +1062,92 @@ const TransferClassModal = ({ isOpen, onClose, booking, onSuccess }) => {
               </span>
             </p>
 
-            {/* ── MOBILE STEP 3 CARD ── */}
-            <div className="sm:hidden mt-3.5 mb-3.5 p-3 rounded-2xl border border-[#DCE4F2] bg-white flex items-center gap-3 text-left">
-              {/* Yellow date block */}
-              <div className="w-12 h-13 rounded-xl bg-[#FFDE14] flex flex-col items-center justify-center text-[#042C89] shrink-0">
-                <span className="text-[8.5px] font-bold uppercase tracking-wider">
-                  {selectedDateObj?.day || 'SAT'}
-                </span>
-                <span className="text-[17px] font-extrabold leading-none my-0.5">
-                  {selectedDateObj?.dayNum || '7'}
-                </span>
-                <span className="text-[7.5px] font-bold uppercase tracking-wider">
-                  {selectedDateObj?.month || 'NOV'}
-                </span>
-              </div>
+            {selectedClass && (
+              <>
+                {/* ── MOBILE STEP 3 CARD ── */}
+                <div className="sm:hidden mt-3.5 mb-3.5 p-3 rounded-2xl border border-[#DCE4F2] bg-white flex items-center gap-3 text-left">
+                  {/* Yellow date block */}
+                  {selectedDateObj && (
+                    <div className="w-12 h-13 rounded-xl bg-[#FFDE14] flex flex-col items-center justify-center text-[#042C89] shrink-0">
+                      <span className="text-[8.5px] font-bold uppercase tracking-wider">
+                        {selectedDateObj.day}
+                      </span>
+                      <span className="text-[17px] font-extrabold leading-none my-0.5">
+                        {selectedDateObj.dayNum}
+                      </span>
+                      <span className="text-[7.5px] font-bold uppercase tracking-wider">
+                        {selectedDateObj.month}
+                      </span>
+                    </div>
+                  )}
 
-              <div className="min-w-0">
-                <h4 className="text-[11.5px] font-poppins font-bold text-[#042C89] truncate">
-                  {selectedClass?.venue || 'Raynes Park'} · {selectedClass?.groupName || 'Beginners'}
-                </h4>
-                <p className="text-[9px] text-[#797A88] mt-0.5 truncate">
-                  {selectedClass?.shortAddress || selectedClass?.address || 'Taunton Avenue, SW20 0BH'}
-                </p>
-                <p className="text-[9.5px] font-bold text-[#042C89] mt-1 flex items-center gap-1">
-                  <Clock size={11} className="text-[#00A6E3] shrink-0" />
-                  <span>{selectedClass?.shortTime || 'Sat 9:00 - 10:00am'}</span>
-                </p>
-              </div>
-            </div>
-
-            {/* ── MOBILE STEP 3 ACTIONS ── */}
-            <div className="sm:hidden space-y-2">
-              <button
-                type="button"
-                onClick={handleAddToCalendar}
-                className="w-full h-10 rounded-full bg-[#EAF2FB] hover:bg-[#DDE9F8] text-[#042C89] font-bold text-[12px] flex items-center justify-center gap-1.5 transition cursor-pointer"
-              >
-                <Calendar size={14} className="text-[#042C89]" />
-                <span>Add to calendar</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleResetAndClose}
-                className="w-full h-11 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-[13px] transition cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-
-            {/* ── DESKTOP STEP 3 CARD & ACTION ── */}
-            <div className="hidden sm:block">
-              <div className={`mt-5 px-4 py-4 rounded-2xl border ${BORDER} bg-white text-left flex items-center gap-4`}>
-                <div className="w-14 h-16 rounded-xl bg-[#FFDE14] flex flex-col items-center justify-center text-[#042C89] shrink-0">
-                  <span className="text-[9px] uppercase tracking-wider font-extrabold">NEW</span>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#042C89] text-center px-1">
-                    {selectedFirstDate}
-                  </span>
+                  <div className="min-w-0">
+                    <h4 className="text-[11.5px] font-poppins font-bold text-[#042C89] truncate">
+                      {[selectedClass.venue, selectedClass.groupName].filter(Boolean).join(' · ')}
+                    </h4>
+                    <p className="text-[9px] text-[#797A88] mt-0.5 truncate">
+                      {selectedClass.shortAddress || selectedClass.address}
+                    </p>
+                    <p className="text-[9.5px] font-bold text-[#042C89] mt-1 flex items-center gap-1">
+                      <Clock size={11} className="text-[#00A6E3] shrink-0" />
+                      <span>{selectedClass.shortTime || selectedClass.time}</span>
+                    </p>
+                  </div>
                 </div>
 
-                <div className="min-w-0">
-                  <h4 className="text-sm font-poppins font-bold text-[#042C89]">
-                    {selectedClass.venue} · {selectedClass.className || 'Class'}
-                  </h4>
-                  <p className="text-xs text-[#797A88] font-medium mt-0.5">{selectedClass.address}</p>
-                  <p className="text-xs font-bold text-[#042C89] mt-1.5 flex items-center gap-1.5">
-                    <Clock size={12} className="text-[#00A6E3] shrink-0" />
-                    <span>{selectedClass.time}</span>
-                  </p>
+                {/* ── MOBILE STEP 3 ACTIONS ── */}
+                <div className="sm:hidden space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleAddToCalendar}
+                    className="w-full h-10 rounded-full bg-[#EAF2FB] hover:bg-[#DDE9F8] text-[#042C89] font-bold text-[12px] flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Calendar size={14} className="text-[#042C89]" />
+                    <span>Add to calendar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetAndClose}
+                    className="w-full h-11 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-[13px] transition cursor-pointer"
+                  >
+                    Done
+                  </button>
                 </div>
-              </div>
 
-              <div className="pt-5 flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleResetAndClose}
-                  className="w-full sm:w-auto h-11 px-8 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-sm transition cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-            </div>
+                {/* ── DESKTOP STEP 3 CARD & ACTION ── */}
+                <div className="hidden sm:block">
+                  <div className={`mt-5 px-4 py-4 rounded-2xl border ${BORDER} bg-white text-left flex items-center gap-4`}>
+                    <div className="w-14 h-16 rounded-xl bg-[#FFDE14] flex flex-col items-center justify-center text-[#042C89] shrink-0">
+                      <span className="text-[9px] uppercase tracking-wider font-extrabold">NEW</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#042C89] text-center px-1">
+                        {selectedFirstDate}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-poppins font-bold text-[#042C89]">
+                        {[selectedClass.venue, selectedClass.className].filter(Boolean).join(' · ')}
+                      </h4>
+                      <p className="text-xs text-[#797A88] font-medium mt-0.5">{selectedClass.address}</p>
+                      <p className="text-xs font-bold text-[#042C89] mt-1.5 flex items-center gap-1.5">
+                        <Clock size={12} className="text-[#00A6E3] shrink-0" />
+                        <span>{selectedClass.time}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleResetAndClose}
+                      className="w-full sm:w-auto h-11 px-8 rounded-full bg-[#042C89] hover:bg-[#032066] text-white font-bold text-sm transition cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
