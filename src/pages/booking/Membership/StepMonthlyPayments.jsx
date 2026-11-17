@@ -327,7 +327,7 @@ export function StepMonthlyPayments({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="bg-[#00D084] hover:bg-[#00b875] disabled:opacity-50 text-[#042C89] font-bold text-[15px] sm:text-[16px] w-[220px] sm:w-[260px] h-[52px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+              className="bg-[#00D084] hover:bg-[#00b875] disabled:opacity-50 text-[#042C89] font-bold text-[14px] sm:text-[16px] w-[180px] sm:w-[260px] h-[46px] sm:h-[52px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
             >
               {isSubmitting ? (
                 <>

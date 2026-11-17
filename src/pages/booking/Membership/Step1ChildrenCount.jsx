@@ -510,7 +510,7 @@ export function Step1ChildrenCount({
         <button
           type="button"
           onClick={handleContinueClick}
-          className="w-[240px] sm:w-[280px] min-h-[56px] sm:min-h-[60px] inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[16px] sm:text-[17px] font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+          className="w-[180px] sm:w-[260px] h-[46px] sm:h-[56px] inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-2.5 sm:py-3.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[15px] sm:text-[17px] font-bold transition-all shadow-xs cursor-pointer active:scale-95"
         >
           <span>Continue</span>
           <ArrowRight size={16} strokeWidth={2.5} />

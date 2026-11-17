@@ -584,7 +584,7 @@ export function Step7CheckAndPay({
             type="button"
             onClick={handleOpenPayment}
             disabled={!agreedToTerms || isSubmitting}
-            className="bg-[#00D084] hover:bg-[#00b875] disabled:opacity-50 text-[#042C89] min-h-[60px] font-bold text-xs sm:text-[17px] px-8 sm:px-9 py-3.5 rounded-full flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95"
+            className="bg-[#00D084] hover:bg-[#00b875] disabled:opacity-50 text-[#042C89] h-[46px] sm:h-[60px] font-bold text-[14px] sm:text-[17px] px-6 sm:px-9 py-2.5 sm:py-3.5 rounded-full flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95"
           >
             <span>Pay £{totalTodayFormatted} by card</span>
             <ArrowRight className="w-4 h-4 stroke-[2.5]" />

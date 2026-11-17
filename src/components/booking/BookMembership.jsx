@@ -397,7 +397,15 @@ const BookMembership = () => {
   const conversionToken =
     searchParams.get("token") ||
     searchParams.get("conversionToken") ||
-    searchParams.get("conversion_token");
+    searchParams.get("conversion_token") ||
+    location.state?.conversionToken ||
+    location.state?.token ||
+    location.state?.booking?.conversionToken ||
+    location.state?.booking?.conversion_token ||
+    (typeof window !== "undefined"
+      ? localStorage.getItem("conversionToken") || localStorage.getItem("conversion_token")
+      : null) ||
+    null;
   const urlVenueId = searchParams.get("venueId");
 
   const urlDateParam =
@@ -499,6 +507,13 @@ const BookMembership = () => {
     return t.getTime() + 24 * 60 * 60 * 1000 - Date.now() <= 0;
   });
 
+  // ── 24-Hour Offer Banner Visibility (Controlled dynamically by Conversation Token Verification API) ──
+  const is24HourOfferVisible = Boolean(
+    !tokenValidationLoading &&
+    tokenValidation &&
+    tokenValidation.valid === true
+  );
+
   const isLinkExpired = Boolean(
     conversionToken &&
       tokenValidation &&
@@ -507,9 +522,9 @@ const BookMembership = () => {
 
   const isTokenValid = Boolean(!isLinkExpired);
 
-  // Genuine reservation link: has createdAt and venue (from URL or selected)
+  // Genuine reservation link: active only when token verification API explicitly returns true
   const isReservedBookingFlow = Boolean(
-    hasDiscountParam && !reservationExpired && isTokenValid
+    is24HourOfferVisible && !reservationExpired
   );
 
   const bookingIdValid = true; // URL-provided booking ID in genuine reservation flow is valid
@@ -739,8 +754,10 @@ const BookMembership = () => {
     return opts;
   };
   const classOptions = buildClassOptions();
+  console.log('[BookMembership] conversionToken:', conversionToken);
 
   useEffect(() => {
+    console.log('[BookMembership] validateToken useEffect triggered with conversionToken:', conversionToken);
     if (!conversionToken) {
       setTokenValidation(null);
       return;
@@ -748,6 +765,7 @@ const BookMembership = () => {
 
     const validateToken = async () => {
       setTokenValidationLoading(true);
+      console.log('[BookMembership] Validating conversionToken with POST /api/parent/validate-token:', conversionToken);
       try {
         const myHeaders = new Headers();
         myHeaders.append("Content-Type", "application/json");
@@ -762,8 +780,12 @@ const BookMembership = () => {
           redirect: "follow",
         };
 
+        const cleanBase = (API_BASE_URL || "https://api.grabbite.com/").replace(/\/+$/, '') + '/';
+        const url = `${cleanBase}api/parent/validate-token`;
+        console.log('[BookMembership] Hitting validate-token url:', url);
+
         const response = await fetch(
-          `${API_BASE_URL}api/parent/validate-token`,
+          url,
           requestOptions,
         );
         const result = await response.json().catch(() => ({}));
@@ -776,13 +798,20 @@ const BookMembership = () => {
             typeof result?.valid === "boolean" ? result.valid : result?.status,
           );
 
+        console.log('[BookMembership] /api/parent/validate-token response:', {
+          status: response.status,
+          ok: response.ok,
+          isValid,
+          result,
+        });
+
         setTokenValidation({
           valid: isValid,
           message: result?.message || null,
           data: result,
         });
       } catch (err) {
-        console.error("Token validation failed:", err);
+        console.error("[BookMembership] Token validation failed:", err);
         setTokenValidation({
           valid: false,
           message: "Something went wrong validating this link.",
@@ -2118,9 +2147,9 @@ const BookMembership = () => {
             );
           })}
         </div>
-        {hasDiscountParam &&
+        {/* 24-Hour Special Offer Countdown Banner: ONLY visible when Conversation Token Verification API explicitly returns true */}
+        {is24HourOfferVisible &&
           !reservationExpired &&
-          isTokenValid &&
           (reservationTimeLeft !== null && reservationTimeLeft > 0 ? (
             (() => {
               const t = formatTimeLeft(reservationTimeLeft);
@@ -2159,7 +2188,7 @@ const BookMembership = () => {
             })()
           ) : null)}
 
-        {hasDiscountParam && reservationExpired && isTokenValid && (
+        {is24HourOfferVisible && reservationExpired && (
           <div className="mx-auto md:px-6 px-2 mt-4">
             <div className="bg-[#fff5f5] border border-[#feb2b2] text-[#c53030] rounded-[14px] px-5 py-3.5 flex items-center gap-2.5 font-semibold text-[14px]">
               <AlertTriangle size={18} />

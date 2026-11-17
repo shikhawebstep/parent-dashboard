@@ -353,14 +353,14 @@ export function Step3StartDate({
                 key={item.isoDate}
                 type="button"
                 onClick={() => setSelectedDate(item)}
-                className={`rounded-[16px] px-1 sm:px-2 min-h-[124px] py-3.5 sm:py-4 text-center transition-all cursor-pointer min-w-0 border ${
+                className={`rounded-[14px] sm:rounded-[16px] px-1 sm:px-2 min-h-[90px] sm:min-h-[120px] py-2.5 sm:py-4 text-center transition-all cursor-pointer min-w-0 border ${
                   isSelected
                     ? 'bg-[#042C89] border-[#042C89]'
                     : 'bg-white border-[#CFD6F3] hover:border-[#9FB0E8]'
                 }`}
               >
                 <div
-                  className={`text-[8px] sm:text-[12px] font-bold uppercase tracking-wide leading-none ${
+                  className={`text-[9px] sm:text-[12px] font-bold uppercase tracking-wide leading-none ${
                     isSelected ? 'text-white' : 'text-[#042C89]'
                   }`}
                 >
@@ -368,7 +368,7 @@ export function Step3StartDate({
                 </div>
 
                 <div
-                  className={`gasoek font-normal text-[24px] sm:text-[36px] leading-none my-3 ${
+                  className={`gasoek font-normal text-[24px] sm:text-[36px] leading-none my-1.5 sm:my-3 ${
                     isSelected ? 'text-[#FFE100]' : 'text-[#042C89]'
                   }`}
                 >
@@ -376,7 +376,7 @@ export function Step3StartDate({
                 </div>
 
                 <div
-                  className={`text-[8px] sm:text-[12px] font-bold leading-none ${
+                  className={`text-[9px] sm:text-[12px] font-bold leading-none ${
                     isSelected ? 'text-white' : 'text-[#042C89]'
                   }`}
                 >
@@ -480,7 +480,7 @@ export function Step3StartDate({
         <button
           type="button"
           onClick={onContinue}
-          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[17px] w-[200px] sm:w-[260px] h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[14px] sm:text-[17px] w-[160px] sm:w-[260px] h-[46px] sm:h-[56px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
         >
           <span>Continue</span>
           <ArrowRight className="w-3.5 h-3.5" />

@@ -85,13 +85,7 @@ export function MembershipPage() {
       searchParams.get('token') ||
       searchParams.get('conversionToken') ||
       searchParams.get('conversion_token') ||
-      location.state?.conversionToken ||
-      location.state?.token ||
-      location.state?.booking?.conversionToken ||
-      (typeof window !== 'undefined'
-        ? localStorage.getItem('conversionToken') || localStorage.getItem('conversion_token')
-        : null) ||
-      null
+      location.state?.conversionToken 
     );
   }, [searchParams, location.state]);
 
@@ -103,6 +97,80 @@ export function MembershipPage() {
         localStorage.setItem('parentToken', conversionToken);
       }
     }
+  }, [conversionToken]);
+
+  // ── Token validation state ──
+  const [tokenValidation, setTokenValidation] = useState(null);
+  const [tokenValidationLoading, setTokenValidationLoading] = useState(false);
+
+  useEffect(() => {
+    console.log('[MembershipPage] conversionToken in URL / state / storage:', conversionToken);
+    if (!conversionToken) {
+      setTokenValidation(null);
+      return;
+    }
+
+    const validateToken = async () => {
+      setTokenValidationLoading(true);
+      console.log('[MembershipPage] Validating conversionToken with POST /api/parent/validate-token:', conversionToken);
+      try {
+        const myHeaders = new Headers();
+        myHeaders.append("Content-Type", "application/json");
+        const token =
+          (typeof window !== "undefined"
+            ? localStorage.getItem("parentToken") || localStorage.getItem("token")
+            : null) || (conversionToken && conversionToken.startsWith("ey") ? conversionToken : "");
+        myHeaders.append("Authorization", `Bearer ${token || ""}`);
+
+        const raw = JSON.stringify({ conversionToken });
+
+        const requestOptions = {
+          method: "POST",
+          headers: myHeaders,
+          body: raw,
+          redirect: "follow",
+        };
+
+        const cleanBase = (import.meta.env.VITE_API_BASE_URL || "https://api.grabbite.com/").replace(/\/+$/, '') + '/';
+        const url = `${cleanBase}api/parent/validate-token`;
+        console.log('[MembershipPage] Hitting validate-token url:', url);
+
+        const response = await fetch(url, requestOptions);
+        const result = await response.json().catch(() => ({}));
+
+        // Trust `valid` explicitly when present. Only fall back to `status`
+        // if the API didn't return a `valid` field at all (e.g. older responses).
+        const isValid =
+          response.ok &&
+          Boolean(
+            typeof result?.valid === "boolean" ? result.valid : result?.status,
+          );
+
+        console.log('[MembershipPage] /api/parent/validate-token response:', {
+          status: response.status,
+          ok: response.ok,
+          isValid,
+          result,
+        });
+
+        setTokenValidation({
+          valid: isValid,
+          message: result?.message || null,
+          data: result,
+        });
+      } catch (err) {
+        console.error("[MembershipPage] Token validation failed:", err);
+        setTokenValidation({
+          valid: false,
+          message: "Something went wrong validating this link.",
+          data: null,
+        });
+      } finally {
+        setTokenValidationLoading(false);
+      }
+    };
+
+    validateToken();
   }, [conversionToken]);
 
   const bookingIdParam = searchParams.get('bookingId') || location.state?.bookingId || location.state?.booking?.id;
@@ -294,34 +362,39 @@ export function MembershipPage() {
   }, [conversionToken]);
 
   const effectiveOfferDate = urlDateParam || jwtDate;
-  const hasTokenAndDate = Boolean(conversionToken && effectiveOfferDate);
 
-  const hasDiscountParam = useMemo(() => {
-    if (!hasTokenAndDate) return false;
-    return true;
-  }, [hasTokenAndDate]);
+  // ── 24-Hour Offer Banner Visibility (Controlled dynamically by Conversation Token Verification API) ──
+  // The banner should ONLY be visible when the token verification API explicitly returns true
+  const is24HourOfferVisible = Boolean(
+    !tokenValidationLoading &&
+    tokenValidation &&
+    tokenValidation.valid === true
+  );
 
   const DURATION_24H_MS = 24 * 60 * 60 * 1000;
 
-  // Compute 24-hour expiry: starts only when token AND date are present in URL
+  // Compute 24-hour expiry: active only when token verification API explicitly returns true
   const deadlineMs = useMemo(() => {
-    if (!hasDiscountParam || !effectiveOfferDate) return null;
+    if (!is24HourOfferVisible) return null;
 
-    let t = new Date(effectiveOfferDate);
+    const baseDate = effectiveOfferDate || new Date().toISOString();
+    let t = new Date(baseDate);
     if (Number.isNaN(t.getTime())) {
       try {
-        t = new Date(decodeURIComponent(effectiveOfferDate));
+        t = new Date(decodeURIComponent(baseDate));
       } catch (_) {}
     }
-    if (Number.isNaN(t.getTime())) return null;
+    if (Number.isNaN(t.getTime())) {
+      return Date.now() + DURATION_24H_MS;
+    }
 
     return t.getTime() + DURATION_24H_MS;
-  }, [hasDiscountParam, effectiveOfferDate]);
+  }, [is24HourOfferVisible, effectiveOfferDate]);
 
   const trialCountdown = useOfferCountdown(deadlineMs);
 
-  // Discount is active ONLY when the URL contains the discount parameter AND timer is not expired
-  const isTrialOffer = Boolean(hasDiscountParam && !trialCountdown.expired);
+  // Discount is active ONLY when the token verification API explicitly returns true (and timer not expired)
+  const isTrialOffer = Boolean(is24HourOfferVisible && !trialCountdown?.expired);
   const isTransfer = Boolean(
     searchParams.get('transfer') === 'true' ||
     searchParams.get('type') === 'transfer'
@@ -860,8 +933,16 @@ export function MembershipPage() {
                 Find another class
               </button>
             </div>
-            {/* 24-Hour Special Offer Countdown Banner */}
-            {hasDiscountParam && (
+            {/* If token is invalid or expired according to validate-token API */}
+            {conversionToken && tokenValidation && tokenValidation.valid === false && (
+              <div className="mb-5 rounded-2xl bg-[#FFF5F5] border border-[#FEB2B2] p-4 flex items-center gap-3 text-[#C53030] text-[13px] sm:text-sm font-medium">
+                <span className="text-lg">⚠️</span>
+                <span>{tokenValidation?.message || "This booking link is invalid or has expired — please request a new one."}</span>
+              </div>
+            )}
+
+            {/* 24-Hour Special Offer Countdown Banner: ONLY visible when Conversation Token Verification API explicitly returns true */}
+            {is24HourOfferVisible && (
               trialCountdown?.expired ? (
                 <div className="mb-5 rounded-2xl bg-[#FFF5F5] border border-[#FEB2B2] p-4 flex items-center gap-3 text-[#C53030] text-[13px] sm:text-sm font-medium">
                   <span className="text-lg">⚠️</span>
@@ -892,9 +973,9 @@ export function MembershipPage() {
               )
             )}
 
-            <div className="flex justify-between items-start">
+            <div className="flex flex-col lg:flex-row gap-8 justify-between items-start">
               {/* Left Column: Progress Bar + Step Content */}
-              <div className="lg:w-[60%]">
+              <div className="w-full lg:w-[60%]">
                 {/* Progress bar + Back + Estimate */}
                 <div className="mb-6 sm:mb-8">
                   <div className="flex items-center justify-between mb-3.5 text-xs font-bold">
@@ -1034,7 +1115,7 @@ export function MembershipPage() {
               </div>
 
               {/* Right Column: Sticky Summary Sidebar */}
-              <div className="lg:w-[35%] lg:sticky lg:top-8">
+              <div className="w-full lg:w-[35%] lg:sticky lg:top-8">
                 <MembershipSidebar
                   venue={venue}
                   selectedClass={selectedClass}

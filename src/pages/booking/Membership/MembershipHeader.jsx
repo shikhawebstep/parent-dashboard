@@ -63,7 +63,7 @@ export function MembershipHeader({ onExit }) {
                 className="flex items-center gap-1.5 text-white bg-white/10 hover:bg-white/20 px-2.5 sm:px-3 py-1 rounded-full transition-all text-[11px] font-bold"
               >
                 <User className="w-3 h-3" />
-                <span>Parent Login</span>
+                <span>Samba Connect Login</span>
               </a>
 
               <div className="flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-full text-[11px] font-bold text-white">

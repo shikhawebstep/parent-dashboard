@@ -123,12 +123,12 @@ export function PaymentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs overflow-y-auto animate-fadeIn">
       {/* Click outside backdrop */}
       <div className="absolute inset-0" onClick={onClose} />
 
       {/* Modal Dialog */}
-      <div className="relative bg-white rounded-[28px] max-w-[500px] w-full p-6 sm:p-7 shadow-2xl z-10 animate-scaleUp max-h-[92vh] overflow-y-auto">
+      <div className="relative bg-white rounded-[22px] sm:rounded-[28px] max-w-[500px] w-full p-4 sm:p-7 shadow-2xl z-10 my-auto animate-scaleUp max-h-[92dvh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between mb-5">
           <div>

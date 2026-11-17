@@ -348,7 +348,7 @@ export function Step6StarterPack({
         </div>
 
         {/* 5 Size Tiles */}
-        <div className="grid grid-cols-5 gap-4">
+        <div className="grid grid-cols-5 gap-2 sm:gap-4">
           {SIZES.map((s) => {
             const isSelected = activeKitSize === s.id;
             return (
@@ -356,7 +356,7 @@ export function Step6StarterPack({
                 key={s.id}
                 type="button"
                 onClick={() => handleSelectSize(s.id)}
-                className={`rounded-[22px]  py-2.5 min-h-[90px] px-1 text-center transition-all cursor-pointer ${isSelected
+                className={`rounded-[14px] sm:rounded-[22px] py-1.5 sm:py-2.5 min-h-[58px] sm:min-h-[86px] px-0.5 sm:px-1 text-center transition-all cursor-pointer ${isSelected
                     ? 'border-2 border-[#0B2A8A] bg-[#E6F5FC]'
                     : 'border border-[#C9D3F0] bg-white hover:border-slate-400'
                   }`}
@@ -573,7 +573,7 @@ export function Step6StarterPack({
         <button
           type="button"
           onClick={onContinue}
-          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[17px] w-[200px] sm:w-[260px] h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[14px] sm:text-[17px] w-[160px] sm:w-[260px] h-[46px] sm:h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
         >
           <span>Continue</span>
           <ArrowRight className="w-3.5 h-3.5" />

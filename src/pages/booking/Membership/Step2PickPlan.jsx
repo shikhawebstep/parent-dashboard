@@ -159,7 +159,7 @@ export function Step2PickPlan({
       </div>
 
       {/* Plans Grid */}
-      <div className={`grid grid-cols-2 ${gridColsClass} gap-4 items-stretch pt-3`}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${gridColsClass} gap-4 items-stretch pt-3`}>
         {formattedPlans.map((plan) => {
           const isSelected = selectedPlan?.id === plan.id;
 
@@ -261,7 +261,7 @@ export function Step2PickPlan({
         <button
           type="button"
           onClick={onContinue}
-          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[13px] sm:text-[17px] w-[200px] sm:w-[260px] h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
+          className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[14px] sm:text-[17px] w-[160px] sm:w-[260px] h-[46px] sm:h-[56px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
         >
           <span>Continue</span>
           <ArrowRight className="w-3.5 h-3.5" />

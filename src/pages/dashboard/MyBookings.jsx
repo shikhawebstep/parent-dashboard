@@ -1433,35 +1433,35 @@ const MyBookings = () => {
                                         </div>
 
                                         {/* Right: Child + Coach + Action buttons (Desktop) */}
-                                        <div className="hidden lg:flex items-center gap-8 shrink-0">
+                                        <div className="hidden lg:flex items-center gap-6 xl:gap-8 shrink-0">
                                             {/* Child Column */}
-                                            <div className="min-w-[50px]">
+                                            <div className="w-[75px] xl:w-[90px] shrink-0">
                                                 <p className="text-[11.5px] font-bold text-[#797A88]">Child</p>
-                                                <p className="font-bold text-[16px] text-[#042C89] mt-0.5">
+                                                <p className="font-bold text-[15px] xl:text-[16px] text-[#042C89] mt-0.5 truncate">
                                                     {item.displayChildName}
                                                 </p>
                                             </div>
 
                                             {/* Coach Column */}
-                                            <div className="min-w-[90px]">
+                                            <div className="w-[125px] xl:w-[145px] shrink-0">
                                                 <p className="text-[11.5px] font-bold text-[#797A88]">Coach</p>
                                                 <div className="flex items-center gap-2 mt-0.5">
                                                     <span className="w-6 h-6 rounded-full bg-[#00A6E3] text-white text-[11px] font-black flex items-center justify-center shrink-0">
                                                         {item.displayCoachInitial}
                                                     </span>
-                                                    <span className="font-bold text-[16px] text-[#042C89]">
+                                                    <span className="font-bold text-[15px] xl:text-[16px] text-[#042C89] truncate">
                                                         {item.displayCoachName}
                                                     </span>
                                                 </div>
                                             </div>
 
-                                            {/* Action Buttons */}
-                                            <div className="flex items-center gap-3">
+                                            {/* Action Buttons Column */}
+                                            <div className="w-[260px] xl:w-[270px] shrink-0 flex items-center gap-2.5">
                                                 <a
                                                     href={`https://maps.google.com/?q=${encodeURIComponent(item.fullAddress || item.address || item.venueDisplayLine)}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="h-11 px-5 rounded-full bg-[#E3F3FC] hover:bg-[#d0ebfa] text-[#042C89] font-bold text-[13.5px] inline-flex items-center gap-2 transition whitespace-nowrap"
+                                                    className="h-11 px-4 xl:px-5 rounded-full bg-[#E3F3FC] hover:bg-[#d0ebfa] text-[#042C89] font-bold text-[13.5px] inline-flex items-center gap-2 transition whitespace-nowrap shrink-0"
                                                 >
                                                     <DirectionsDiamondIcon />
                                                     <span>Directions</span>
@@ -1471,7 +1471,7 @@ const MyBookings = () => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setCantMakeItModal({ open: true, booking: item })}
-                                                        className="h-11 px-5 rounded-full bg-white border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-[#F5F8FF] font-bold text-[13.5px] inline-flex items-center justify-center transition cursor-pointer whitespace-nowrap"
+                                                        className="h-11 px-4 xl:px-5 rounded-full bg-white border-[1.5px] border-[#042C89] text-[#042C89] hover:bg-[#F5F8FF] font-bold text-[13.5px] inline-flex items-center justify-center transition cursor-pointer whitespace-nowrap shrink-0"
                                                     >
                                                         Can’t make it
                                                     </button>

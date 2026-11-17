@@ -181,10 +181,10 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-fadeIn">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative bg-white rounded-[28px] max-w-[480px] w-full p-6 sm:p-7 shadow-2xl z-10 animate-scaleUp">
+      <div className="relative bg-white rounded-[22px] sm:rounded-[28px] max-w-[480px] w-full p-5 sm:p-7 shadow-2xl z-10 my-auto max-h-[90dvh] overflow-y-auto animate-scaleUp">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
