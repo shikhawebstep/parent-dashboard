@@ -18,7 +18,7 @@ const Middleware = ({ children }) => {
                 window.location.pathname.startsWith("/book-membership") ||
                 window.location.pathname.startsWith("/book-a-membership");
             const isHolidayCampHandoffRoute =
-                window.location.pathname.startsWith("/holiday-camps/booking") ||
+                window.location.pathname.startsWith("/holiday-camps") ||
                 window.location.pathname.startsWith("/book-camp");
             const hasHandoffCode = Boolean(searchParams.get("code"));
 

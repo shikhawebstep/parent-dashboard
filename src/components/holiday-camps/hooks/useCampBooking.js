@@ -321,6 +321,7 @@ export const useCampBooking = () => {
     const [isUniformLoading, setIsUniformLoading] = useState(false);
 
     useEffect(() => {
+        if (draftLoading) return;
         let isMounted = true;
         setIsUniformLoading(true);
         fetchHolidayUniformProduct()
@@ -340,7 +341,7 @@ export const useCampBooking = () => {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [draftLoading]);
 
     // Pricing
     const basePrice = selectedCamp?.price != null ? Number(selectedCamp.price) : BASE_CAMP_PRICE;

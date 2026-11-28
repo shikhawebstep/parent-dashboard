@@ -30,6 +30,9 @@ export const isTokenExpiredMessage = (msg, extra = '') => {
 export const handleTokenExpiredRedirect = () => {
   if (isRedirecting) return;
   if (window.location.pathname.startsWith('/auth/login')) return;
+  try {
+    if (new URLSearchParams(window.location.search).get('code')) return;
+  } catch (_) {}
 
   isRedirecting = true;
 
