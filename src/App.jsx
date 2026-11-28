@@ -24,6 +24,7 @@ import SetPassword from "./components/auth/SetPassword";
 import Detail from "./components/profile/see-details/Detail";
 import FreeTrialPage from "./pages/booking/FreeTrial";
 import WaitingListPage from "./pages/booking/WaitingList";
+import WaitingListConfirmedPage from "./pages/booking/WaitingList/WaitingListConfirmedPage";
 import OneToOneBookingForm from "./components/booking/OneToOneBooking";
 import MembershipPage from "./pages/booking/Membership";
 import FindAClassPage from "./pages/booking/FindAClass";
@@ -64,6 +65,8 @@ function App() {
                       <Route element={<LayoutRoute><FreeTrialPage /></LayoutRoute>}   path="/book-free-trial" />
                       <Route element={<LayoutRoute><FreeTrialPage /></LayoutRoute>}   path="/book-trial" />
                       <Route element={<LayoutRoute><WaitingListPage /></LayoutRoute>} path="/waiting-list" />
+                      <Route element={<LayoutRoute><WaitingListConfirmedPage /></LayoutRoute>} path="/waiting-list/confirmed" />
+                      <Route element={<LayoutRoute><WaitingListConfirmedPage /></LayoutRoute>} path="/holiday-waiting-list/confirmed" />
                       <Route element={<LayoutRoute><MembershipPage /></LayoutRoute>}  path="/book-membership" />
                       <Route element={<LayoutRoute><MembershipPage /></LayoutRoute>}  path="/book-a-membership" />
 

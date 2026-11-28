@@ -19,7 +19,9 @@ const Middleware = ({ children }) => {
                 window.location.pathname.startsWith("/book-a-membership");
             const isHolidayCampHandoffRoute =
                 window.location.pathname.startsWith("/holiday-camps") ||
-                window.location.pathname.startsWith("/book-camp");
+                window.location.pathname.startsWith("/book-camp") ||
+                window.location.pathname.startsWith("/waiting-list/confirmed") ||
+                window.location.pathname.startsWith("/holiday-waiting-list/confirmed");
             const hasHandoffCode = Boolean(searchParams.get("code"));
 
             // Allow /book-membership and /holiday-camps/booking through when ?code= is present so exchange-handoff can auto-login

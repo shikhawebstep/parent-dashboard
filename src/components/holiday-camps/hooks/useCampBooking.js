@@ -280,6 +280,28 @@ export const useCampBooking = () => {
                         } catch (_) {}
                     }
 
+                    const redirectFor =
+                        params.get('redirect_for') ||
+                        res?.data?.redirectFor ||
+                        paymentPreview?.serviceType;
+
+                    if (redirectFor === 'holiday_camp_waiting_list') {
+                        const wlParams = new URLSearchParams();
+                        const student0 = draft?.payload?.students?.[0] || draft?.students?.[0];
+                        const childName = student0
+                            ? `${student0.studentFirstName || student0.firstName || ''} ${student0.studentLastName || student0.lastName || ''}`.trim()
+                            : '';
+                        if (childName) wlParams.set('childName', childName);
+                        if (paymentPreview?.holidayCamp?.name) wlParams.set('campName', paymentPreview.holidayCamp.name);
+                        if (paymentPreview?.venue?.name) wlParams.set('venueName', paymentPreview.venue.name);
+                        if (admin?.email) wlParams.set('email', admin.email);
+                        const bookingId = params.get('booking_id') || res?.data?.holidayBookingId;
+                        if (bookingId) wlParams.set('booking_id', String(bookingId));
+                        const wlQs = wlParams.toString();
+                        navigate(wlQs ? `/holiday-waiting-list/confirmed?${wlQs}` : '/holiday-waiting-list/confirmed', { replace: true });
+                        return;
+                    }
+
                     await hydrateFromHolidayDraft(draft, admin, paymentPreview);
 
                     const nextParams = new URLSearchParams();
