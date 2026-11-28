@@ -131,11 +131,15 @@ export const useCampBooking = () => {
     const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const hydrateFromHolidayDraft = useCallback(async (draftPayload, adminData) => {
-        if (!draftPayload && !adminData) return;
-        const draftData = draftPayload?.draftData || draftPayload?.data || draftPayload || {};
-        const resolvedVenueId = draftData.venueId || draftData.campId;
-        const resolvedCampId = draftData.holidayCampId || resolvedVenueId;
+    const hydrateFromHolidayDraft = useCallback(async (draftPayload, adminData, paymentPreview = null) => {
+        if (!draftPayload && !adminData && !paymentPreview) return;
+        const draftData = draftPayload?.payload || draftPayload?.draftData || draftPayload?.data || draftPayload || {};
+        const resolvedVenueId = draftData.venueId || draftData.campId || paymentPreview?.venueId;
+        const resolvedCampId = draftData.holidayCampId || paymentPreview?.holidayCampId || resolvedVenueId;
+        const previewPrice = paymentPreview?.baseAmount ?? paymentPreview?.plan?.price;
+        const previewClassTime = paymentPreview?.classSchedule?.startTime && paymentPreview?.classSchedule?.endTime
+            ? `${paymentPreview.classSchedule.startTime} – ${paymentPreview.classSchedule.endTime}`
+            : undefined;
 
         if (resolvedCampId) {
             try {
@@ -146,8 +150,12 @@ export const useCampBooking = () => {
                         id: details.id || resolvedCampId,
                         venueId: details.venueId || resolvedVenueId || details.id,
                         holidayCampId: details.holidayCampId || resolvedCampId,
-                        paymentPlanId: draftData.paymentPlanId || details.paymentPlanId,
-                        classId: draftData.students?.[0]?.classScheduleId || details.classId,
+                        paymentPlanId: draftData.paymentPlanId || paymentPreview?.plan?.id || details.paymentPlanId,
+                        classId: draftData.students?.[0]?.classScheduleId || paymentPreview?.classId || details.classId,
+                        className: paymentPreview?.classSchedule?.className || details.className,
+                        time: previewClassTime || details.time,
+                        price: previewPrice != null ? Number(previewPrice) : details.price,
+                        name: paymentPreview?.venue?.name || details.name,
                     };
                     setSelectedCamp(campObj);
                     setCampDetails(details);
@@ -162,10 +170,18 @@ export const useCampBooking = () => {
                     id: resolvedCampId,
                     venueId: resolvedVenueId || resolvedCampId,
                     holidayCampId: resolvedCampId,
-                    paymentPlanId: draftData.paymentPlanId,
-                    classId: draftData.students?.[0]?.classScheduleId,
+                    paymentPlanId: draftData.paymentPlanId || paymentPreview?.plan?.id,
+                    classId: draftData.students?.[0]?.classScheduleId || paymentPreview?.classId,
+                    className: paymentPreview?.classSchedule?.className,
+                    time: previewClassTime,
+                    price: previewPrice != null ? Number(previewPrice) : BASE_CAMP_PRICE,
+                    name: paymentPreview?.venue?.name || paymentPreview?.holidayCamp?.name || 'Holiday Camp',
+                    area: paymentPreview?.venue?.area || '',
                 };
                 setSelectedCamp((prev) => prev || fallbackCamp);
+                try {
+                    sessionStorage.setItem('holiday_camp_selected', JSON.stringify(fallbackCamp));
+                } catch (_) {}
             }
         }
 
@@ -244,6 +260,7 @@ export const useCampBooking = () => {
                     const token = res?.token || res?.data?.token;
                     const admin = res?.data?.admin || res?.admin || res?.data?.parent;
                     const draft = res?.data?.draft || res?.draft || res?.data;
+                    const paymentPreview = res?.data?.paymentPreview || res?.paymentPreview || null;
 
                     if (token) {
                         localStorage.setItem('parentToken', token);
@@ -259,16 +276,21 @@ export const useCampBooking = () => {
 
                     if (draft) {
                         try {
-                            sessionStorage.setItem('holiday_camp_draft', JSON.stringify(draft));
+                            sessionStorage.setItem('holiday_camp_draft', JSON.stringify({ draft, paymentPreview }));
                         } catch (_) {}
                     }
 
-                    await hydrateFromHolidayDraft(draft, admin);
+                    await hydrateFromHolidayDraft(draft, admin, paymentPreview);
 
                     const nextParams = new URLSearchParams();
                     const resolvedShortCode = res?.data?.shortCode || draft?.shortCode || shortCodeFromUrl;
                     if (resolvedShortCode) nextParams.set('short_code', resolvedShortCode);
-                    const resolvedCampId = draft?.draftData?.holidayCampId || draft?.holidayCampId || campIdFromUrl;
+                    const resolvedCampId =
+                        draft?.payload?.holidayCampId ||
+                        draft?.draftData?.holidayCampId ||
+                        draft?.holidayCampId ||
+                        paymentPreview?.holidayCampId ||
+                        campIdFromUrl;
                     if (resolvedCampId) nextParams.set('campId', String(resolvedCampId));
                     const qs = nextParams.toString();
                     navigate(qs ? `${location.pathname}?${qs}` : location.pathname, { replace: true });
@@ -301,7 +323,8 @@ export const useCampBooking = () => {
         try {
             const savedDraft = sessionStorage.getItem('holiday_camp_draft');
             if (savedDraft) {
-                hydrateFromHolidayDraft(JSON.parse(savedDraft), null);
+                const parsed = JSON.parse(savedDraft);
+                hydrateFromHolidayDraft(parsed?.draft || parsed, null, parsed?.paymentPreview || null);
             } else if (!selectedCamp && campIdFromUrl) {
                 fetchHolidayCampById(campIdFromUrl)
                     .then((details) => {
