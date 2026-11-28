@@ -13,6 +13,18 @@ const Middleware = ({ children }) => {
 
             // ✅ include the query string, not just the path
             const currentPath = window.location.pathname + window.location.search;
+            const searchParams = new URLSearchParams(window.location.search);
+            const isBookMembershipRoute =
+                window.location.pathname.startsWith("/book-membership") ||
+                window.location.pathname.startsWith("/book-a-membership");
+            const hasHandoffCode = Boolean(searchParams.get("code"));
+
+            // Allow /book-membership through when ?code= is present so exchange-handoff can auto-login
+            if (isBookMembershipRoute && hasHandoffCode) {
+                clearPendingRedirectUrl();
+                setLoading(false);
+                return;
+            }
 
             if (!token) {
                 setPendingRedirectUrl(currentPath);

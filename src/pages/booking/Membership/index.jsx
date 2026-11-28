@@ -1,13 +1,17 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Clock, Check } from 'lucide-react';
+import { ArrowLeft, Clock, Check, AlertTriangle } from 'lucide-react';
 import { Container } from '../../../components/common/Container';
 import { VENUES_DATA } from '../../../data/findAClassData';
 import {
   fetchDynamicVenues,
   fetchClassById,
   fetchVenueByIdOrName,
-  bookMembership
+  bookMembership,
+  exchangeHandoff,
+  fetchMembershipDraftByCode,
+  updateMembershipDraft,
+  fetchMembershipPaymentPreview
 } from '../../../services/venueService';
 
 import { MembershipHeader } from './MembershipHeader';
@@ -45,6 +49,108 @@ const toVariantSize = (size) => {
   if (!size) return 'Small';
   const clean = String(size).trim().toUpperCase();
   return VARIANT_SIZE_MAP[clean] || size;
+};
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SHORT_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+const buildSelectedDateObj = (dateVal) => {
+  if (!dateVal) return null;
+  const raw = String(dateVal).trim();
+  let dateObj = null;
+  let cleanIso = '';
+
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const dmyMatch = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+
+  if (isoMatch) {
+    const y = parseInt(isoMatch[1], 10);
+    const m = parseInt(isoMatch[2], 10) - 1;
+    const d = parseInt(isoMatch[3], 10);
+    dateObj = new Date(y, m, d, 12, 0, 0);
+    cleanIso = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  } else if (dmyMatch) {
+    const d = parseInt(dmyMatch[1], 10);
+    const m = parseInt(dmyMatch[2], 10) - 1;
+    const y = parseInt(dmyMatch[3], 10);
+    dateObj = new Date(y, m, d, 12, 0, 0);
+    cleanIso = `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
+  } else {
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) {
+      dateObj = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0);
+      cleanIso = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+    }
+  }
+
+  if (!dateObj || Number.isNaN(dateObj.getTime())) return null;
+  const m = dateObj.getMonth();
+  const d = dateObj.getDate();
+  const y = dateObj.getFullYear();
+  const dayAbbr = SHORT_DAYS[dateObj.getDay()];
+  const dayName = FULL_DAYS[dateObj.getDay()];
+  const monthAbbr = SHORT_MONTHS[m];
+  const monthFull = FULL_MONTHS[m];
+  return {
+    isoDate: cleanIso,
+    dateObj,
+    dayAbbr,
+    dayNum: d,
+    monthAbbr,
+    monthFull,
+    year: y,
+    displayShort: `${dayAbbr} ${d} ${monthAbbr}`,
+    formattedDate: `${dayName} ${d} ${monthFull} ${y}`
+  };
+};
+
+const extractAllPaymentPlans = (venueObj, clsObj) => {
+  const fromGroups = (Array.isArray(venueObj?.paymentGroups) ? venueObj.paymentGroups : [])
+    .flatMap((g) => (Array.isArray(g?.paymentPlans) ? g.paymentPlans : []));
+  const directVenue = Array.isArray(venueObj?.paymentPlans) ? venueObj.paymentPlans : [];
+  const directCls = Array.isArray(clsObj?.paymentPlans) ? clsObj.paymentPlans : [];
+  const all = [...fromGroups, ...directVenue, ...directCls];
+  const seen = new Set();
+  return all.filter((p) => {
+    if (!p || p.id == null) return false;
+    const key = String(p.id);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+const normalizePlanItem = (p) => {
+  if (!p) return null;
+  const dur = Number(p.duration) || 1;
+  const totalPrice = Number(p.price ?? p.totalPrice ?? 0);
+  return {
+    id: p.id,
+    duration: dur,
+    title: p.title || `${dur} month${dur > 1 ? 's' : ''}`,
+    totalPrice,
+    price: totalPrice,
+    monthlyPrice: Number(p.monthlyPrice ?? totalPrice).toFixed(2),
+    priceLesson: p.priceLesson ? Number(p.priceLesson).toFixed(2) : null,
+    joiningFee: Number(p.joiningFee) || 0,
+    raw: p
+  };
+};
+
+const parseDraftPayload = (raw) => {
+  if (!raw) return null;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return typeof parsed === 'string' ? JSON.parse(parsed) : parsed;
+    } catch (e) {
+      console.warn('[MembershipPage] Failed to parse draft.payload string:', e);
+      return null;
+    }
+  }
+  return typeof raw === 'object' ? raw : null;
 };
 
 function useOfferCountdown(deadlineMs) {
@@ -275,7 +381,23 @@ export function MembershipPage() {
     };
   });
 
-  const { profile } = useProfile?.() || {};
+  const { profile, fetchProfileData, setProfile } = useProfile?.() || {};
+
+  // Cross-domain handoff & draft state
+  const codeFromUrl = searchParams.get('code');
+  const shortCodeFromUrl = searchParams.get('short_code') || searchParams.get('shortCode');
+  const [draftId, setDraftId] = useState(null);
+  const [shortCode, setShortCode] = useState(() => shortCodeFromUrl || null);
+  const [draftPlanId, setDraftPlanId] = useState(null);
+  const [draftVenueId, setDraftVenueId] = useState(null);
+  const [draftClassId, setDraftClassId] = useState(null);
+  const [draftEmergency, setDraftEmergency] = useState(null);
+  const [paymentPreview, setPaymentPreview] = useState(null);
+  const [draftLoading, setDraftLoading] = useState(() => Boolean(codeFromUrl || shortCodeFromUrl));
+  const [draftError, setDraftError] = useState(null);
+  const processedHandoffRef = useRef(null);
+  const hydratedShortCodeRef = useRef(null);
+  const lastDraftPayloadRef = useRef({});
 
   // Auto-sync profile to childrenData & parentData when profile loads from API
   useEffect(() => {
@@ -447,35 +569,38 @@ export function MembershipPage() {
   const [submitError, setSubmitError] = useState('');
   const [bookingResult, setBookingResult] = useState(null);
 
-  // Fetch dynamic venues & class details
+  // Fetch dynamic venues & class details (only for non-draft direct portal flow)
   useEffect(() => {
-    fetchDynamicVenues()
-      .then((dynamicVenues) => {
-        if (Array.isArray(dynamicVenues) && dynamicVenues.length > 0) {
-          const match = dynamicVenues.find(
-            (v) =>
-              String(v.id) === String(venueParam) ||
-              String(v.venueId) === String(venueParam) ||
-              (v.name && v.name.toLowerCase().includes(venueParam.toLowerCase()))
-          );
-          if (match) {
-            setVenue(match);
-            const plans =
-              match.paymentGroups?.[0]?.paymentPlans ||
-              match.raw?.paymentGroups?.[0]?.paymentPlans ||
-              [];
-            if (plans.length > 0) setPaymentPlans(plans);
-            const termList =
-              match.terms ||
-              match.termGroups?.[0]?.terms ||
-              [];
-            if (termList.length > 0) setTerms(termList);
-          }
-        }
-      })
-      .catch((err) => console.warn('Could not load dynamic venues in BookMembership:', err));
+    if (codeFromUrl || shortCodeFromUrl) return;
 
     if (venueParam) {
+      fetchDynamicVenues()
+        .then((dynamicVenues) => {
+          if (Array.isArray(dynamicVenues) && dynamicVenues.length > 0) {
+            const vpLower = String(venueParam).toLowerCase();
+            const match = dynamicVenues.find(
+              (v) =>
+                String(v.id) === String(venueParam) ||
+                String(v.venueId) === String(venueParam) ||
+                (vpLower && v.name && v.name.toLowerCase().includes(vpLower))
+            );
+            if (match) {
+              setVenue(match);
+              const plans =
+                match.paymentGroups?.[0]?.paymentPlans ||
+                match.raw?.paymentGroups?.[0]?.paymentPlans ||
+                [];
+              if (plans.length > 0) setPaymentPlans(plans);
+              const termList =
+                match.terms ||
+                match.termGroups?.[0]?.terms ||
+                [];
+              if (termList.length > 0) setTerms(termList);
+            }
+          }
+        })
+        .catch((err) => console.warn('Could not load dynamic venues in BookMembership:', err));
+
       fetchVenueByIdOrName(venueParam)
         .then((vData) => {
           if (vData) {
@@ -522,11 +647,11 @@ export function MembershipPage() {
         .catch((err) => console.warn('Could not load class by ID in BookMembership:', err))
         .finally(() => setIsLoadingClass(false));
     }
-  }, [venueParam, classIdParam]);
+  }, [venueParam, classIdParam, codeFromUrl, shortCodeFromUrl]);
 
-  // Fallback class loader if no classId in URL
+  // Fallback class loader if no classId in URL (skip during draft/handoff flow)
   useEffect(() => {
-    if (classIdParam || selectedClass) return;
+    if (codeFromUrl || shortCodeFromUrl || classIdParam || selectedClass) return;
     const fallbackId =
       venue?.schedule?.classes?.[0]?.classId ||
       venue?.schedule?.classes?.[0]?.id ||
@@ -555,7 +680,7 @@ export function MembershipPage() {
         })
         .catch((err) => console.warn('Could not load fallback class in BookMembership:', err));
     }
-  }, [venue, classIdParam, selectedClass]);
+  }, [venue, classIdParam, selectedClass, codeFromUrl, shortCodeFromUrl]);
 
   // Step sequence:
   // 1: children-count (Screenshot 1)
@@ -580,6 +705,411 @@ export function MembershipPage() {
 
   const [currentStep, setCurrentStep] = useState('children-count');
   const currentStepIdx = stepSequence.indexOf(currentStep);
+
+  // Hydrate booking state from draft + paymentPreview + optional admin object
+  const hydrateFromDraft = useCallback((draftObj, previewObj, adminObj) => {
+    const parsedPayload = parseDraftPayload(draftObj?.payload);
+    const payload = parsedPayload || (typeof draftObj === 'object' && draftObj ? draftObj : {});
+    console.log('[MembershipPage] Hydrating draft:', { draftObj, parsedPayload: payload, previewObj, adminObj });
+    lastDraftPayloadRef.current = payload;
+    if (draftObj?.id) setDraftId(draftObj.id);
+    if (draftObj?.shortCode) setShortCode(draftObj.shortCode);
+    if (previewObj) setPaymentPreview(previewObj);
+
+    const resolvedVenueId =
+      payload.venueId ?? draftObj?.venueId ?? previewObj?.venueId ?? null;
+    const resolvedClassId =
+      payload.classScheduleId ??
+      draftObj?.classScheduleId ??
+      payload.students?.[0]?.classScheduleId ??
+      payload.students?.[0]?.selectedClassId ??
+      null;
+    const resolvedPlanId =
+      payload.paymentPlanId ??
+      payload.planId ??
+      draftObj?.paymentPlanId ??
+      draftObj?.planId ??
+      previewObj?.paymentPlanId ??
+      previewObj?.planId ??
+      previewObj?.plan?.id ??
+      previewObj?.paymentPlan?.id ??
+      null;
+    const resolvedStartDate =
+      payload.startDate ??
+      draftObj?.startDate ??
+      payload.trialDate ??
+      draftObj?.trialDate ??
+      previewObj?.startDate ??
+      null;
+
+    if (resolvedVenueId) setDraftVenueId(resolvedVenueId);
+    if (resolvedClassId) setDraftClassId(resolvedClassId);
+    if (resolvedPlanId) setDraftPlanId(resolvedPlanId);
+
+    const total = Number(payload.totalStudents || draftObj?.totalStudents || payload.students?.length || 1);
+    setChildrenCount(Math.max(1, Math.min(4, total)));
+
+    if (Array.isArray(payload.students) && payload.students.length > 0) {
+      setChildrenData((prev) => {
+        const next = [...prev];
+        payload.students.forEach((s, idx) => {
+          if (idx >= next.length) return;
+          const dobParts = s.dateOfBirth ? String(s.dateOfBirth).split('T')[0].split('-') : [];
+          const genderLower = String(s.gender || '').toLowerCase();
+          const gender = genderLower.includes('girl') || genderLower.includes('female') ? 'Girl' : 'Boy';
+          const med = s.medicalInformation && s.medicalInformation !== 'None' && s.medicalInformation !== 'NA';
+          next[idx] = {
+            ...next[idx],
+            id: s.id || next[idx].id || '',
+            firstName: s.studentFirstName || s.firstName || '',
+            lastName: s.studentLastName || s.lastName || '',
+            dobYear: dobParts[0] || '',
+            dobMonth: dobParts[1] || '',
+            dobDay: dobParts[2] || '',
+            dateOfBirth: s.dateOfBirth || '',
+            age: Number(s.age) || null,
+            gender,
+            hasMedical: med ? 'Yes' : 'No',
+            medicalDetails: med ? s.medicalInformation : '',
+            starterPackSize: s.starterPackSize || next[idx].starterPackSize
+          };
+        });
+        return next;
+      });
+    }
+
+    const p0 = Array.isArray(payload.parents) ? payload.parents[0] : null;
+    if (p0 || adminObj) {
+      setParentData((prev) => ({
+        ...prev,
+        firstName: p0?.parentFirstName || adminObj?.firstName || prev.firstName || '',
+        lastName: p0?.parentLastName || adminObj?.lastName || prev.lastName || '',
+        email: p0?.parentEmail || adminObj?.email || prev.email || '',
+        phone: p0?.parentPhoneNumber || adminObj?.phoneNumber || prev.phone || '',
+        relationship: p0?.relationToChild || prev.relationship || 'Mum',
+        hearAbout: p0?.howDidYouHear || prev.hearAbout || 'Friend or family'
+      }));
+    }
+
+    if (payload.emergency) {
+      setDraftEmergency(payload.emergency);
+    }
+
+    if (resolvedStartDate) {
+      const builtDate = buildSelectedDateObj(resolvedStartDate);
+      if (builtDate) setSelectedDate(builtDate);
+    }
+
+    // Pre-hydrate starter pack choices if already saved on draft
+    if (payload.starterPackSize) {
+      setKitSize(payload.starterPackSize);
+    }
+    if (payload.starterPackDeliveryAddress) {
+      setDeliveryAddress({
+        postcode: payload.starterPackDeliveryAddress.postcode || '',
+        street: payload.starterPackDeliveryAddress.line1 || payload.starterPackDeliveryAddress.street || '',
+        city: payload.starterPackDeliveryAddress.city || ''
+      });
+    }
+
+    // Immediate fallback plan from paymentPreview until venue/class plans load
+    const previewPlan = previewObj?.plan || previewObj?.paymentPlan;
+    const previewPrice =
+      previewObj?.planPrice ??
+      previewObj?.monthlyPrice ??
+      previewObj?.price ??
+      previewPlan?.price;
+    if (previewPlan) {
+      setSelectedPlan((prev) => prev || normalizePlanItem({ id: resolvedPlanId ?? previewPlan.id, ...previewPlan }));
+    } else if (previewPrice != null && Number(previewPrice) > 0) {
+      setSelectedPlan((prev) =>
+        prev ||
+        normalizePlanItem({
+          id: resolvedPlanId,
+          duration: previewObj?.planDuration || 12,
+          price: Number(previewPrice),
+          priceLesson: previewObj?.priceLesson
+        })
+      );
+    }
+
+    // Fetch class & venue details so sidebar + plans + terms are complete
+    if (resolvedClassId) {
+      fetchClassById(resolvedClassId)
+        .then((cls) => {
+          if (!cls) return;
+          setSelectedClass(cls);
+          if (cls.venue) {
+            setVenue((prev) => ({
+              ...prev,
+              ...cls.venue,
+              name: cls.venue.name || prev?.name,
+              address: cls.venue.address || prev?.address
+            }));
+            const plans = extractAllPaymentPlans(cls.venue, cls);
+            if (plans.length > 0) {
+              setPaymentPlans(plans);
+              const matched = resolvedPlanId != null
+                ? plans.find((p) => Number(p.id) === Number(resolvedPlanId))
+                : null;
+              if (matched) {
+                setSelectedPlan(normalizePlanItem(matched));
+              }
+            }
+            const termList = [];
+            if (Array.isArray(cls.venue.termGroups)) {
+              cls.venue.termGroups.forEach((tg) => {
+                if (Array.isArray(tg?.terms)) termList.push(...tg.terms);
+              });
+            }
+            if (Array.isArray(cls.terms)) termList.push(...cls.terms);
+            if (Array.isArray(cls.venue.terms)) termList.push(...cls.venue.terms);
+            if (termList.length > 0) setTerms(termList);
+          }
+        })
+        .catch((err) => console.warn('Could not load draft class:', err));
+    } else if (resolvedVenueId) {
+      fetchVenueByIdOrName(resolvedVenueId)
+        .then((vData) => {
+          if (!vData) return;
+          setVenue((prev) => ({ ...prev, ...vData }));
+          const plans = extractAllPaymentPlans(vData, null);
+          if (plans.length > 0) {
+            setPaymentPlans(plans);
+            const matched = resolvedPlanId != null
+              ? plans.find((p) => Number(p.id) === Number(resolvedPlanId))
+              : null;
+            if (matched) {
+              setSelectedPlan(normalizePlanItem(matched));
+            }
+          }
+          const termList = vData.termGroups?.[0]?.terms || vData.terms || [];
+          if (termList.length > 0) setTerms(termList);
+        })
+        .catch((err) => console.warn('Could not load draft venue:', err));
+    }
+
+    setCurrentStep('starter-pack');
+
+    // Fetch server-computed pro-rata & Direct Debit schedule when paymentPreview wasn't returned
+    const hasPreviewProRata =
+      previewObj?.proRata?.amount != null || previewObj?.proRataAmount != null;
+    if (!hasPreviewProRata && resolvedVenueId && resolvedClassId && resolvedPlanId && resolvedStartDate) {
+      const isoStart = buildSelectedDateObj(resolvedStartDate)?.isoDate || String(resolvedStartDate).split('T')[0];
+      fetchMembershipPaymentPreview({
+        venueId: resolvedVenueId,
+        classId: resolvedClassId,
+        paymentPlanId: resolvedPlanId,
+        startDate: isoStart,
+        students: total
+      })
+        .then((previewData) => {
+          if (previewData) {
+            setPaymentPreview(previewData);
+          }
+        })
+        .catch((err) => console.warn('Could not load payment-preview during draft hydration:', err));
+    }
+  }, []);
+
+  // Match selectedPlan once paymentPlans load asynchronously
+  useEffect(() => {
+    if (!draftPlanId || !Array.isArray(paymentPlans) || paymentPlans.length === 0) return;
+    const matched = paymentPlans.find((p) => Number(p.id) === Number(draftPlanId));
+    if (matched) {
+      setSelectedPlan(normalizePlanItem(matched));
+    }
+  }, [draftPlanId, paymentPlans]);
+
+  // Compute paymentBreakdown whenever draft lands directly on starter-pack (skipping Step3StartDate)
+  useEffect(() => {
+    if (!selectedDate?.dateObj || !selectedPlan) return;
+    if (!shortCode && !draftId && paymentBreakdown?.planTotalPrice) return;
+
+    const duration = Number(selectedPlan?.duration) || 12;
+    const planTotalPrice = Number(selectedPlan?.totalPrice ?? selectedPlan?.raw?.price ?? selectedPlan?.price ?? 0);
+    const monthlyAmount = planTotalPrice > 0 ? planTotalPrice : 0;
+    const startMonth = selectedDate.dateObj.getMonth();
+    const startYear = selectedDate.dateObj.getFullYear();
+    const monthName = FULL_MONTHS[startMonth];
+
+    let sessionsThisMonth = 0;
+    const cursor = new Date(selectedDate.dateObj);
+    cursor.setHours(0, 0, 0, 0);
+    while (cursor.getMonth() === startMonth) {
+      sessionsThisMonth++;
+      cursor.setDate(cursor.getDate() + 7);
+    }
+    if (sessionsThisMonth === 0) sessionsThisMonth = 1;
+
+    const count = Number(childrenCount) || 1;
+    const singleMonthly = count > 0 ? monthlyAmount / count : monthlyAmount;
+    const baseLessonPrice =
+      paymentPreview?.plan?.priceLesson != null
+        ? Number(paymentPreview.plan.priceLesson)
+        : (selectedPlan?.priceLesson ? Number(selectedPlan.priceLesson) : singleMonthly / 4);
+    const singleProRata = Math.min(sessionsThisMonth * baseLessonPrice, singleMonthly);
+    const totalProRata = Number(Math.min(singleProRata * count, monthlyAmount || Infinity).toFixed(2));
+    const nextMonthIdx = (startMonth + 1) % 12;
+
+    const previewProRataRaw = paymentPreview?.proRata?.amount ?? paymentPreview?.proRataAmount;
+    const resolvedPreviewProRata =
+      previewProRataRaw != null && !Number.isNaN(Number(previewProRataRaw))
+        ? Number(previewProRataRaw)
+        : totalProRata;
+
+    const resolvedFirstPay =
+      paymentPreview?.firstPayment?.amount ??
+      paymentPreview?.recurring?.amount ??
+      monthlyAmount;
+
+    setPaymentBreakdown({
+      sessionsLeft: paymentPreview?.proRata?.remainingSessions ?? sessionsThisMonth,
+      monthName: paymentPreview?.proRata?.month || monthName,
+      perSession: baseLessonPrice.toFixed(2),
+      singlePerSession: baseLessonPrice.toFixed(2),
+      totalPerSession: (baseLessonPrice * count).toFixed(2),
+      singleProRata: singleProRata.toFixed(2),
+      proratedAmount: resolvedPreviewProRata.toFixed(2),
+      proRataAmount: resolvedPreviewProRata,
+      nextMonthDirectDebit: paymentPreview?.firstPayment?.formattedDate || `1 ${SHORT_MONTHS[nextMonthIdx]}`,
+      monthlyPrice: Number(resolvedFirstPay || monthlyAmount).toFixed(2),
+      planTotalPrice: Number.isInteger(planTotalPrice) ? String(planTotalPrice) : planTotalPrice.toFixed(2),
+      duration: paymentPreview?.recurring?.totalDurationMonths ?? paymentPreview?.plan?.duration ?? duration,
+      count
+    });
+  }, [selectedDate, selectedPlan, childrenCount, paymentPreview, shortCode, draftId]);
+
+  // Cross-domain handoff (?code=) OR Draft resume (?short_code=) on mount
+  useEffect(() => {
+    if (!codeFromUrl && !shortCodeFromUrl) {
+      setDraftLoading(false);
+      return;
+    }
+
+    const handleDraftFlow = async () => {
+      if (codeFromUrl) {
+        // Prevent double-calling single-use handoff code in React StrictMode
+        if (processedHandoffRef.current === codeFromUrl) return;
+        processedHandoffRef.current = codeFromUrl;
+
+        setDraftLoading(true);
+        setDraftError(null);
+        // Clear any stale previous session before exchanging new handoff code
+        localStorage.removeItem('parentToken');
+        localStorage.removeItem('token');
+        localStorage.removeItem('parentData');
+        if (typeof setProfile === 'function') setProfile(null);
+
+        try {
+          const res = await exchangeHandoff({
+            code: codeFromUrl,
+            shortCode: shortCodeFromUrl || undefined
+          });
+
+          if (res?.token) {
+            localStorage.setItem('parentToken', res.token);
+            localStorage.setItem('token', res.token);
+          }
+          if (res?.data?.admin) {
+            localStorage.setItem('parentData', JSON.stringify(res.data.admin));
+            if (res.data.admin.email) {
+              localStorage.setItem('parentEmail', res.data.admin.email);
+            }
+          }
+
+          if (typeof fetchProfileData === 'function') {
+            fetchProfileData();
+          }
+
+          const resolvedShortCode =
+            res?.data?.shortCode || res?.data?.draft?.shortCode || shortCodeFromUrl;
+          if (resolvedShortCode) {
+            setShortCode(resolvedShortCode);
+            hydratedShortCodeRef.current = resolvedShortCode;
+          }
+
+          hydrateFromDraft(
+            res?.data?.draft || res?.data,
+            res?.data?.paymentPreview || res?.data?.draft?.paymentPreview || res?.paymentPreview,
+            res?.data?.admin
+          );
+
+          if (resolvedShortCode) {
+            navigate(`${location.pathname}?short_code=${encodeURIComponent(resolvedShortCode)}`, {
+              replace: true
+            });
+          }
+        } catch (err) {
+          console.error('[MembershipPage] exchange-handoff failed:', err);
+          if (err?.status === 410) {
+            setDraftError({
+              type: 'expired',
+              message: err?.message || 'Your booking session has expired. Please start a new booking.'
+            });
+          } else if (err?.status === 401) {
+            const target = shortCodeFromUrl
+              ? `/book-membership?short_code=${encodeURIComponent(shortCodeFromUrl)}`
+              : '/book-membership';
+            window.location.replace(`/auth/login?redirect=${encodeURIComponent(target)}`);
+            return;
+          } else {
+            setDraftError({
+              type: 'error',
+              message: err?.message || 'Unable to load your booking session. Please try again.'
+            });
+          }
+        } finally {
+          setDraftLoading(false);
+        }
+        return;
+      }
+
+      // Case 2: Only ?short_code= present (already logged in + refresh)
+      if (shortCodeFromUrl) {
+        if (
+          hydratedShortCodeRef.current === shortCodeFromUrl ||
+          processedHandoffRef.current === `short:${shortCodeFromUrl}`
+        ) {
+          setDraftLoading(false);
+          return;
+        }
+        processedHandoffRef.current = `short:${shortCodeFromUrl}`;
+
+        setDraftLoading(true);
+        setDraftError(null);
+        try {
+          const res = await fetchMembershipDraftByCode(shortCodeFromUrl);
+          hydratedShortCodeRef.current = shortCodeFromUrl;
+          hydrateFromDraft(
+            res?.data?.draft || res?.data,
+            res?.data?.paymentPreview || res?.data?.draft?.paymentPreview || res?.paymentPreview
+          );
+        } catch (err) {
+          console.error('[MembershipPage] fetchMembershipDraftByCode failed:', err);
+          if (err?.status === 410) {
+            setDraftError({
+              type: 'expired',
+              message: err?.message || 'Your booking session has expired. Please start a new booking.'
+            });
+          } else if (err?.status === 401) {
+            const target = `/book-membership?short_code=${encodeURIComponent(shortCodeFromUrl)}`;
+            window.location.replace(`/auth/login?redirect=${encodeURIComponent(target)}`);
+            return;
+          } else {
+            setDraftError({
+              type: 'error',
+              message: err?.message || 'Unable to load your saved booking.'
+            });
+          }
+        } finally {
+          setDraftLoading(false);
+        }
+      }
+    };
+
+    handleDraftFlow();
+  }, [codeFromUrl, shortCodeFromUrl, hydrateFromDraft, navigate, location.pathname, fetchProfileData, setProfile]);
 
   const goToNextStep = () => {
     if (currentStepIdx < stepSequence.length - 1) {
@@ -677,7 +1207,7 @@ export function MembershipPage() {
     setSubmitError('');
 
     try {
-      const venueId = Number(venue?.venueId || venue?.id) || 0;
+      const venueId = Number(venue?.venueId || venue?.id || draftVenueId) || 0;
       const trialDate = selectedDate?.isoDate || '';
       const totalStudents = childrenCount || 1;
 
@@ -716,22 +1246,31 @@ export function MembershipPage() {
             ? Number(cardPaymentDetails.deliveryFee)
             : 3.99);
 
+      const isWebsiteDraft = Boolean(shortCode || draftId);
+      const topClassScheduleId = Number(
+        selectedClass?.id || selectedClass?.classScheduleId || draftClassId || venue?.schedule?.classes?.[0]?.classId || 0
+      );
+
       const students = childrenData.slice(0, childrenCount).map((c, idx) => {
         const y = c.dobYear || '';
         const m = c.dobMonth ? String(c.dobMonth).padStart(2, '0') : '';
         const d = c.dobDay ? String(c.dobDay).padStart(2, '0') : '';
         const dateOfBirth = y && m && d ? `${y}-${m}-${d}` : (c.dateOfBirth || '');
 
-        let gender = 'male';
+        let gender = isWebsiteDraft ? 'Male' : 'male';
         if (c.gender) {
           const gLower = c.gender.toLowerCase();
-          if (gLower.includes('girl') || gLower.includes('female')) gender = 'female';
+          if (gLower.includes('girl') || gLower.includes('female')) {
+            gender = isWebsiteDraft ? 'Female' : 'female';
+          }
         }
 
         const medicalInformation =
-          c.hasMedical === 'Yes' && c.medicalDetails ? c.medicalDetails : (c.medicalInformation || 'NA');
+          c.hasMedical === 'Yes' && c.medicalDetails
+            ? c.medicalDetails
+            : (c.medicalInformation || (isWebsiteDraft ? 'None' : 'NA'));
         const classScheduleId = Number(
-          selectedClass?.id || selectedClass?.classScheduleId || venue?.schedule?.classes?.[0]?.classId || 0
+          selectedClass?.id || selectedClass?.classScheduleId || draftClassId || venue?.schedule?.classes?.[0]?.classId || 0
         );
 
         const childKit = kitsData?.[idx] || kitsData?.find((k) => k.childIndex === idx);
@@ -750,6 +1289,7 @@ export function MembershipPage() {
           age: Number(c.age) || undefined,
           gender,
           medicalInformation,
+          ...(isWebsiteDraft ? { selectedClassId: classScheduleId } : {}),
           classScheduleId,
           id: c.id !== undefined && c.id !== null ? String(c.id) : '',
           starterPackSize: studentKitSize,
@@ -760,9 +1300,10 @@ export function MembershipPage() {
       const fullParentPhone = formatInternationalPhone(parentData.phone || '', '+44');
 
       let relation = (parentData.relationship || '').toLowerCase();
-      if (relation.includes('mum') || relation.includes('mom')) relation = 'mother';
-      else if (relation.includes('dad')) relation = 'father';
-      else if (!['mother', 'father', 'guardian'].includes(relation)) relation = 'guardian';
+      if (relation.includes('mum') || relation.includes('mom')) relation = isWebsiteDraft ? 'Mother' : 'mother';
+      else if (relation.includes('dad')) relation = isWebsiteDraft ? 'Father' : 'father';
+      else if (!['mother', 'father', 'guardian'].includes(relation)) relation = isWebsiteDraft ? 'Guardian' : 'guardian';
+      else if (isWebsiteDraft) relation = relation.charAt(0).toUpperCase() + relation.slice(1);
 
       const REASON_MAP = {
         confidence: 'To build their confidence',
@@ -786,7 +1327,7 @@ export function MembershipPage() {
         }
       ];
 
-      const emergency = {
+      const emergency = draftEmergency || {
         sameAsAbove: true,
         emergencyFirstName: parentData.firstName || '',
         emergencyLastName: parentData.lastName || '',
@@ -810,12 +1351,15 @@ export function MembershipPage() {
         Number(selectedPlan?.monthlyPrice || selectedPlan?.totalPrice || selectedPlan?.price || 0) || Infinity
       );
 
+      const previewProRataAmt = paymentPreview?.proRata?.amount ?? paymentPreview?.proRataAmount;
       const resolvedProRataAmount = Number(
-        cardPaymentDetails?.proRataAmount !== undefined && cardPaymentDetails?.proRataAmount !== null
-          ? cardPaymentDetails.proRataAmount
-          : (cardPaymentDetails?.sessionsTotal !== undefined && cardPaymentDetails?.sessionsTotal !== null
-              ? cardPaymentDetails.sessionsTotal
-              : (paymentBreakdown?.proRataAmount ?? paymentBreakdown?.proratedAmount ?? computedProRata ?? 0))
+        previewProRataAmt !== undefined && previewProRataAmt !== null
+          ? previewProRataAmt
+          : (cardPaymentDetails?.proRataAmount !== undefined && cardPaymentDetails?.proRataAmount !== null
+              ? cardPaymentDetails.proRataAmount
+              : (cardPaymentDetails?.sessionsTotal !== undefined && cardPaymentDetails?.sessionsTotal !== null
+                  ? cardPaymentDetails.sessionsTotal
+                  : (paymentBreakdown?.proRataAmount ?? paymentBreakdown?.proratedAmount ?? computedProRata ?? 0)))
       );
 
       const combinedPaymentDetails = {
@@ -836,8 +1380,40 @@ export function MembershipPage() {
         proratedAmount: resolvedProRataAmount
       };
 
+      const resolvedMonthlyPlanPrice = Number(
+        paymentPreview?.recurring?.amount ||
+        paymentPreview?.firstPayment?.amount ||
+        selectedPlan?.monthlyPrice ||
+        (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0) ||
+        paymentPreview?.monthlyPrice ||
+        paymentPreview?.planPrice ||
+        paymentPreview?.price ||
+        0
+      );
+
+      const firstPaymentAmt = Number(
+        paymentPreview?.firstPayment?.amount ||
+        resolvedMonthlyPlanPrice ||
+        resolvedProRataAmount ||
+        todayPaidAmount ||
+        cardPaymentDetails?.totalPaid ||
+        0
+      );
+
+      if (!(resolvedMonthlyPlanPrice > 0)) {
+        setSubmitError('Plan price could not be determined. Please refresh the page or re-select your plan.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const unitStarterPack = isTransfer
+        ? 0
+        : Number((resolvedStarterPackAmount / totalStudents).toFixed(2));
+
       const payload = {
+        ...(isWebsiteDraft ? { ...(shortCode ? { shortCode } : {}), ...(draftId ? { draftId } : {}) } : {}),
         venueId,
+        ...(isWebsiteDraft ? { classScheduleId: topClassScheduleId } : {}),
         conversionToken: conversionToken || null,
         bookingId: bookingIdParam ? Number(bookingIdParam) : undefined,
         id: bookingIdParam ? Number(bookingIdParam) : undefined,
@@ -849,9 +1425,13 @@ export function MembershipPage() {
         totalStudents,
         students,
         parents,
-        starterPack: resolvedStarterPackAmount,
+        starterPack: isWebsiteDraft ? unitStarterPack : resolvedStarterPackAmount,
+        starterPackSize: resolvedPrimarySize,
+        starterPackPrice: resolvedStarterPackAmount,
         discountId: resolvedDiscountId,
         deliveryFee: deliveryFeeAmount,
+        proRataAmount: resolvedProRataAmount,
+        firstPaymentAmount: firstPaymentAmt,
         starterPackDeliveryAddress: {
           line1: deliveryAddress?.street || deliveryAddress?.line1 || '',
           city: deliveryAddress?.city || '',
@@ -859,16 +1439,21 @@ export function MembershipPage() {
           country: 'United Kingdom'
         },
         emergency,
-        paymentPlanId: Number(selectedPlan?.id) || undefined,
+        paymentPlanId: Number(selectedPlan?.id || draftPlanId) || undefined,
         payment: {
-          paymentType: 'bank',
+          paymentType: isWebsiteDraft
+            ? (directDebitData?.paymentType || paymentPreview?.paymentType || 'accesspaysuite')
+            : 'bank',
           firstName: ddFirstName,
           lastName: ddLastName,
+          accountHolderName: directDebitData?.accountHolderName || `${parentData.firstName || ''} ${parentData.lastName || ''}`.trim(),
+          accountNumber: directDebitData?.accountNumber || '',
+          branchCode: (directDebitData?.sortCode || '').replace(/\D/g, ''),
           account_number: directDebitData?.accountNumber || '',
           branch_code: (directDebitData?.sortCode || '').replace(/\D/g, ''),
           account_holder_name: directDebitData?.accountHolderName || `${parentData.firstName || ''} ${parentData.lastName || ''}`.trim(),
           authorise: directDebitData?.authorise ?? true,
-          price: Number(selectedPlan?.monthlyPrice || (selectedPlan?.price && selectedPlan.duration ? selectedPlan.price / selectedPlan.duration : 0)),
+          price: resolvedMonthlyPlanPrice,
           proRataAmount: resolvedProRataAmount,
           totalPaid: Number(todayPaidAmount || cardPaymentDetails?.totalPaid || 0),
           discountId: resolvedDiscountId,
@@ -892,12 +1477,77 @@ export function MembershipPage() {
       goToNextStep();
     } catch (err) {
       console.error('Error booking membership:', err);
+      if (err?.status === 410) {
+        setDraftError({
+          type: 'expired',
+          message: err?.message || 'Your booking session has expired. Please start a new booking.'
+        });
+        return;
+      }
       const errorMsg = err?.message || 'Membership booking failed. Please check your bank details and try again.';
       setSubmitError(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // Persist Starter Pack choice to draft (non-blocking) when advancing from Step6StarterPack
+  const handleStarterPackContinue = () => {
+    if (draftId) {
+      const resolvedSize = toVariantSize(kitSize || kitsData?.[0]?.kitSize || 'Small');
+      const starterPackPrice = isTransfer ? 0 : Number((89.99 * (childrenCount || 1)).toFixed(2));
+      updateMembershipDraft(draftId, {
+        ...lastDraftPayloadRef.current,
+        starterPack: !isTransfer,
+        starterPackSize: resolvedSize,
+        starterPackPrice,
+        starterPackDeliveryAddress: {
+          line1: deliveryAddress?.street || deliveryAddress?.line1 || '',
+          city: deliveryAddress?.city || '',
+          postcode: deliveryAddress?.postcode || '',
+          country: 'United Kingdom'
+        }
+      }).catch((err) => console.warn('Optional draft starterPack sync skipped:', err));
+    }
+    goToNextStep();
+  };
+
+  if (draftLoading) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-10 h-10 border-4 border-[#042C89] border-t-transparent rounded-full animate-spin mb-4" />
+        <h2 className="text-lg font-bold text-[#042C89]">Loading your booking...</h2>
+        <p className="text-sm text-[#64748B] mt-1">Signing you in and restoring your selected class details.</p>
+      </div>
+    );
+  }
+
+  if (draftError) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-[24px] border border-[#E2E8F0] p-6 sm:p-8 text-center shadow-sm space-y-4">
+          <div className="w-12 h-12 rounded-full bg-[#FFF5F5] text-[#C53030] flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold text-[#042C89]">
+            {draftError.type === 'expired' ? 'Booking Session Expired' : 'Unable to Resume Booking'}
+          </h2>
+          <p className="text-sm text-[#64748B] leading-relaxed">
+            {draftError.message}
+          </p>
+          <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              type="button"
+              onClick={() => navigate('/booking')}
+              className="px-6 py-3 rounded-full bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-sm cursor-pointer transition"
+            >
+              Start Booking Again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans">
@@ -1074,7 +1724,7 @@ export function MembershipPage() {
                     setDeliveryAddress={setDeliveryAddress}
                     isTransfer={isTransfer}
                     isTrialOffer={isTrialOffer}
-                    onContinue={goToNextStep}
+                    onContinue={handleStarterPackContinue}
                     onBack={goToPrevStep}
                   />
                 )}

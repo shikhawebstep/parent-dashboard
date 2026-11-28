@@ -78,14 +78,17 @@ const Header = ({ onMenuClick }) => {
 
   const { profile, fetchProfileData } = useProfile();
 
-  // Load profile data dynamically if not already available
+  // Load profile data dynamically if not already available (defer while cross-domain ?code= handoff is in flight)
   const hasRequestedProfile = useRef(false);
   useEffect(() => {
+    const hasHandoffCode = new URLSearchParams(location.search).has("code");
+    if (hasHandoffCode) return;
+
     if (!profile && !hasRequestedProfile.current && typeof fetchProfileData === "function") {
       hasRequestedProfile.current = true;
       fetchProfileData();
     }
-  }, [profile, fetchProfileData]);
+  }, [profile, fetchProfileData, location.search]);
 
   // Keep the date dynamically updated
   useEffect(() => {
@@ -102,7 +105,7 @@ const Header = ({ onMenuClick }) => {
     } catch {
       return null;
     }
-  }, []);
+  }, [profile, location.search]);
 
   const currentUserId =
     profile?._id ||

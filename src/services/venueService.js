@@ -856,6 +856,7 @@ export async function bookMembership(payload) {
   }
 
   const isStartMembership = Boolean(payload.bookingId || payload.isTrialConversion);
+  const isDraftCheckout = Boolean(payload.shortCode || payload.draftId);
   const method = isStartMembership ? 'PUT' : 'POST';
   const resolvedConversionToken =
     payload.conversionToken ||
@@ -886,11 +887,13 @@ export async function bookMembership(payload) {
 
   const defaultStarterPackPrice = payload.isTrialOffer ? 44.99 : 89.99;
   const calculatedStarterPackAmount = Number(
-    payload.starterPack !== undefined && payload.starterPack !== null
-      ? payload.starterPack
-      : payload.starterPackTotal !== undefined && payload.starterPackTotal !== null
-        ? payload.starterPackTotal
-        : (defaultStarterPackPrice * (payload.totalStudents || payload.students?.length || 1))
+    payload.starterPackPrice !== undefined && payload.starterPackPrice !== null
+      ? payload.starterPackPrice
+      : payload.starterPack !== undefined && payload.starterPack !== null && typeof payload.starterPack !== 'boolean'
+        ? payload.starterPack
+        : payload.starterPackTotal !== undefined && payload.starterPackTotal !== null
+          ? payload.starterPackTotal
+          : (defaultStarterPackPrice * (payload.totalStudents || payload.students?.length || 1))
   );
 
   const resolvedProRataAmount = Number(
@@ -907,7 +910,113 @@ export async function bookMembership(payload) {
       : (payload.isTransfer ? 0 : 3.99)
   );
 
-  const enrichedPayload = {
+  const resolvedClassScheduleId = Number(
+    payload.classScheduleId ||
+    payload.students?.[0]?.classScheduleId ||
+    payload.students?.[0]?.selectedClassId ||
+    0
+  );
+
+  const totalCount = Number(payload.totalStudents || payload.students?.length || 1);
+  const perChildStarterPack = payload.isTransfer
+    ? 0
+    : (typeof payload.starterPack === 'number'
+        ? payload.starterPack
+        : Number((calculatedStarterPackAmount / totalCount).toFixed(2)));
+
+  const enrichedPayload = isDraftCheckout
+    ? {
+        ...(payload.shortCode ? { shortCode: payload.shortCode } : {}),
+        ...(payload.draftId ? { draftId: payload.draftId } : {}),
+        venueId: Number(payload.venueId),
+        classScheduleId: resolvedClassScheduleId,
+        paymentPlanId: Number(payload.paymentPlanId),
+        startDate: payload.startDate,
+        totalStudents: totalCount,
+        starterPack: perChildStarterPack,
+        starterPackSize: payload.starterPackSize || resolvedStarterPackSize,
+        starterPackPrice: calculatedStarterPackAmount,
+        starterPackDeliveryAddress: payload.starterPackDeliveryAddress || {
+          line1: payload.deliveryAddress?.street || payload.deliveryAddress?.line1 || payload.payment?.line1 || '',
+          city: payload.deliveryAddress?.city || payload.payment?.city || '',
+          postcode: payload.deliveryAddress?.postcode || payload.payment?.postalCode || '',
+          country: 'United Kingdom'
+        },
+        proRataAmount: resolvedProRataAmount,
+        firstPaymentAmount: Number(
+          payload.firstPaymentAmount ??
+          payload.payment?.price ??
+          resolvedProRataAmount ??
+          0
+        ),
+        deliveryFee: resolvedDeliveryFee,
+        ...(payload.discountId ? { discountId: payload.discountId } : {}),
+        ...(payload.discountCode ? { discountCode: payload.discountCode } : {}),
+        students: (payload.students || []).map((s, idx) => {
+          const childKit = payload.kitsData?.[idx] || payload.kitsData?.find((k) => k.childIndex === idx);
+          const studentKitSize = toVariantSize(
+            s.starterPackSize ||
+            s.size ||
+            childKit?.kitSize ||
+            resolvedStarterPackSize
+          );
+          const classId = Number(s.classScheduleId || s.selectedClassId || resolvedClassScheduleId);
+          return {
+            studentFirstName: s.studentFirstName || s.firstName,
+            studentLastName: s.studentLastName || s.lastName || 'Student',
+            dateOfBirth: s.dateOfBirth,
+            age: Number(s.age) || 5,
+            gender: s.gender || 'Male',
+            medicalInformation: s.medicalInformation || 'None',
+            selectedClassId: classId,
+            classScheduleId: classId,
+            starterPackSize: studentKitSize,
+          };
+        }),
+        parents: (payload.parents || []).map((p) => ({
+          parentFirstName: p.parentFirstName || p.firstName,
+          parentLastName: p.parentLastName || p.lastName,
+          parentEmail: p.parentEmail || p.email,
+          parentPhoneNumber: formatInternationalPhone(p.parentPhoneNumber || p.phone || '', '+44'),
+          relationToChild: p.relationToChild || 'Father',
+          howDidYouHear: p.howDidYouHear || 'Friend or family',
+        })),
+        emergency: payload.emergency || {
+          emergencyFirstName: payload.parents?.[0]?.parentFirstName || 'Parent',
+          emergencyLastName: payload.parents?.[0]?.parentLastName || 'Guardian',
+          emergencyPhoneNumber: formatInternationalPhone(payload.emergency?.emergencyPhoneNumber || payload.parents?.[0]?.parentPhoneNumber || '', '+44'),
+          emergencyRelation: payload.parents?.[0]?.relationToChild || 'Father',
+        },
+        payment: {
+          paymentType: payload.payment?.paymentType || 'accesspaysuite',
+          price: Number(
+            payload.payment?.price ??
+            payload.firstPaymentAmount ??
+            0
+          ),
+          proRataAmount: resolvedProRataAmount,
+          accountHolderName: payload.payment?.accountHolderName || payload.payment?.account_holder_name || '',
+          accountNumber: payload.payment?.accountNumber || payload.payment?.account_number || '',
+          branchCode: (payload.payment?.branchCode || payload.payment?.branch_code || '').replace(/\D/g, ''),
+          account_holder_name: payload.payment?.account_holder_name || payload.payment?.accountHolderName || '',
+          account_number: payload.payment?.account_number || payload.payment?.accountNumber || '',
+          branch_code: (payload.payment?.branch_code || payload.payment?.branchCode || '').replace(/\D/g, ''),
+          authorise: payload.payment?.authorise ?? true,
+          firstName: payload.payment?.firstName || payload.parents?.[0]?.parentFirstName || '',
+          lastName: payload.payment?.lastName || payload.parents?.[0]?.parentLastName || '',
+          line1: payload.payment?.line1 || payload.starterPackDeliveryAddress?.line1 || '',
+          city: payload.payment?.city || payload.starterPackDeliveryAddress?.city || '',
+          postalCode: payload.payment?.postalCode || payload.starterPackDeliveryAddress?.postcode || '',
+          postCode: payload.payment?.postCode || payload.starterPackDeliveryAddress?.postcode || '',
+          country: payload.payment?.country || 'United Kingdom',
+          nameOnCard: payload.payment?.nameOnCard || '',
+          cardNumber: payload.payment?.cardNumber || '',
+          expiryDate: payload.payment?.expiryDate || '',
+          cvc: payload.payment?.cvc || '',
+          zipCode: payload.payment?.zipCode || payload.starterPackDeliveryAddress?.postcode || '',
+        },
+      }
+    : {
     venueId: Number(payload.venueId),
     conversionToken: resolvedConversionToken,
     conversion_token: resolvedConversionToken,
@@ -1059,7 +1168,10 @@ export async function bookMembership(payload) {
     }
 
     if (!response.ok || result?.status === false) {
-      throw new Error(result?.message || result?.error || `Membership booking failed with status ${response.status}`);
+      const err = new Error(result?.message || result?.error || `Membership booking failed with status ${response.status}`);
+      err.status = response.status;
+      err.data = result;
+      throw err;
     }
 
     return result;
@@ -1067,6 +1179,168 @@ export async function bookMembership(payload) {
     console.error('Error in bookMembership:', error);
     throw error;
   }
+}
+
+/**
+ * Exchange single-use cross-domain handoff code for JWT + admin + draft + paymentPreview:
+ * POST /api/parent/auth/exchange-handoff
+ * @param {{ code: string, shortCode?: string }} params
+ * @returns {Promise<Object>}
+ */
+export async function exchangeHandoff({ code, shortCode }) {
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const url = `${cleanBase}/api/parent/auth/exchange-handoff`;
+
+  const body = { code };
+  if (shortCode) body.shortCode = shortCode;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    redirect: 'follow',
+  });
+
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    throw new Error(`Unexpected server response (${response.status}). Please try again.`);
+  }
+
+  if (!response.ok || result?.status === false) {
+    const err = new Error(result?.message || result?.error || `Handoff exchange failed (${response.status})`);
+    err.status = response.status;
+    err.data = result;
+    throw err;
+  }
+
+  return result;
+}
+
+/**
+ * Fetch saved membership draft + paymentPreview by shortCode (authenticated):
+ * GET /api/parent/actions/weekly-classes/membership/draft/by-code/:shortCode
+ * @param {string} shortCode
+ * @returns {Promise<Object>}
+ */
+export async function fetchMembershipDraftByCode(shortCode) {
+  const { token } = getParentAuth();
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const url = `${cleanBase}/api/parent/actions/weekly-classes/membership/draft/by-code/${encodeURIComponent(shortCode)}`;
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers,
+    redirect: 'follow',
+  });
+
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    throw new Error(`Unexpected server response (${response.status}). Please try again.`);
+  }
+
+  if (!response.ok || result?.status === false) {
+    const err = new Error(result?.message || result?.error || `Failed to load booking draft (${response.status})`);
+    err.status = response.status;
+    err.data = result;
+    throw err;
+  }
+
+  return result;
+}
+
+/**
+ * Update membership draft on Parent Portal (e.g. Starter Pack selection):
+ * PUT /api/parent/actions/weekly-classes/membership/draft/:draftId
+ * @param {string|number} draftId
+ * @param {Object} draft
+ * @returns {Promise<Object>}
+ */
+export async function updateMembershipDraft(draftId, draft) {
+  const { token } = getParentAuth();
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const url = `${cleanBase}/api/parent/actions/weekly-classes/membership/draft/${encodeURIComponent(draftId)}`;
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ draft }),
+    redirect: 'follow',
+  });
+
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    return null;
+  }
+
+  if (!response.ok || result?.status === false) {
+    const err = new Error(result?.message || result?.error || `Failed to update draft (${response.status})`);
+    err.status = response.status;
+    err.data = result;
+    throw err;
+  }
+
+  return result;
+}
+
+/**
+ * Fetch server-calculated payment preview (pro-rata, first payment, recurring):
+ * POST /api/open/book-membership/payment-preview
+ * @param {{ venueId: number, classId: number, paymentPlanId: number, startDate: string, students: number }} params
+ * @returns {Promise<Object|null>}
+ */
+export async function fetchMembershipPaymentPreview({
+  venueId,
+  classId,
+  paymentPlanId,
+  startDate,
+  students = 1
+}) {
+  if (!venueId || !classId || !paymentPlanId || !startDate) return null;
+
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const url = `${cleanBase}/api/open/book-membership/payment-preview`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      venueId: Number(venueId),
+      classId: Number(classId),
+      paymentPlanId: Number(paymentPlanId),
+      startDate: String(startDate).split('T')[0],
+      students: Number(students) || 1
+    }),
+    redirect: 'follow',
+  });
+
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    return null;
+  }
+
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || `Failed to fetch payment preview (${response.status})`);
+  }
+
+  return result?.data || result || null;
 }
 
 /**
@@ -1751,6 +2025,7 @@ export async function applyHolidayDiscount({ code, price }) {
   if (!response.ok || result?.status === false) {
     throw new Error(result?.message || result?.error || "Invalid discount code");
   }
+
   return result;
 }
 
@@ -1805,6 +2080,7 @@ export async function applyMembershipDiscount({ starterPack, code }) {
   if (!response.ok || result?.status === false) {
     throw new Error(result?.message || result?.error || "Invalid discount code");
   }
+
   return result;
 }
 

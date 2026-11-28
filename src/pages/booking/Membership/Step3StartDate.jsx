@@ -1,5 +1,6 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { Check, ArrowRight, ArrowLeft } from 'lucide-react';
+import { fetchMembershipPaymentPreview } from '../../../services/venueService';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
 
@@ -223,9 +224,42 @@ export function Step3StartDate({
     }
   }, [selectedDate, availableDates, setSelectedDate]);
 
+  const [apiPreview, setApiPreview] = useState(null);
+  const activeStartDate = selectedDate || availableDates[0];
+  const resolvedVenueId = Number(selectedClass?.venueId || selectedClass?.venue?.id) || null;
+  const resolvedClassId = Number(selectedClass?.classId || selectedClass?.id || selectedClass?.classScheduleId) || null;
+  const resolvedPlanId = Number(selectedPlan?.id || selectedPlan?.paymentPlanId) || null;
+
+  useEffect(() => {
+    const iso = activeStartDate?.isoDate;
+    if (!resolvedVenueId || !resolvedClassId || !resolvedPlanId || !iso) {
+      setApiPreview(null);
+      return;
+    }
+
+    let cancelled = false;
+    fetchMembershipPaymentPreview({
+      venueId: resolvedVenueId,
+      classId: resolvedClassId,
+      paymentPlanId: resolvedPlanId,
+      startDate: iso,
+      students: count
+    })
+      .then((data) => {
+        if (!cancelled && data) setApiPreview(data);
+      })
+      .catch((err) => {
+        console.warn('Could not load Portal payment-preview from API, using local fallback:', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedVenueId, resolvedClassId, resolvedPlanId, activeStartDate?.isoDate, count]);
+
   // Calculate payment breakdown dynamically based on selected plan, date and children count
   const paymentBreakdown = useMemo(() => {
-    const activeDate = selectedDate || availableDates[0];
+    const activeDate = activeStartDate;
     if (!activeDate) return null;
 
     const duration = Number(selectedPlan?.duration) || 12;
@@ -291,24 +325,33 @@ export function Step3StartDate({
     const nextMonthIdx = (startMonth + 1) % 12;
     const nextMonthAbbr = MONTH_NAMES[nextMonthIdx];
 
+    const previewProRata = apiPreview?.proRata?.amount;
+    const resolvedProRata = previewProRata != null ? Number(previewProRata) : totalProRata;
+    const resolvedFirstPay =
+      apiPreview?.firstPayment?.amount != null ? Number(apiPreview.firstPayment.amount) : monthlyAmount;
+    const resolvedRecurring =
+      apiPreview?.recurring?.amount != null ? Number(apiPreview.recurring.amount) : resolvedFirstPay;
+    const resolvedPerLesson =
+      apiPreview?.plan?.priceLesson != null ? Number(apiPreview.plan.priceLesson) : baseLessonPrice;
+
     return {
-      sessionsLeft: sessionsThisMonth,
-      monthName,
-      perSession: baseLessonPrice.toFixed(2),
-      singlePerSession: baseLessonPrice.toFixed(2),
-      totalPerSession: (baseLessonPrice * count).toFixed(2),
+      sessionsLeft: apiPreview?.proRata?.remainingSessions ?? sessionsThisMonth,
+      monthName: apiPreview?.proRata?.month || monthName,
+      perSession: resolvedPerLesson.toFixed(2),
+      singlePerSession: resolvedPerLesson.toFixed(2),
+      totalPerSession: (resolvedPerLesson * count).toFixed(2),
       singleProRata: singleProRata.toFixed(2),
-      proratedAmount: totalProRata.toFixed(2),
-      proRataAmount: totalProRata,
-      nextMonthDirectDebit: `1 ${nextMonthAbbr}`,
-      monthlyPrice: monthlyAmount.toFixed(2),
+      proratedAmount: resolvedProRata.toFixed(2),
+      proRataAmount: resolvedProRata,
+      nextMonthDirectDebit: apiPreview?.firstPayment?.formattedDate || `1 ${nextMonthAbbr}`,
+      monthlyPrice: resolvedRecurring.toFixed(2),
       planTotalPrice: Number.isInteger(planTotalPrice)
         ? String(planTotalPrice)
         : planTotalPrice.toFixed(2),
-      duration,
+      duration: apiPreview?.recurring?.totalDurationMonths ?? apiPreview?.plan?.duration ?? duration,
       count
     };
-  }, [selectedDate, availableDates, selectedPlan, count, termDatesList]);
+  }, [activeStartDate, selectedPlan, count, termDatesList, apiPreview]);
 
   // Sync breakdown with parent
   useEffect(() => {
