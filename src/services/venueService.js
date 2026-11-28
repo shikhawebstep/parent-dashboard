@@ -1916,10 +1916,11 @@ export async function fetchHolidayCampById(campId) {
 }
 
 /**
- * Book a holiday camp: POST /api/parent/holiday/book-a-camp
+ * Book a holiday camp: POST /api/parent/holiday/book-a-camp/:parentAdminId
  */
-export async function bookHolidayCamp(payload) {
-  const token = localStorage.getItem('parentToken') || localStorage.getItem('token');
+export async function bookHolidayCamp(payload, parentAdminIdParam = null) {
+  const { token, parentId } = getParentAuth();
+  const parentAdminId = parentAdminIdParam || parentId;
   const myHeaders = new Headers();
   myHeaders.append('Content-Type', 'application/json');
   if (token) {
@@ -1927,7 +1928,10 @@ export async function bookHolidayCamp(payload) {
   }
 
   const cleanBase = (BASE_URL || 'https://api.grabbite.com/').replace(/\/+$/, '');
-  const url = `${cleanBase}/api/parent/holiday/book-a-camp`;
+  const endpointPath = parentAdminId
+    ? `/api/parent/holiday/book-a-camp/${encodeURIComponent(parentAdminId)}`
+    : '/api/parent/holiday/book-a-camp';
+  const url = `${cleanBase}${endpointPath}`;
 
   const requestOptions = {
     method: 'POST',
@@ -1941,7 +1945,7 @@ export async function bookHolidayCamp(payload) {
   try {
     response = await fetch(url, requestOptions);
     if (!response.ok && response.status === 404 && !cleanBase.includes('localhost:5000')) {
-      const localhostUrl = 'https://api.grabbite.com/api/parent/holiday/book-a-camp';
+      const localhostUrl = `https://api.grabbite.com${endpointPath}`;
       try {
         const localRes = await fetch(localhostUrl, requestOptions);
         if (localRes.ok) response = localRes;
@@ -1950,7 +1954,7 @@ export async function bookHolidayCamp(payload) {
   } catch (netErr) {
     if (!cleanBase.includes('localhost:5000')) {
       try {
-        response = await fetch('https://api.grabbite.com/api/parent/holiday/book-a-camp', requestOptions);
+        response = await fetch(`https://api.grabbite.com${endpointPath}`, requestOptions);
       } catch (_) {
         throw netErr;
       }

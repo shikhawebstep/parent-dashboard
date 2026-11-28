@@ -17,10 +17,13 @@ const Middleware = ({ children }) => {
             const isBookMembershipRoute =
                 window.location.pathname.startsWith("/book-membership") ||
                 window.location.pathname.startsWith("/book-a-membership");
+            const isHolidayCampHandoffRoute =
+                window.location.pathname.startsWith("/holiday-camps/booking") ||
+                window.location.pathname.startsWith("/book-camp");
             const hasHandoffCode = Boolean(searchParams.get("code"));
 
-            // Allow /book-membership through when ?code= is present so exchange-handoff can auto-login
-            if (isBookMembershipRoute && hasHandoffCode) {
+            // Allow /book-membership and /holiday-camps/booking through when ?code= is present so exchange-handoff can auto-login
+            if ((isBookMembershipRoute || isHolidayCampHandoffRoute) && hasHandoffCode) {
                 clearPendingRedirectUrl();
                 setLoading(false);
                 return;

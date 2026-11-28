@@ -1,15 +1,32 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { BASE_CAMP_PRICE, UNIFORM_PRICE, MEMBER_CREDIT } from '../constants/campData';
 import { showSuccess, showError } from '../../../../utils/swalHelper';
-import { fetchHolidayCampById, bookHolidayCamp, applyHolidayDiscount, createHolidayWaitingList, fetchHolidayUniformProduct } from '../../../services/venueService';
+import {
+    fetchHolidayCampById,
+    bookHolidayCamp,
+    applyHolidayDiscount,
+    createHolidayWaitingList,
+    fetchHolidayUniformProduct,
+    exchangeHandoff,
+    getParentAuth
+} from '../../../services/venueService';
+import { useProfile } from '../../../context/ProfileContext';
 
 export const useCampBooking = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const { setProfile, fetchProfileData } = useProfile() || {};
+    const processedHandoffRef = useRef(null);
 
     const isBookedUrl = location.pathname.includes('/booked');
-    const isBookingUrl = location.pathname.includes('/booking');
+    const isBookingUrl = location.pathname.includes('/booking') || location.pathname.includes('/book-camp');
+
+    const [draftLoading, setDraftLoading] = useState(() => {
+        const params = new URLSearchParams(location.search);
+        return Boolean(params.get('code'));
+    });
+    const [draftError, setDraftError] = useState(null);
 
     // Modes: 'listing' | 'booking' | 'booked'
     const [viewMode, setViewMode] = useState(
@@ -113,6 +130,191 @@ export const useCampBooking = () => {
     const [isDiscountLoading, setIsDiscountLoading] = useState(false);
     const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const hydrateFromHolidayDraft = useCallback(async (draftPayload, adminData) => {
+        if (!draftPayload && !adminData) return;
+        const draftData = draftPayload?.draftData || draftPayload?.data || draftPayload || {};
+        const resolvedVenueId = draftData.venueId || draftData.campId;
+        const resolvedCampId = draftData.holidayCampId || resolvedVenueId;
+
+        if (resolvedCampId) {
+            try {
+                const details = await fetchHolidayCampById(resolvedVenueId || resolvedCampId);
+                if (details) {
+                    const campObj = {
+                        ...details,
+                        id: details.id || resolvedCampId,
+                        venueId: details.venueId || resolvedVenueId || details.id,
+                        holidayCampId: details.holidayCampId || resolvedCampId,
+                        paymentPlanId: draftData.paymentPlanId || details.paymentPlanId,
+                        classId: draftData.students?.[0]?.classScheduleId || details.classId,
+                    };
+                    setSelectedCamp(campObj);
+                    setCampDetails(details);
+                    try {
+                        sessionStorage.setItem('holiday_camp_selected', JSON.stringify(campObj));
+                        sessionStorage.setItem('holiday_camp_details', JSON.stringify(details));
+                    } catch (_) {}
+                }
+            } catch (err) {
+                console.warn('[useCampBooking] Could not fetch camp details from draft:', err);
+                const fallbackCamp = {
+                    id: resolvedCampId,
+                    venueId: resolvedVenueId || resolvedCampId,
+                    holidayCampId: resolvedCampId,
+                    paymentPlanId: draftData.paymentPlanId,
+                    classId: draftData.students?.[0]?.classScheduleId,
+                };
+                setSelectedCamp((prev) => prev || fallbackCamp);
+            }
+        }
+
+        const firstStudent = Array.isArray(draftData.students) ? draftData.students[0] : null;
+        if (firstStudent) {
+            const fullName = `${firstStudent.studentFirstName || firstStudent.firstName || ''} ${firstStudent.studentLastName || firstStudent.lastName || ''}`.trim();
+            setSelectedChild({
+                ...firstStudent,
+                firstName: firstStudent.studentFirstName || firstStudent.firstName || '',
+                lastName: firstStudent.studentLastName || firstStudent.lastName || '',
+                name: fullName,
+            });
+        }
+
+        if (draftData.uniformOption === 'add_uniform' || draftData.includeUniform === true) {
+            setUniformChoice('new');
+        } else if (draftData.uniformOption === 'existing_uniform' || draftData.includeUniform === false) {
+            setUniformChoice('existing');
+        }
+        if (draftData.uniformSize) {
+            setUniformSize(draftData.uniformSize);
+        }
+
+        const addr = draftData.uniformDeliveryAddress || {};
+        const pData = adminData || (() => {
+            try { return JSON.parse(localStorage.getItem('parentData') || '{}'); } catch { return {}; }
+        })();
+
+        setDeliveryAddress((prev) => ({
+            ...prev,
+            buildingNumber: addr.buildingNumber ?? prev.buildingNumber ?? '',
+            line1: addr.line1 || pData.line1 || pData.address || prev.line1 || '',
+            street: addr.line1 || addr.street || pData.street || prev.street || '',
+            city: addr.city || pData.city || prev.city || '',
+            postcode: addr.postcode || pData.postcode || pData.postal_code || prev.postcode || '',
+            country: addr.country || prev.country || 'GB',
+        }));
+
+        const fullParentName = `${pData.firstName || ''} ${pData.lastName || ''}`.trim();
+        const billingLine = addr.line1 || pData.line1 || pData.address || pData.street || '';
+        setPaymentData((prev) => ({
+            ...prev,
+            nameOnCard: prev.nameOnCard || fullParentName,
+            billingAddress: prev.billingAddress || billingLine,
+            line1: prev.line1 || billingLine,
+            city: prev.city || addr.city || pData.city || '',
+            postcode: prev.postcode || addr.postcode || pData.postcode || pData.postal_code || '',
+        }));
+    }, []);
+
+    // Handle one-time handoff (?code=) and page refresh restoration
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const codeFromUrl = params.get('code');
+        const shortCodeFromUrl = params.get('short_code');
+        const campIdFromUrl = params.get('campId');
+
+        if (codeFromUrl) {
+            if (processedHandoffRef.current === codeFromUrl) return;
+            processedHandoffRef.current = codeFromUrl;
+
+            const runHandoff = async () => {
+                setDraftLoading(true);
+                setDraftError(null);
+                localStorage.removeItem('parentToken');
+                localStorage.removeItem('token');
+                localStorage.removeItem('parentData');
+                if (typeof setProfile === 'function') setProfile(null);
+
+                try {
+                    const res = await exchangeHandoff({
+                        code: codeFromUrl,
+                        shortCode: shortCodeFromUrl || undefined,
+                    });
+
+                    const token = res?.token || res?.data?.token;
+                    const admin = res?.data?.admin || res?.admin || res?.data?.parent;
+                    const draft = res?.data?.draft || res?.draft || res?.data;
+
+                    if (token) {
+                        localStorage.setItem('parentToken', token);
+                        localStorage.setItem('token', token);
+                    }
+                    if (admin) {
+                        localStorage.setItem('parentData', JSON.stringify(admin));
+                        if (admin.email) localStorage.setItem('parentEmail', admin.email);
+                    }
+                    if (typeof fetchProfileData === 'function') {
+                        fetchProfileData();
+                    }
+
+                    if (draft) {
+                        try {
+                            sessionStorage.setItem('holiday_camp_draft', JSON.stringify(draft));
+                        } catch (_) {}
+                    }
+
+                    await hydrateFromHolidayDraft(draft, admin);
+
+                    const nextParams = new URLSearchParams();
+                    const resolvedShortCode = res?.data?.shortCode || draft?.shortCode || shortCodeFromUrl;
+                    if (resolvedShortCode) nextParams.set('short_code', resolvedShortCode);
+                    const resolvedCampId = draft?.draftData?.holidayCampId || draft?.holidayCampId || campIdFromUrl;
+                    if (resolvedCampId) nextParams.set('campId', String(resolvedCampId));
+                    const qs = nextParams.toString();
+                    navigate(qs ? `${location.pathname}?${qs}` : location.pathname, { replace: true });
+                } catch (err) {
+                    console.error('[useCampBooking] exchange-handoff failed:', err);
+                    if (err?.status === 410) {
+                        setDraftError({
+                            type: 'expired',
+                            message: err?.message || 'Your handoff link has expired. Please start your holiday camp booking again.',
+                        });
+                    } else if (err?.status === 401) {
+                        window.location.replace(`/auth/login?redirect=${encodeURIComponent(location.pathname + location.search)}`);
+                        return;
+                    } else {
+                        setDraftError({
+                            type: 'error',
+                            message: err?.message || 'Unable to load your holiday camp booking draft.',
+                        });
+                    }
+                } finally {
+                    setDraftLoading(false);
+                }
+            };
+
+            runHandoff();
+            return;
+        }
+
+        // Refresh / direct return: restore saved draft from sessionStorage or ?campId=
+        try {
+            const savedDraft = sessionStorage.getItem('holiday_camp_draft');
+            if (savedDraft) {
+                hydrateFromHolidayDraft(JSON.parse(savedDraft), null);
+            } else if (!selectedCamp && campIdFromUrl) {
+                fetchHolidayCampById(campIdFromUrl)
+                    .then((details) => {
+                        if (details) {
+                            setSelectedCamp(details);
+                            setCampDetails(details);
+                        }
+                    })
+                    .catch(() => {});
+            }
+        } catch (_) {}
+        setDraftLoading(false);
+    }, [location.search, location.pathname, navigate, hydrateFromHolidayDraft, fetchProfileData, setProfile]);
 
     // Uniform product fetched from GET /api/parent/holiday/uniform-product
     const [uniformProduct, setUniformProduct] = useState(null);
@@ -328,7 +530,13 @@ export const useCampBooking = () => {
                 }
             };
 
-            const result = await bookHolidayCamp(payload);
+            const { parentId } = getParentAuth();
+            const parentAdminId = parentId || parentData?.id || parentData?._id || parentData?.parentAdminId || null;
+            const result = await bookHolidayCamp(payload, parentAdminId);
+            try {
+                sessionStorage.removeItem('holiday_camp_draft');
+                sessionStorage.removeItem('holiday_camp_selected');
+            } catch (_) {}
             showSuccess(
                 "Booking Successful!",
                 result?.message || "Holiday camp booked successfully"
@@ -493,6 +701,8 @@ export const useCampBooking = () => {
         isWaitlistModalOpen,
         setIsWaitlistModalOpen,
         isSubmitting,
+        draftLoading,
+        draftError,
         uniformProduct,
         isUniformLoading,
         basePrice,
