@@ -13,20 +13,42 @@ const StepWhoIsComing = ({
     const savedStudents = useSavedStudents();
     const { profile } = useProfile();
 
+    const draftChildObj =
+        selectedChild && typeof selectedChild === 'object'
+            ? {
+                id: selectedChild.id || 'draft-child-0',
+                name: selectedChild.name || `${selectedChild.studentFirstName || selectedChild.firstName || ''} ${selectedChild.studentLastName || selectedChild.lastName || ''}`.trim(),
+                firstName: selectedChild.firstName || selectedChild.studentFirstName || '',
+                lastName: selectedChild.lastName || selectedChild.studentLastName || '',
+                age: selectedChild.age,
+                dateOfBirth: selectedChild.dateOfBirth,
+                gender: selectedChild.gender,
+                medicalInformation: selectedChild.medicalInformation,
+                classScheduleId: selectedChild.classScheduleId,
+            }
+            : null;
+
+    const displayStudents =
+        savedStudents.length > 0
+            ? savedStudents
+            : draftChildObj
+                ? [draftChildObj]
+                : [];
+
     const selectedChildKey =
         typeof selectedChild === 'string'
             ? selectedChild
             : (selectedChild?.id || selectedChild?.name || selectedChild?.firstName || selectedChild?.studentFirstName || '');
 
     useEffect(() => {
-        if (!selectedChild && savedStudents.length > 0) {
-            setSelectedChild(savedStudents[0].name || savedStudents[0].firstName || savedStudents[0].id);
+        if (!selectedChild && displayStudents.length > 0) {
+            setSelectedChild(displayStudents[0].name || displayStudents[0].firstName || displayStudents[0].id);
         }
-    }, [selectedChild, savedStudents, setSelectedChild]);
+    }, [selectedChild, displayStudents, setSelectedChild]);
 
-    const activeChildObj = savedStudents.find(
+    const activeChildObj = displayStudents.find(
         (s) => s.id === selectedChildKey || s.name === selectedChildKey || s.firstName === selectedChildKey
-    ) || savedStudents[0];
+    ) || displayStudents[0];
 
     const emergency = profile?.adminMeta?.emergency || profile?.emergency;
     const emergencyName = emergency?.emergencyFirstName
@@ -56,14 +78,14 @@ const StepWhoIsComing = ({
             </div>
 
             {/* Children Cards */}
-            {savedStudents.length === 0 ? (
+            {displayStudents.length === 0 ? (
                 <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#D9DEEF] p-6 sm:p-8 text-center space-y-3">
                     <p className="text-[15px] sm:text-[16px] font-bold text-[#042C89]">No saved children found on your account</p>
                     <p className="text-[12px] sm:text-[13px] text-[#797A88]">Please add a child below to continue booking.</p>
                 </div>
             ) : (
                 <div className="space-y-2.5 sm:space-y-3.5">
-                    {savedStudents.map((child, idx) => {
+                    {displayStudents.map((child, idx) => {
                         const isSelected = selectedChildKey === child.id || selectedChildKey === child.name || selectedChildKey === child.firstName;
                         const avatarBg = idx === 0 ? 'bg-[#00A6E3]' : 'bg-[#00D084]';
 

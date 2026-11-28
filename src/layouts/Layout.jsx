@@ -29,6 +29,8 @@ const Layout = ({ children }) => {
     location.pathname.startsWith("/book-") ||
     location.pathname === "/booking" ||
     location.pathname === "/find-a-class" ||
+    location.pathname.startsWith("/holiday-camps/booking") ||
+    location.pathname.startsWith("/holiday-camps/booked") ||
     location.pathname.startsWith("/waiting-list") ||
     location.pathname.startsWith("/holiday-waiting-list") ||
     location.pathname.startsWith("/one-to-one-booking");
