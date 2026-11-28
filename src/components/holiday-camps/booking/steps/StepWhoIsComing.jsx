@@ -13,6 +13,11 @@ const StepWhoIsComing = ({
     const savedStudents = useSavedStudents();
     const { profile } = useProfile();
 
+    const selectedChildKey =
+        typeof selectedChild === 'string'
+            ? selectedChild
+            : (selectedChild?.id || selectedChild?.name || selectedChild?.firstName || selectedChild?.studentFirstName || '');
+
     useEffect(() => {
         if (!selectedChild && savedStudents.length > 0) {
             setSelectedChild(savedStudents[0].name || savedStudents[0].firstName || savedStudents[0].id);
@@ -20,7 +25,7 @@ const StepWhoIsComing = ({
     }, [selectedChild, savedStudents, setSelectedChild]);
 
     const activeChildObj = savedStudents.find(
-        (s) => s.id === selectedChild || s.name === selectedChild || s.firstName === selectedChild
+        (s) => s.id === selectedChildKey || s.name === selectedChildKey || s.firstName === selectedChildKey
     ) || savedStudents[0];
 
     const emergency = profile?.adminMeta?.emergency || profile?.emergency;
@@ -59,7 +64,7 @@ const StepWhoIsComing = ({
             ) : (
                 <div className="space-y-2.5 sm:space-y-3.5">
                     {savedStudents.map((child, idx) => {
-                        const isSelected = selectedChild === child.id || selectedChild === child.name || selectedChild === child.firstName;
+                        const isSelected = selectedChildKey === child.id || selectedChildKey === child.name || selectedChildKey === child.firstName;
                         const avatarBg = idx === 0 ? 'bg-[#00A6E3]' : 'bg-[#00D084]';
 
                         return (

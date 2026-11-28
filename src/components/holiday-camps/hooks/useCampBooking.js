@@ -301,9 +301,6 @@ export const useCampBooking = () => {
                             type: 'expired',
                             message: err?.message || 'Your handoff link has expired. Please start your holiday camp booking again.',
                         });
-                    } else if (err?.status === 401) {
-                        window.location.replace(`/auth/login?redirect=${encodeURIComponent(location.pathname + location.search)}`);
-                        return;
                     } else {
                         setDraftError({
                             type: 'error',

@@ -16,6 +16,11 @@ const BookingSidebar = ({
     const campDates = campDetails?.dates || selectedCamp?.dates || '-';
     const campDays = campDetails?.days || selectedCamp?.days || '-';
     const campTime = campDetails?.times || selectedCamp?.times || '-';
+    const selectedChildLabel =
+        typeof selectedChild === 'string'
+            ? selectedChild
+            : (selectedChild?.name ||
+                `${selectedChild?.studentFirstName || selectedChild?.firstName || ''} ${selectedChild?.studentLastName || selectedChild?.lastName || ''}`.trim());
 
     return (
         <div className="space-y-4">
@@ -45,8 +50,8 @@ const BookingSidebar = ({
                 <div className="p-6 sm:p-7 space-y-4 text-[13px]">
                     <div className="flex justify-between items-center">
                         <span className="text-[#797A88] font-medium">Child</span>
-                        <span className={`font-bold ${selectedChild ? 'text-[#042C89]' : 'text-[#797A88]'}`}>
-                            {selectedChild || (bookingStep > 1 ? 'Child selected' : 'Next step')}
+                        <span className={`font-bold ${selectedChildLabel ? 'text-[#042C89]' : 'text-[#797A88]'}`}>
+                            {selectedChildLabel || (bookingStep > 1 ? 'Child selected' : 'Next step')}
                         </span>
                     </div>
                     <div className="flex justify-between items-center">
