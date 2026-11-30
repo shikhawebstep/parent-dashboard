@@ -385,8 +385,7 @@ export function Step7CheckAndPay({
               <div className="flex items-center justify-between text-[#34353B]">
                 <div>
                   <span className="font-semibold text-[#042C89]">
-                    {startMonthName} sessions ({sessionsCount} × £{pricePerSession.toFixed(2)}
-                    {totalChildren > 1 ? ` × ${totalChildren} children` : ''})
+                    {sessionsCount} session{sessionsCount === 1 ? '' : 's'} left in {startMonthName || 'this month'} (Pro Rata)
                   </span>
                   <span className="text-xs text-[#0284C7] font-semibold block mt-0.5">
                     Paid on next screen by Direct Debit (within 3–5 working days)

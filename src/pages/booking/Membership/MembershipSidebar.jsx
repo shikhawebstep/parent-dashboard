@@ -244,17 +244,6 @@ export function MembershipSidebar({
                 </p>
               )}
             </div>
-          ) : selectedPlan ? (
-            <div className="pt-1 space-y-2.5">
-              <div className="flex items-center justify-between text-[12px] sm:text-[13px]">
-                <span className="text-[#64748B] font-medium">
-                  Monthly from {nextMonthName}
-                </span>
-                <span className="text-[#0B2A8A] font-bold">
-                  £{totalMonthlyPrice}/mo
-                </span>
-              </div>
-            </div>
           ) : null}
         </div>
       </div>

@@ -14,9 +14,13 @@ export const ProfileProvider = ({ children }) => {
 
     const fetchProfileData = useCallback(async () => {
         const token = localStorage.getItem("parentToken");
-        const parentData = JSON.parse(localStorage.getItem("parentData"));
+        let parentData = null;
+        try {
+            parentData = JSON.parse(localStorage.getItem("parentData") || "null");
+        } catch (_) {}
         const parentId = parentData?.id;
-        const API_URL = import.meta.env.VITE_API_BASE_URL;
+        const rawApiUrl = import.meta.env.VITE_API_BASE_URL || "https://api.grabbite.com";
+        const cleanApiUrl = rawApiUrl.replace(/\/+$/, "");
 
         if (!token || !parentId) {
             setLoading(false);
@@ -28,7 +32,7 @@ export const ProfileProvider = ({ children }) => {
 
         try {
             const response = await axios.get(
-                `${API_URL}api/parent/account-profile/${parentId}`,
+                `${cleanApiUrl}/api/parent/account-profile/${parentId}`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,

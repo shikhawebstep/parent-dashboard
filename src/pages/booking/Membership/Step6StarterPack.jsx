@@ -5,7 +5,8 @@ import { ChildAvatar } from './ChildAvatar';
 import { getAddressesByPostcode } from '../../../commom/getAddressesByPostcode';
 
 const YELLOW_SPLASH = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/yellow.png';
-const STARTER_BOX_IMG = '/images/find-a-class/starter-box.png';
+const STARTER_BOX_IMG = 'https://webstepdev.com/demo/syncoWebsiteImages/starter-box.svg';
+const STARTER_BOX_FALLBACK = '/images/find-a-class/starter-box.png';
 
 const Tick = () => (
   <Check className="w-3.5 h-3.5 text-[#00D084] shrink-0 mt-[3px]" strokeWidth={3.5} />
@@ -56,8 +57,19 @@ export function Step6StarterPack({
   const [cityLine, setCityLine] = useState(deliveryAddress?.city || '');
   const [addressLoading, setAddressLoading] = useState(false);
   const [addressError, setAddressError] = useState('');
+  const [addressValidationError, setAddressValidationError] = useState('');
   const [addressList, setAddressList] = useState([]);
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+
+  // Keep local address inputs synced when deliveryAddress hydrates asynchronously (e.g. draft recovery)
+  useEffect(() => {
+    const nextPostcode = deliveryAddress?.postcode || deliveryAddress?.postalCode || '';
+    const nextStreet = deliveryAddress?.street || deliveryAddress?.line1 || '';
+    const nextCity = deliveryAddress?.city || '';
+    setPostcodeInput((prev) => prev || nextPostcode);
+    setAddressLine((prev) => prev || nextStreet);
+    setCityLine((prev) => prev || nextCity);
+  }, [deliveryAddress?.postcode, deliveryAddress?.postalCode, deliveryAddress?.street, deliveryAddress?.line1, deliveryAddress?.city]);
 
   const totalChildren = childrenData.length || 1;
 
@@ -123,15 +135,33 @@ export function Step6StarterPack({
   const DELIVERY_FEE = 3.99;
   const deliveryCharge = isTransfer ? '0.00' : DELIVERY_FEE.toFixed(2);
 
+  const syncDeliveryAddress = (postcodeVal, streetVal, cityVal, buildingNumberVal = deliveryAddress?.buildingNumber || '') => {
+    if (!setDeliveryAddress) return;
+    setDeliveryAddress({
+      ...(deliveryAddress || {}),
+      postcode: postcodeVal,
+      postalCode: postcodeVal,
+      street: streetVal,
+      line1: streetVal,
+      city: cityVal,
+      buildingNumber: buildingNumberVal
+    });
+  };
+
   const handleSaveAddress = (e) => {
     if (e) e.preventDefault();
-    if (setDeliveryAddress) {
-      setDeliveryAddress({
-        postcode: postcodeInput,
-        street: addressLine,
-        city: cityLine
-      });
+    const cleanPostcode = (postcodeInput || '').trim();
+    const cleanStreet = (addressLine || '').trim();
+    const cleanCity = (cityLine || '').trim();
+
+    if (!cleanPostcode || !cleanStreet || !cleanCity) {
+      setAddressValidationError('Please enter your postcode, street address, and town / city.');
+      return;
     }
+
+    setAddressValidationError('');
+    setAddressError('');
+    syncDeliveryAddress(cleanPostcode, cleanStreet, cleanCity);
     setIsEditingAddress(false);
   };
 
@@ -184,6 +214,28 @@ export function Step6StarterPack({
     }
     setShowAddressDropdown(false);
     setIsEditingAddress(false);
+    setAddressError('');
+    setAddressValidationError('');
+  };
+
+  const handleContinueClick = () => {
+    const cleanPostcode = (postcodeInput || deliveryAddress?.postcode || deliveryAddress?.postalCode || '').trim();
+    const cleanStreet = (addressLine || deliveryAddress?.street || deliveryAddress?.line1 || '').trim();
+    const cleanCity = (cityLine || deliveryAddress?.city || '').trim();
+
+    if (!cleanPostcode || !cleanStreet || !cleanCity) {
+      setAddressValidationError(
+        !cleanPostcode
+          ? 'Please enter a delivery postcode and select or enter your delivery address.'
+          : 'Please complete your street address and town / city for delivery.'
+      );
+      setIsEditingAddress(true);
+      return;
+    }
+
+    setAddressValidationError('');
+    syncDeliveryAddress(cleanPostcode, cleanStreet, cleanCity);
+    if (onContinue) onContinue();
   };
 
   return (
@@ -295,6 +347,11 @@ export function Step6StarterPack({
             <img
               src={STARTER_BOX_IMG}
               alt="Starter Kit Box"
+              onError={(e) => {
+                if (e.currentTarget.src !== window.location.origin + STARTER_BOX_FALLBACK) {
+                  e.currentTarget.src = STARTER_BOX_FALLBACK;
+                }
+              }}
               className="w-full object-contain drop-shadow-sm"
             />
           </div>
@@ -406,9 +463,14 @@ export function Step6StarterPack({
 
       {/* Delivery Address Section */}
       <div className="space-y-2.5">
-        <label className="block text-[13px] sm:text-[16px] font-bold text-[#042C89]">
-          Delivery address
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label className="block text-[13px] sm:text-[16px] font-bold text-[#042C89]">
+            Delivery address <span className="text-red-500">*</span>
+          </label>
+          <span className="text-[11px] sm:text-[12px] font-semibold text-[#797A88]">
+            Required for kit delivery
+          </span>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 items-center">
           {/* Postcode input with inline Find address */}
@@ -416,9 +478,18 @@ export function Step6StarterPack({
             <input
               type="text"
               value={postcodeInput}
-              onChange={(e) => setPostcodeInput(e.target.value)}
-              placeholder="e.g. "
-              className="w-full h-11 pl-4 pr-28 rounded-xl border border-[#C9D3F0] bg-white min-h-[56px] text-[13px] font-semibold text-[#1E1E2E] outline-none focus:border-[#0B2A8A]"
+              onChange={(e) => {
+                setPostcodeInput(e.target.value);
+                if (addressValidationError) setAddressValidationError('');
+                if (addressError) setAddressError('');
+              }}
+              placeholder="Postcode e.g. SW19 1NX"
+              aria-required="true"
+              className={`w-full h-11 pl-4 pr-28 rounded-xl border bg-white min-h-[56px] text-[13px] font-semibold text-[#1E1E2E] outline-none ${
+                addressValidationError && !postcodeInput.trim()
+                  ? 'border-red-500 focus:border-red-600'
+                  : 'border-[#C9D3F0] focus:border-[#0B2A8A]'
+              }`}
             />
             <button
               type="button"
@@ -433,13 +504,13 @@ export function Step6StarterPack({
           {/* Selected address */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <MapPin className="w-4 h-4 stroke-[3] text-[#042C89] shrink-0" />
+              <MapPin className={`w-4 h-4 stroke-[3] shrink-0 ${addressValidationError && (!addressLine.trim() || !cityLine.trim()) ? 'text-red-500' : 'text-[#042C89]'}`} />
               <div className="min-w-0">
-                <p className="text-[14px] font-bold text-[#0B2A8A] leading-tight truncate">
-                  {addressLine || 'NA'}
+                <p className={`text-[14px] font-bold leading-tight truncate ${addressLine ? 'text-[#0B2A8A]' : 'text-[#797A88]'}`}>
+                  {addressLine || 'No address selected'}
                 </p>
                 <p className="text-[12px] text-[#797A88] mt-0.5 truncate">
-                  {cityLine || postcodeInput || '-'}
+                  {[cityLine, postcodeInput].filter(Boolean).join(', ') || 'Enter postcode or click Change'}
                 </p>
               </div>
             </div>
@@ -506,28 +577,55 @@ export function Step6StarterPack({
           </div>
         )}
 
+        {/* Required delivery address validation error */}
+        {addressValidationError && (
+          <div className="bg-red-50 border border-red-200 text-red-600 rounded-xl p-3 text-xs font-semibold">
+            {addressValidationError}
+          </div>
+        )}
+
         {/* Edit panel */}
         {isEditingAddress && (
           <div className="bg-white rounded-[16px] border border-[#C9D3F0] p-4 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-[#797A88] mb-1">Street address</label>
+                <label className="block text-[11px] font-bold text-[#797A88] mb-1">
+                  Street address <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="text"
                   value={addressLine}
-                  onChange={(e) => setAddressLine(e.target.value)}
+                  onChange={(e) => {
+                    setAddressLine(e.target.value);
+                    if (addressValidationError) setAddressValidationError('');
+                  }}
                   placeholder="e.g. 12 Merton Road"
-                  className="w-full h-10 px-3 rounded-xl border border-[#C9D3F0] text-[13px] font-medium outline-none focus:border-[#0B2A8A]"
+                  aria-required="true"
+                  className={`w-full h-10 px-3 rounded-xl border text-[13px] font-medium outline-none ${
+                    addressValidationError && !addressLine.trim()
+                      ? 'border-red-500 focus:border-red-600'
+                      : 'border-[#C9D3F0] focus:border-[#0B2A8A]'
+                  }`}
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-[#797A88] mb-1">Town / City</label>
+                <label className="block text-[11px] font-bold text-[#797A88] mb-1">
+                  Town / City <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="text"
                   value={cityLine}
-                  onChange={(e) => setCityLine(e.target.value)}
-                  placeholder="e.g. London "
-                  className="w-full h-10 px-3 rounded-xl border border-[#C9D3F0] text-[13px] font-medium outline-none focus:border-[#0B2A8A]"
+                  onChange={(e) => {
+                    setCityLine(e.target.value);
+                    if (addressValidationError) setAddressValidationError('');
+                  }}
+                  placeholder="e.g. London"
+                  aria-required="true"
+                  className={`w-full h-10 px-3 rounded-xl border text-[13px] font-medium outline-none ${
+                    addressValidationError && !cityLine.trim()
+                      ? 'border-red-500 focus:border-red-600'
+                      : 'border-[#C9D3F0] focus:border-[#0B2A8A]'
+                  }`}
                 />
               </div>
             </div>
@@ -572,7 +670,7 @@ export function Step6StarterPack({
 
         <button
           type="button"
-          onClick={onContinue}
+          onClick={handleContinueClick}
           className="bg-[#002B9A] hover:bg-[#001f70] text-white font-bold text-[14px] sm:text-[17px] w-[160px] sm:w-[260px] h-[46px] sm:h-[60px] rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
         >
           <span>Continue</span>

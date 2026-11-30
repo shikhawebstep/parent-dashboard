@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { X, Lock, Phone, Mail, ArrowRight, CheckCircle2, RotateCcw, KeyRound } from 'lucide-react';
 import Loader from '../../../components/Loader';
-import { loginParent } from '../../../services/venueService';
+import {
+  loginParent,
+  sendParentLoginCode,
+  verifyParentLoginCode,
+  requestPasswordReset
+} from '../../../services/venueService';
 
 const sssLogo2 = 'https://webstepdev.com/demo/syncoWebsiteImages/find-a-class/Samba-Connect-logo.png';
 
@@ -43,6 +48,11 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
 
     try {
       const res = await loginParent(email, password);
+      const token = res?.token || res?.data?.token;
+      if (token && typeof localStorage !== 'undefined') {
+        localStorage.setItem('token', token);
+        localStorage.setItem('parentToken', token);
+      }
       setStatusMessage({ type: 'success', text: 'Logged in successfully! Loading your details...' });
       setTimeout(() => {
         if (onLoginSuccess) {
@@ -66,10 +76,19 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
     }
   };
 
+  const formatUkPhone = (rawPhone) => {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (String(rawPhone).trim().startsWith('+')) return `+${digits}`;
+    if (digits.startsWith('44')) return `+${digits}`;
+    return `+44${digits.startsWith('0') ? digits.slice(1) : digits}`;
+  };
+
   // 2. SMS Code Request Handler
-  const handleSendSmsCode = (e) => {
+  const handleSendSmsCode = async (e) => {
     e.preventDefault();
-    if (!phone.trim() || phone.trim().length < 8) {
+    const digits = phone.replace(/\D/g, '');
+    if (!digits || digits.length < 8) {
       setStatusMessage({ type: 'error', text: 'Please enter a valid UK mobile number.' });
       return;
     }
@@ -77,14 +96,23 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
     setIsLoading(true);
     setStatusMessage({ type: '', text: '' });
 
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const fullPhone = formatUkPhone(phone);
+      const res = await sendParentLoginCode(fullPhone);
       setOtpSent(true);
+      setOtpCode(['', '', '', '', '', '']);
       setStatusMessage({
         type: 'success',
-        text: `6-digit login code sent via SMS to +44 ${phone.trim()}`
+        text: res?.message || `6-digit login code sent via SMS to ${fullPhone}`
       });
-    }, 600);
+    } catch (err) {
+      setStatusMessage({
+        type: 'error',
+        text: err?.message || 'Failed to send login code. Please try again.'
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // OTP Box change handler
@@ -102,7 +130,7 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
   };
 
   // OTP Submit Handler
-  const handleVerifyOtp = (e) => {
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
     const code = otpCode.join('');
     if (code.length < 6) {
@@ -111,24 +139,40 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    setStatusMessage({ type: '', text: '' });
+
+    try {
+      const fullPhone = formatUkPhone(phone);
+      const res = await verifyParentLoginCode(fullPhone, code);
+      const admin = res?.data?.admin || res?.data || res?.user || {};
+      if (admin && Object.keys(admin).length > 0 && typeof localStorage !== 'undefined') {
+        localStorage.setItem('parentData', JSON.stringify(admin));
+      }
       setStatusMessage({ type: 'success', text: 'Verified successfully! Logging you in...' });
       setTimeout(() => {
         if (onLoginSuccess) {
           onLoginSuccess({
-            phone,
-            firstName: 'Parent',
-            email: 'parent@sambaconnect.com'
+            phone: fullPhone,
+            firstName: admin?.firstName || admin?.first_name || 'Parent',
+            lastName: admin?.lastName || admin?.last_name || '',
+            email: admin?.email || '',
+            children: admin?.students || admin?.children || []
           });
         }
         onClose();
-      }, 700);
-    }, 600);
+      }, 600);
+    } catch (err) {
+      setStatusMessage({
+        type: 'error',
+        text: err?.message || 'Invalid verification code. Please check and try again.'
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // 3. Forgot Password Handler
-  const handleForgotPassword = (e) => {
+  const handleForgotPassword = async (e) => {
     e.preventDefault();
     if (!email.trim() || !email.includes('@')) {
       setStatusMessage({ type: 'error', text: 'Please enter a valid email address.' });
@@ -136,13 +180,22 @@ export function SambaLoginModal({ isOpen, onClose, onLoginSuccess }) {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    setStatusMessage({ type: '', text: '' });
+
+    try {
+      const res = await requestPasswordReset(email.trim().toLowerCase());
       setStatusMessage({
         type: 'success',
-        text: `Password reset link has been emailed to ${email}. Check your inbox.`
+        text: res?.message || `Password reset link has been emailed to ${email}. Check your inbox.`
       });
-    }, 700);
+    } catch (err) {
+      setStatusMessage({
+        type: 'error',
+        text: err?.message || 'Could not send reset link. Please check your email and try again.'
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // 4. Reactivate Account Handler

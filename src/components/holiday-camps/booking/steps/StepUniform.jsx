@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight, Check, MapPin, Shirt, Search, Loader2 } from 'lucide-react';
 import { getAddressesByPostcode } from '../../../../commom/getAddressesByPostcode';
 
@@ -67,16 +67,30 @@ const StepUniform = ({
     const [showAddressDropdown, setShowAddressDropdown] = useState(false);
     const [isEditingAddress, setIsEditingAddress] = useState(false);
 
+    useEffect(() => {
+        const nextPostcode = deliveryAddress?.postcode || '';
+        const nextStreet = deliveryAddress?.street || deliveryAddress?.line1 || '';
+        const nextCity = deliveryAddress?.city || '';
+        const nextBuilding = deliveryAddress?.buildingNumber || '';
+        setPostcodeInput((prev) => prev || nextPostcode);
+        setAddressLine((prev) => prev || nextStreet);
+        setCityLine((prev) => prev || nextCity);
+        setBuildingNumber((prev) => prev || nextBuilding);
+    }, [deliveryAddress?.postcode, deliveryAddress?.street, deliveryAddress?.line1, deliveryAddress?.city, deliveryAddress?.buildingNumber]);
+
     const handleAddressChange = (field, value) => {
         if (field === 'postcode') setPostcodeInput(value);
         if (field === 'street' || field === 'line1') setAddressLine(value);
         if (field === 'city') setCityLine(value);
         if (field === 'buildingNumber') setBuildingNumber(value);
+        if (addressError) setAddressError('');
 
         if (setDeliveryAddress) {
             setDeliveryAddress((prev) => ({
                 ...(prev || {}),
                 [field]: value,
+                ...(field === 'street' ? { line1: value } : {}),
+                ...(field === 'line1' ? { street: value } : {}),
             }));
         }
     };
@@ -131,20 +145,61 @@ const StepUniform = ({
         }
         setShowAddressDropdown(false);
         setIsEditingAddress(false);
+        setAddressError('');
     };
 
     const handleSaveManualAddress = () => {
+        const cleanPostcode = (postcodeInput || '').trim();
+        const cleanStreet = (addressLine || '').trim();
+        const cleanCity = (cityLine || '').trim();
+
+        if (!cleanPostcode || !cleanStreet || !cleanCity) {
+            setAddressError('Please enter your street address, city / town, and postcode.');
+            return;
+        }
+
+        setAddressError('');
         if (setDeliveryAddress) {
             setDeliveryAddress({
-                buildingNumber,
-                street: addressLine,
-                line1: addressLine,
-                city: cityLine,
-                postcode: postcodeInput,
+                buildingNumber: buildingNumber.trim(),
+                street: cleanStreet,
+                line1: cleanStreet,
+                city: cleanCity,
+                postcode: cleanPostcode,
                 country: 'GB'
             });
         }
         setIsEditingAddress(false);
+    };
+
+    const handleContinueClick = () => {
+        if (isNew) {
+            const cleanPostcode = (postcodeInput || deliveryAddress?.postcode || '').trim();
+            const cleanStreet = (addressLine || deliveryAddress?.street || deliveryAddress?.line1 || '').trim();
+            const cleanCity = (cityLine || deliveryAddress?.city || '').trim();
+
+            if (!cleanPostcode || !cleanStreet || !cleanCity) {
+                setAddressError(
+                    !cleanPostcode
+                        ? 'Please enter your postcode and select or enter your uniform delivery address.'
+                        : 'Please complete your uniform delivery address (street address and city / town) before continuing.'
+                );
+                setIsEditingAddress(true);
+                return;
+            }
+
+            if (setDeliveryAddress) {
+                setDeliveryAddress({
+                    buildingNumber: (buildingNumber || deliveryAddress?.buildingNumber || '').trim(),
+                    street: cleanStreet,
+                    line1: cleanStreet,
+                    city: cleanCity,
+                    postcode: cleanPostcode,
+                    country: deliveryAddress?.country || 'GB'
+                });
+            }
+        }
+        if (onContinue) onContinue();
     };
 
     return (
@@ -276,11 +331,14 @@ const StepUniform = ({
 
                         {/* Delivery Address */}
                         <div className="pt-3 sm:pt-4 border-t border-[#E4E9F4] space-y-3 sm:space-y-3.5">
-                            <div className="flex items-center gap-2 mb-1">
-                                <MapPin size={15} className="text-[#042C89]" />
-                                <h5 className="text-[14px] sm:text-[15px] font-bold text-[#042C89]">
-                                    Uniform delivery address
-                                </h5>
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                                <div className="flex items-center gap-2">
+                                    <MapPin size={15} className="text-[#042C89]" />
+                                    <h5 className="text-[14px] sm:text-[15px] font-bold text-[#042C89]">
+                                        Uniform delivery address <span className="text-red-500">*</span>
+                                    </h5>
+                                </div>
+                                <span className="text-[11px] font-semibold text-[#797A88]">Required</span>
                             </div>
                             <p className="text-[11px] sm:text-[12px] text-[#797A88]">
                                 We&apos;ll post the kit directly to your door before camp starts.
@@ -289,7 +347,7 @@ const StepUniform = ({
                             {/* Search Location by Postcode */}
                             <div className="space-y-1.5 sm:space-y-2">
                                 <label className="block text-[10px] sm:text-[11px] font-bold text-[#042C89] uppercase tracking-wide">
-                                    Search address by postcode
+                                    Search address by postcode <span className="text-red-500">*</span>
                                 </label>
                                 <div className="flex gap-2">
                                     <div className="relative flex-1">
@@ -331,6 +389,30 @@ const StepUniform = ({
                                     </button>
                                 </div>
                             </div>
+
+                            {/* Selected Address Summary */}
+                            {(addressLine || cityLine) && !isEditingAddress && (
+                                <div className="bg-white rounded-xl border border-[#D9DEEF] px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <MapPin size={14} className="text-[#042C89] shrink-0" />
+                                        <div className="min-w-0">
+                                            <p className="text-[12px] sm:text-[13px] font-bold text-[#042C89] truncate">
+                                                {[buildingNumber, addressLine].filter(Boolean).join(', ') || 'No street address'}
+                                            </p>
+                                            <p className="text-[11px] text-[#797A88] truncate">
+                                                {[cityLine, postcodeInput].filter(Boolean).join(', ')}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditingAddress(true)}
+                                        className="text-xs font-bold text-[#00A6E3] hover:underline shrink-0 cursor-pointer"
+                                    >
+                                        Change
+                                    </button>
+                                </div>
+                            )}
 
                             {/* Address dropdown */}
                             {showAddressDropdown && addressList.length > 0 && (
@@ -403,40 +485,55 @@ const StepUniform = ({
                                         </div>
                                         <div>
                                             <label className="block text-[11px] font-bold text-[#042C89] mb-1">
-                                                Street Address
+                                                Street Address <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
                                                 value={addressLine}
                                                 onChange={(e) => handleAddressChange('street', e.target.value)}
                                                 placeholder="e.g. Pelham Road"
-                                                className="w-full h-10 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[12px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                                                aria-required="true"
+                                                className={`w-full h-10 px-3 rounded-xl border bg-[#F8FAFC] text-[12px] font-medium text-[#042C89] outline-none focus:bg-white transition ${
+                                                    addressError && !addressLine.trim()
+                                                        ? 'border-red-500 focus:border-red-600'
+                                                        : 'border-[#D9DEEF] focus:border-[#042C89]'
+                                                }`}
                                             />
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <div>
                                             <label className="block text-[11px] font-bold text-[#042C89] mb-1">
-                                                City / Town
+                                                City / Town <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
                                                 value={cityLine}
                                                 onChange={(e) => handleAddressChange('city', e.target.value)}
                                                 placeholder="e.g. London"
-                                                className="w-full h-10 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[12px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition"
+                                                aria-required="true"
+                                                className={`w-full h-10 px-3 rounded-xl border bg-[#F8FAFC] text-[12px] font-medium text-[#042C89] outline-none focus:bg-white transition ${
+                                                    addressError && !cityLine.trim()
+                                                        ? 'border-red-500 focus:border-red-600'
+                                                        : 'border-[#D9DEEF] focus:border-[#042C89]'
+                                                }`}
                                             />
                                         </div>
                                         <div>
                                             <label className="block text-[11px] font-bold text-[#042C89] mb-1">
-                                                Postcode
+                                                Postcode <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
                                                 value={postcodeInput}
                                                 onChange={(e) => handleAddressChange('postcode', e.target.value.toUpperCase())}
                                                 placeholder="e.g. SW19 1NX"
-                                                className="w-full h-10 px-3 rounded-xl border border-[#D9DEEF] bg-[#F8FAFC] text-[12px] font-medium text-[#042C89] outline-none focus:border-[#042C89] focus:bg-white transition uppercase"
+                                                aria-required="true"
+                                                className={`w-full h-10 px-3 rounded-xl border bg-[#F8FAFC] text-[12px] font-medium text-[#042C89] outline-none focus:bg-white transition uppercase ${
+                                                    addressError && !postcodeInput.trim()
+                                                        ? 'border-red-500 focus:border-red-600'
+                                                        : 'border-[#D9DEEF] focus:border-[#042C89]'
+                                                }`}
                                             />
                                         </div>
                                     </div>
@@ -514,7 +611,7 @@ const StepUniform = ({
 
                 <button
                     type="button"
-                    onClick={onContinue}
+                    onClick={handleContinueClick}
                     className="w-full sm:w-[280px] min-h-[48px] sm:min-h-[54px] inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#042C89] hover:bg-[#032066] text-white text-[15px] sm:text-[17px] font-bold transition-all shadow-xs cursor-pointer"
                 >
                     <span>Continue</span>

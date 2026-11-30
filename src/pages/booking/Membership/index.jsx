@@ -1756,6 +1756,12 @@ export function MembershipPage() {
                     paymentBreakdown={paymentBreakdown}
                     parentData={parentData}
                     paidTodayAmount={todayPaidAmount}
+                    paymentProvider={
+                      paymentPreview?.paymentType ||
+                      paymentPreview?.provider ||
+                      venue?.paymentType ||
+                      (isWebsiteDraft ? 'accesspaysuite' : 'gocardless')
+                    }
                     onBack={goToPrevStep}
                     onConfirm={handleFinalPaymentSubmit}
                     isSubmitting={isSubmitting}

@@ -17,6 +17,12 @@ const SWOOSH_YELLOW = '/Samba-connect-images/swoosh-underline-yellow.png';
 const HERO_COACH_IMG = '/images/booking/coach-crouch.png';
 const ROAD_TO_RIO_IMG = '/images/booking/road-to-rio.png';
 
+function useMemoSafeStudents(childrenData, bookingStudents) {
+  if (Array.isArray(childrenData) && childrenData.length > 0) return childrenData;
+  if (Array.isArray(bookingStudents) && bookingStudents.length > 0) return bookingStudents;
+  return [];
+}
+
 export function Step8Success({
   venue,
   selectedClass,
@@ -29,15 +35,27 @@ export function Step8Success({
 }) {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
-  // Dynamic child details
-  const primaryChild = childrenData?.[0] || bookingResult?.students?.[0] || {};
-  const childFirstName = (
-    primaryChild.firstName ||
-    primaryChild.studentFirstName ||
-    (primaryChild.name ? primaryChild.name.split(' ')[0] : '') ||
-    ''
-  ).trim();
-  const childHeadlineName = childFirstName ? childFirstName.toUpperCase() : '';
+  // Dynamic child details (support 1, 2, 3+ children)
+  const allChildren = useMemoSafeStudents(childrenData, bookingResult?.students);
+  const childNames = allChildren
+    .map((c) => (
+      c?.firstName ||
+      c?.studentFirstName ||
+      (c?.name ? String(c.name).split(' ')[0] : '') ||
+      ''
+    ).trim())
+    .filter(Boolean);
+
+  const formatChildNames = (names) => {
+    if (names.length === 0) return '';
+    if (names.length === 1) return names[0];
+    if (names.length === 2) return `${names[0]} & ${names[1]}`;
+    return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+  };
+
+  const childDisplayName = formatChildNames(childNames);
+  const childHeadlineName = childDisplayName ? childDisplayName.toUpperCase() : '';
+  const primaryChild = allChildren[0] || {};
   const parentEmail =
     parentData?.email ||
     parentData?.parentEmail ||
@@ -84,12 +102,16 @@ export function Step8Success({
     selectedPlan?.monthlyPrice ||
     (selectedPlan?.price && selectedPlan?.duration ? selectedPlan.price / selectedPlan.duration : 0)
   );
-  const totalChildren = childrenData.length || 1;
+  const totalChildren = allChildren.length || 1;
   const totalMonthlyPrice = singleMonthlyPrice > 0 ? (singleMonthlyPrice * totalChildren).toFixed(2) : '-';
 
   // Next direct debit date & kit details
   const nextDebitDate = selectedPlan?.nextMonthDirectDebit || 'NA';
-  const kitSize = kitsData?.[0]?.kitSize || kitsData?.[0]?.size || primaryChild?.size || 'NA';
+  const kitSizes = (Array.isArray(kitsData) && kitsData.length > 0 ? kitsData : allChildren)
+    .map((item) => item?.kitSize || item?.size || item?.starterPackSize)
+    .filter(Boolean);
+  const uniqueKitSizes = [...new Set(kitSizes)];
+  const kitSize = uniqueKitSizes.length > 0 ? uniqueKitSizes.join(', ') : 'NA';
   const bookLevel = kitsData?.[0]?.bookLevel || (classLevel !== 'NA' ? classLevel : 'NA');
 
   // Action handlers
@@ -97,7 +119,7 @@ export function Step8Success({
     const title = encodeURIComponent(`Samba Soccer Schools${venueTitle !== 'NA' ? ` - ${venueTitle}` : ''}`);
     const location = encodeURIComponent(venueAddress !== 'NA' ? venueAddress : '');
     const details = encodeURIComponent(
-      `First session${childFirstName ? ` for ${childFirstName}` : ''}. Please arrive 10 minutes early wearing your Samba kit and bring your Skills Tracker book.`
+      `First session${childDisplayName ? ` for ${childDisplayName}` : ''}. Please arrive 10 minutes early wearing your Samba kit and bring your Skills Tracker book.`
     );
     window.open(
       `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&location=${location}&details=${details}`,
@@ -112,6 +134,19 @@ export function Step8Success({
       window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, '_blank', 'noopener,noreferrer');
     }
   };
+
+  const rawVideoUrl =
+    bookingResult?.videoUrl ||
+    bookingResult?.data?.videoUrl ||
+    venue?.videoUrl ||
+    import.meta.env?.VITE_ROAD_TO_RIO_VIDEO_URL ||
+    '';
+  const ytMatch = String(rawVideoUrl).match(
+    /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/
+  );
+  const explainerEmbedUrl = ytMatch
+    ? `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&rel=0`
+    : '';
 
   return (
     <div className="py-6 sm:py-10 animate-badge-fade-in font-sans">
@@ -222,7 +257,7 @@ export function Step8Success({
                       : 'NA'}
                   </h3>
                   <p className="text-[#797A88] text-[13px] sm:text-[14px] font-medium mt-1">
-                    {childFirstName ? `${childFirstName} · ` : ''}{classDayShort !== '-' ? `${classDayShort} ` : ''}{classTime}
+                    {childDisplayName ? `${childDisplayName} · ` : ''}{classDayShort !== '-' ? `${classDayShort} ` : ''}{classTime}
                   </p>
                   <p className="text-[#042C89] font-bold text-[13px] sm:text-[14px] mt-1.5 flex items-center gap-1.5">
                     <Star className="w-3.5 h-3.5 text-[#009EE2] stroke-[2]" fill="none" />
@@ -298,7 +333,7 @@ export function Step8Success({
                     ROAD TO RIO
                   </h4>
                   <p className="text-white/95 text-[12px] sm:text-[13px] font-medium mt-0.5">
-                    See how {childFirstName || 'your child'} will progress at Samba
+                    See how {childDisplayName || 'your child'} will progress at Samba
                   </p>
 
                   <span className="bg-[#042C89] text-white text-[10px] font-bold px-3 py-1 rounded-full inline-block mt-3">
@@ -420,13 +455,33 @@ export function Step8Success({
             >
               <X className="w-5 h-5" />
             </button>
-            <iframe
-              className="w-full h-full"
-              src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1"
-              title="Samba Soccer Schools Membership Explainer"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
+            {explainerEmbedUrl ? (
+              <iframe
+                className="w-full h-full"
+                src={explainerEmbedUrl}
+                title="Samba Soccer Schools Membership Explainer"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-[#042C89] to-[#0A1E5C] text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
+                <h4 className="text-xl sm:text-2xl font-bold">
+                  Watch how the Road to Rio programme works
+                </h4>
+                <p className="text-xs sm:text-sm text-white/80 max-w-md">
+                  Explore player skills, session highlights, and coaching stories on our official Samba Soccer Schools YouTube channel.
+                </p>
+                <a
+                  href="https://youtube.com/@sambasoccerschools"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 bg-[#00D084] hover:bg-[#00b875] text-[#042C89] font-bold text-sm px-6 py-3 rounded-full transition-colors"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Open Samba Soccer Schools on YouTube</span>
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}

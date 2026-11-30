@@ -11,11 +11,17 @@ export function StepMonthlyPayments({
   paymentBreakdown = null,
   parentData = {},
   paidTodayAmount = '',
+  paymentProvider = '',
   onBack,
   onConfirm,
   isSubmitting = false,
   submitError = ''
 }) {
+  const normalizedProvider = String(paymentProvider || '').toLowerCase();
+  const providerLabel =
+    normalizedProvider.includes('access') || normalizedProvider === 'bank'
+      ? 'Access PaySuite'
+      : 'GoCardless';
   const defaultHolderName = [parentData?.firstName, parentData?.lastName].filter(Boolean).join(' ') || '';
   const [accountHolderName, setAccountHolderName] = useState(defaultHolderName);
   const [sortCode, setSortCode] = useState('');
@@ -155,7 +161,7 @@ export function StepMonthlyPayments({
           <div className="flex items-center justify-between text-[14px] sm:text-[15px]">
             <div>
               <span className="font-bold text-[#042C89] block">
-                {startMonthName ? `${startMonthName} lessons` : 'Pro-rata lessons'} ({sessionsCount} {sessionsCount === 1 ? 'lesson' : 'lessons'})
+                {sessionsCount} {sessionsCount === 1 ? 'session' : 'sessions'} left in {startMonthName || 'this month'} (Pro Rata)
               </span>
               <span className="text-xs text-[#64748B] block mt-0.5">
                 Collected by Direct Debit within 3–5 working days
@@ -307,7 +313,7 @@ export function StepMonthlyPayments({
             </h4>
           </div>
           <p className="text-[13px] sm:text-[14px] text-[#1E1E2E] mt-1.5 leading-snug">
-            Your payments are protected by the Direct Debit Guarantee. Collected by GoCardless.
+            Your payments are protected by the Direct Debit Guarantee. Collected by {providerLabel}.
           </p>
         </div>
 

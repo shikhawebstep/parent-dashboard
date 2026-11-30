@@ -337,6 +337,7 @@ export function Step3StartDate({
     return {
       sessionsLeft: apiPreview?.proRata?.remainingSessions ?? sessionsThisMonth,
       monthName: apiPreview?.proRata?.month || monthName,
+      proRataLabel: apiPreview?.proRata?.label || null,
       perSession: resolvedPerLesson.toFixed(2),
       singlePerSession: resolvedPerLesson.toFixed(2),
       totalPerSession: (resolvedPerLesson * count).toFixed(2),
@@ -451,7 +452,7 @@ export function Step3StartDate({
                   Today
                 </p>
                 <p className="text-[#797A88] text-[13px] sm:text-[14px] mt-1 font-normal leading-normal">
-                  {paymentBreakdown.sessionsLeft} session{paymentBreakdown.sessionsLeft > 1 ? 's' : ''} left in {paymentBreakdown.monthName} ({paymentBreakdown.sessionsLeft} × £{paymentBreakdown.perSession}{count > 1 ? ` × ${count} children` : ''})
+                  {paymentBreakdown.proRataLabel || `${paymentBreakdown.sessionsLeft} session${paymentBreakdown.sessionsLeft > 1 ? 's' : ''} left in ${paymentBreakdown.monthName} (Pro Rata)`}
                 </p>
               </div>
               <span className="font-extrabold text-[16px] sm:text-[17px] text-[#042C89] shrink-0">

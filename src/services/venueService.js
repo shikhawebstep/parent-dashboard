@@ -741,6 +741,198 @@ export async function loginParent(email, password) {
 }
 
 /**
+ * Send parent SMS login code: POST /api/parent/auth/send-login-code
+ */
+export async function sendParentLoginCode(phoneNumber) {
+  if (!phoneNumber || !String(phoneNumber).trim()) {
+    throw new Error('Please enter your mobile number.');
+  }
+
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const response = await fetch(`${cleanBase}/api/parent/auth/send-login-code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phoneNumber: String(phoneNumber).trim() })
+  });
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    throw new Error(`Unexpected server response (${response.status}). Please try again.`);
+  }
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || 'Failed to send login code. Please try again.');
+  }
+  return result;
+}
+
+/**
+ * Verify parent SMS login code: POST /api/parent/auth/verify-login-code
+ */
+export async function verifyParentLoginCode(phoneNumber, code) {
+  if (!phoneNumber || !String(phoneNumber).trim()) {
+    throw new Error('Please enter your mobile number.');
+  }
+  if (!code || String(code).trim().length < 6) {
+    throw new Error('Please enter the 6-digit code.');
+  }
+
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const response = await fetch(`${cleanBase}/api/parent/auth/verify-login-code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      phoneNumber: String(phoneNumber).trim(),
+      code: String(code).trim()
+    })
+  });
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    throw new Error(`Unexpected server response (${response.status}). Please try again.`);
+  }
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || 'Invalid login code. Please check and try again.');
+  }
+
+  const token = result?.token || result?.data?.token;
+  if (token && typeof localStorage !== 'undefined') {
+    localStorage.setItem('token', token);
+    localStorage.setItem('parentToken', token);
+  }
+
+  return result;
+}
+
+/**
+ * Request password reset link: POST /api/parent/auth/password/forget
+ */
+export async function requestPasswordReset(email) {
+  if (!email || !String(email).trim()) {
+    throw new Error('Please enter your email address.');
+  }
+
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const response = await fetch(`${cleanBase}/api/parent/auth/password/forget`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: String(email).trim().toLowerCase() })
+  });
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    throw new Error(`Unexpected server response (${response.status}). Please try again.`);
+  }
+  if (!response.ok || result?.status === false) {
+    throw new Error(result?.message || 'Failed to send reset link. Please try again.');
+  }
+  return result;
+}
+
+/**
+ * Helper to call parent 2FA JSON endpoints cleanly
+ */
+async function postParent2FA(path, body, requireAuth = false) {
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const headers = { 'Content-Type': 'application/json' };
+  if (requireAuth) {
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('parentToken') : '';
+    if (!token) throw new Error('You need to be logged in to manage 2FA.');
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${cleanBase}${path}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body || {})
+  });
+  const text = await response.text();
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch (_) {
+    throw new Error(`Unexpected server response (${response.status}). Please try again.`);
+  }
+
+  if (!response.ok || result?.status === false) {
+    const err = new Error(result?.message || result?.error || `Request failed (${response.status}).`);
+    err.status = response.status;
+    err.retryAfterSeconds = result?.retryAfterSeconds ?? result?.data?.retryAfterSeconds ?? null;
+    err.data = result;
+    throw err;
+  }
+
+  return result;
+}
+
+/**
+ * Step A (Settings): Setup 2FA & send 6-digit SMS OTP
+ * POST /api/parent/auth/2fa/setup
+ */
+export async function setupParent2FA(method = 'sms') {
+  return postParent2FA('/api/parent/auth/2fa/setup', { method }, true);
+}
+
+/**
+ * Step B (Settings): Verify 6-digit SMS OTP & enable 2FA
+ * POST /api/parent/auth/2fa/enable
+ */
+export async function enableParent2FA({ method = 'sms', code }) {
+  if (!code || String(code).trim().length < 6) {
+    throw new Error('Please enter the 6-digit verification code.');
+  }
+  return postParent2FA('/api/parent/auth/2fa/enable', { method, code: String(code).trim() }, true);
+}
+
+/**
+ * Settings: Disable 2FA with current password (and optional OTP code)
+ * POST /api/parent/auth/2fa/disable
+ */
+export async function disableParent2FA({ password, code = '' }) {
+  if (!password) {
+    throw new Error('Please enter your current password.');
+  }
+  const body = { password };
+  if (code && String(code).trim()) {
+    body.code = String(code).trim();
+  }
+  return postParent2FA('/api/parent/auth/2fa/disable', body, true);
+}
+
+/**
+ * Login 2FA Step B: Verify 6-digit login OTP with temporary token
+ * POST /api/parent/auth/2fa/verify-login
+ */
+export async function verifyParent2FALogin({ tempToken, code }) {
+  if (!tempToken) {
+    throw new Error('Two-factor session expired. Please log in again.');
+  }
+  if (!code || String(code).trim().length < 6) {
+    throw new Error('Please enter the 6-digit verification code.');
+  }
+  return postParent2FA('/api/parent/auth/2fa/verify-login', {
+    tempToken,
+    code: String(code).trim()
+  });
+}
+
+/**
+ * Login 2FA Step C: Resend 6-digit login OTP
+ * POST /api/parent/auth/2fa/resend-login-code
+ */
+export async function resendParent2FALoginCode({ tempToken }) {
+  if (!tempToken) {
+    throw new Error('Two-factor session expired. Please log in again.');
+  }
+  return postParent2FA('/api/parent/auth/2fa/resend-login-code', { tempToken });
+}
+
+/**
  * Create a waiting list entry:
  * Uses parent API: POST /api/parent/actions/weekly-classes/waiting-list/create/:parentAdminId
  * Fallback (if not signed in): POST /api/open/waiting-list/create
