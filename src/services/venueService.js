@@ -520,7 +520,15 @@ export function getParentAuth() {
   } catch (e) {
     parentData = null;
   }
-  const token = localStorage.getItem('parentToken') || localStorage.getItem('parent_token') || '';
+  const rawToken =
+    localStorage.getItem('parentToken') ||
+    localStorage.getItem('parent_token') ||
+    localStorage.getItem('token') ||
+    '';
+  const token =
+    rawToken && rawToken !== 'null' && rawToken !== 'undefined'
+      ? rawToken.replace(/^"|"$/g, '').trim()
+      : '';
   let parentId = parentData?.id || parentData?._id || parentData?.parentAdminId || null;
   if (!parentId && token) {
     try {
@@ -802,6 +810,7 @@ export async function verifyParentLoginCode(phoneNumber, code) {
   if (token && typeof localStorage !== 'undefined') {
     localStorage.setItem('token', token);
     localStorage.setItem('parentToken', token);
+    localStorage.setItem('parent_token', token);
   }
 
   return result;
@@ -2402,4 +2411,204 @@ export async function fetchHolidayUniformProduct() {
   const uniformData = result?.data ?? result;
   console.log('[fetchHolidayUniformProduct] Uniform product loaded successfully:', uniformData);
   return uniformData;
+}
+
+const getWaitingListBaseUrl = () => {
+  const cleanBase = (BASE_URL || 'https://api.grabbite.com').replace(/\/+$/, '');
+  return `${cleanBase}/api/parent/actions/weekly-classes/waiting-list`;
+};
+
+const parseJsonSafe = async (response) => {
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text || `Unexpected server response (${response.status})` };
+  }
+};
+
+/**
+ * Parent Auth Login (supports 2FA):
+ * POST /api/parent/auth/login
+ */
+export async function loginParentAuth(email, password) {
+  if (!email || !email.trim()) {
+    throw new Error('Please enter your email address.');
+  }
+  if (!password) {
+    throw new Error('Please enter your password.');
+  }
+
+  const cleanBase = (BASE_URL || 'https://api.grabbite.com').replace(/\/+$/, '');
+  const response = await fetch(`${cleanBase}/api/parent/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password,
+    }),
+  });
+
+  const result = await parseJsonSafe(response);
+  if (!response.ok) {
+    throw new Error(result?.message || result?.error || 'Invalid email or password.');
+  }
+
+  return result;
+}
+
+/**
+ * Pre-login waiting list offer preview (No Auth required):
+ * GET /api/parent/actions/weekly-classes/waiting-list/offer-by-token/:token
+ */
+export async function getWaitingListOfferByToken(offerToken) {
+  if (!offerToken || !String(offerToken).trim()) {
+    throw new Error('Offer token is missing.');
+  }
+
+  const url = `${getWaitingListBaseUrl()}/offer-by-token/${encodeURIComponent(String(offerToken).trim())}`;
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  const result = await parseJsonSafe(response);
+  if (!response.ok || result?.status === false) {
+    const err = new Error(result?.message || result?.error || `Failed to load offer (${response.status})`);
+    err.status = response.status;
+    err.code = result?.code;
+    err.data = result?.data;
+    throw err;
+  }
+
+  return result?.data ?? result;
+}
+
+/**
+ * Fetch logged-in parent's waiting list offers (active + history):
+ * GET /api/parent/actions/weekly-classes/waiting-list/my-offers
+ */
+export async function getMyWaitingListOffers() {
+  const { token } = getParentAuth();
+  if (!token) {
+    return { activeOffers: [], history: [], all: [] };
+  }
+
+  const url = `${getWaitingListBaseUrl()}/my-offers`;
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const result = await parseJsonSafe(response);
+  if (!response.ok || result?.status === false) {
+    const err = new Error(result?.message || result?.error || `Failed to load waiting list offers (${response.status})`);
+    err.status = response.status;
+    throw err;
+  }
+
+  const data = result?.data ?? {};
+  return {
+    activeOffers: Array.isArray(data.activeOffers) ? data.activeOffers : [],
+    history: Array.isArray(data.history) ? data.history : [],
+    all: Array.isArray(data.all) ? data.all : [],
+  };
+}
+
+/**
+ * Accept waiting list offer & book FREE trial in 1 click:
+ * POST /api/parent/actions/weekly-classes/waiting-list/offer/:offerToken/accept
+ * Returns { ok: true, ... } on 200 or { ok: false, expired: true, ... } on 410 OFFER_EXPIRED
+ */
+export async function acceptWaitingListOffer(offerToken, trialDate) {
+  const { token } = getParentAuth();
+  if (!token) {
+    const err = new Error('Please log in to book your FREE trial.');
+    err.status = 401;
+    throw err;
+  }
+  if (!offerToken) {
+    throw new Error('Offer token is missing.');
+  }
+
+  const url = `${getWaitingListBaseUrl()}/offer/${encodeURIComponent(String(offerToken).trim())}/accept`;
+  const body = trialDate ? { trialDate } : {};
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
+
+  const result = await parseJsonSafe(response);
+
+  if (response.status === 410 || result?.expired === true || result?.code === 'OFFER_EXPIRED') {
+    return {
+      ok: false,
+      expired: true,
+      code: result?.code || 'OFFER_EXPIRED',
+      message: result?.message || "This space has moved on to the next family, but you've kept your place on the waiting list for the next space.",
+      data: result?.data || null,
+    };
+  }
+
+  if (!response.ok || result?.status === false) {
+    const err = new Error(result?.message || result?.error || `Could not accept offer (${response.status})`);
+    err.status = response.status;
+    err.code = result?.code;
+    throw err;
+  }
+
+  return {
+    ok: true,
+    expired: false,
+    message: result?.message || 'Your FREE trial is booked!',
+    data: result?.data ?? result,
+  };
+}
+
+/**
+ * Pass / decline waiting list offer:
+ * POST /api/parent/actions/weekly-classes/waiting-list/offer/:offerToken/decline
+ */
+export async function declineWaitingListOffer(offerToken, leaveWaitingList = false) {
+  const { token } = getParentAuth();
+  if (!token) {
+    const err = new Error('Please log in to update your waiting list offer.');
+    err.status = 401;
+    throw err;
+  }
+  if (!offerToken) {
+    throw new Error('Offer token is missing.');
+  }
+
+  const url = `${getWaitingListBaseUrl()}/offer/${encodeURIComponent(String(offerToken).trim())}/decline`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ leaveWaitingList: Boolean(leaveWaitingList) }),
+  });
+
+  const result = await parseJsonSafe(response);
+  if (!response.ok || result?.status === false) {
+    const err = new Error(result?.message || result?.error || `Could not decline offer (${response.status})`);
+    err.status = response.status;
+    throw err;
+  }
+
+  return {
+    status: true,
+    leaveWaitingList: Boolean(leaveWaitingList),
+    message: result?.message || (leaveWaitingList ? 'You have been removed from the waiting list.' : 'Space passed to the next family.'),
+    data: result?.data ?? result,
+  };
 }

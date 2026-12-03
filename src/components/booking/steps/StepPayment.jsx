@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Lock } from "lucide-react";
 import { useStep } from "../../../context/StepContext";
+import { LegalDocumentModal } from "../../modals/LegalDocumentModal";
 
 export default function StepPayment() {
     const { formData, setFormData, errors, clearError, data } = useStep();
+    const [legalModalSlug, setLegalModalSlug] = useState(null);
     const filteredData = Array.isArray(data)
         ? data.filter((item) => item?.venueId === formData?.venue)
         : [];
@@ -433,9 +436,33 @@ export default function StepPayment() {
                                 />
                                 <span
                                     className={`text-[13px] sm:text-[14px] font-normal poppins ${allErrors.agreeTerms ? "text-red-500" : "text-[#5F5F6D]"
-                                        } underline decoration-gray-400 underline-offset-2`}
+                                        }`}
                                 >
-                                    You agree to the <b>Terms &amp; Conditions</b> and Privacy Policy.
+                                    You agree to the{' '}
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            setLegalModalSlug("terms-and-conditions");
+                                        }}
+                                        className="font-bold text-[#00A6E3] hover:underline cursor-pointer"
+                                    >
+                                        Terms &amp; Conditions
+                                    </button>{' '}
+                                    and{' '}
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            setLegalModalSlug("privacy-policy");
+                                        }}
+                                        className="font-bold text-[#00A6E3] hover:underline cursor-pointer"
+                                    >
+                                        Privacy Policy
+                                    </button>
+                                    .
                                 </span>
                             </label>
 
@@ -467,6 +494,22 @@ export default function StepPayment() {
                     </div>
                 </div>
             </div>
+
+            <LegalDocumentModal
+                isOpen={Boolean(legalModalSlug)}
+                slug={legalModalSlug || "terms-and-conditions"}
+                onClose={() => setLegalModalSlug(null)}
+                onAgree={() => {
+                    setFormData((prev) => ({
+                        ...prev,
+                        payment: {
+                            ...prev.payment,
+                            agreeTerms: true,
+                        },
+                    }));
+                    if (errors.agreeTerms) clearError("agreeTerms");
+                }}
+            />
         </div>
     );
 }

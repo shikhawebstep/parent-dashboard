@@ -16,6 +16,8 @@ import RemoveWaitingListModal from '../../components/modals/RemoveWaitingListMod
 import CancelMembershipModal from '../../components/membership/CancelMembershipModal';
 import { addToCalendar, openGoogleCalendar } from '../../utils/calendarHelper';
 import { showError, showConfirm, showSuccess } from '../../../utils/swalHelper';
+import WaitingListOffersBanner from '../../components/waiting-list/WaitingListOffersBanner';
+import { normalizeOffer, useWaitingListOffers } from '../../utils/waitingListOfferHelpers';
 
 // Calculate refund tiers for camp cancellations
 const calculateCampRefund = (sessionDate, price = 50) => {
@@ -119,6 +121,7 @@ const MyBookings = () => {
     const { profile } = useProfile();
 
     const [activeTab, setActiveTab] = useState('Upcoming');
+    const { activeOffers, history: offerHistory } = useWaitingListOffers();
     const [selectedChildId, setSelectedChildId] = useState('Everyone');
     const [apiStudents, setApiStudents] = useState([]);
     const [openActionMenuId, setOpenActionMenuId] = useState(null);
@@ -1131,6 +1134,21 @@ const MyBookings = () => {
         if (activeTab === "Upcoming") return bookings.upcoming;
         if (activeTab === "Past") return bookings.past;
         if (activeTab === "Cancelled") return bookings.cancelled;
+        if (activeTab === "Waiting list") {
+            const isWaitEntry = (b) => {
+                const st = (b?.status || "").toLowerCase();
+                const bt = (b?.bookingType || "").toLowerCase();
+                const sv = (b?.serviceType || b?.type || "").toLowerCase();
+                return (
+                    bt === "waiting list" ||
+                    bt.includes("waiting") ||
+                    sv.includes("waiting") ||
+                    st.includes("wait") ||
+                    st === "offer made"
+                );
+            };
+            return [...bookings.upcoming, ...bookings.past].filter(isWaitEntry);
+        }
         return [];
     }, [activeTab, bookings]);
 
@@ -1209,24 +1227,42 @@ const MyBookings = () => {
                 </button>
             </div>
 
+            {/* WAITING LIST OFFERS BANNER */}
+            <div className="mb-5 sm:mb-7">
+                <WaitingListOffersBanner
+                    onOfferResolved={() => fetchBooking(selectedChildId === "Everyone" ? null : selectedChildId)}
+                />
+            </div>
+
             {/* FILTER PILLS ROW */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-7">
                 {/* Status Tabs */}
-                <div className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex sm:self-start items-center gap-0 bg-[#EAF2FB] sm:bg-white sm:border sm:border-[#042C89]/10 rounded-full p-1 sm:p-1.5">
-                    {['Upcoming', 'Past', 'Cancelled'].map((tab) => (
+                <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex sm:self-start items-center gap-1 sm:gap-0 bg-[#EAF2FB] sm:bg-white sm:border sm:border-[#042C89]/10 rounded-2xl sm:rounded-full p-1 sm:p-1.5">
+                    {['Upcoming', 'Past', 'Cancelled', 'Waiting list'].map((tab) => (
                         <button
                             key={tab}
                             onClick={() => {
                                 setActiveTab(tab);
                                 setVisibleCount(10);
                             }}
-                            className={`h-9 sm:min-h-[44px] sm:min-w-[134px] rounded-full text-[12px] sm:text-[15px] font-bold transition cursor-pointer flex items-center justify-center ${
+                            className={`h-9 sm:min-h-[44px] sm:px-6 rounded-xl sm:rounded-full text-[12px] sm:text-[15px] font-bold transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                                 activeTab === tab
                                     ? 'bg-[#042C89] text-white shadow-xs'
                                     : 'text-[#042C89] hover:bg-white/50 sm:hover:bg-gray-50'
                             }`}
                         >
-                            {tab}
+                            <span>{tab}</span>
+                            {tab === 'Waiting list' && activeOffers.length > 0 && (
+                                <span
+                                    className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                                        activeTab === tab
+                                            ? 'bg-[#FFDE14] text-[#042C89]'
+                                            : 'bg-[#0DD180] text-[#042C89]'
+                                    }`}
+                                >
+                                    {activeOffers.length}
+                                </span>
+                            )}
                         </button>
                     ))}
                 </div>
@@ -1534,13 +1570,15 @@ const MyBookings = () => {
                         </div>
                     )}
                 </div>
-            ) : !loading && !error ? (
+            ) : !loading && !error && !(activeTab === 'Waiting list' && (activeOffers.length > 0 || offerHistory.length > 0)) ? (
                 <EmptyState
                     message={
                         activeTab === 'Upcoming'
                             ? 'No upcoming bookings'
                             : activeTab === 'Past'
                             ? 'No past bookings'
+                            : activeTab === 'Waiting list'
+                            ? 'No waiting list entries'
                             : 'No cancelled bookings'
                     }
                     subMessage={
@@ -1548,10 +1586,53 @@ const MyBookings = () => {
                             ? "You don't have any upcoming sessions scheduled. Click the button above to book a class or camp!"
                             : activeTab === 'Past'
                             ? 'Past completed sessions will appear here.'
+                            : activeTab === 'Waiting list'
+                            ? "You aren't on any waiting lists right now."
                             : "You don't have any cancelled bookings."
                     }
                 />
             ) : null}
+
+            {/* Waiting list offer history */}
+            {activeTab === 'Waiting list' && !loading && offerHistory.length > 0 && (
+                <div className="mt-6 space-y-3">
+                    <h3 className="poppins text-[13px] font-bold uppercase tracking-wider text-[#797A88]">
+                        Past Waiting List Offers
+                    </h3>
+                    <div className="space-y-2.5">
+                        {offerHistory.map((histOffer, idx) => {
+                            const norm = normalizeOffer(histOffer);
+                            if (!norm) return null;
+                            const statusBadge =
+                                norm.isAccepted
+                                    ? { label: 'Trial Booked', cls: 'bg-[#E5F9F1] text-[#067A4B]' }
+                                    : norm.isDeclined
+                                    ? { label: 'Passed', cls: 'bg-[#EEF6FC] text-[#042C89]' }
+                                    : { label: 'Expired', cls: 'bg-[#FFF4E0] text-[#9A5B00]' };
+                            return (
+                                <div
+                                    key={norm.offerToken || norm.id || idx}
+                                    className="bg-white rounded-[20px] border border-[#042C89]/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                >
+                                    <div className="space-y-0.5">
+                                        <p className="poppins text-[15px] font-bold text-[#042C89]">
+                                            {norm.venueName} · {norm.childFirstName}
+                                        </p>
+                                        <p className="poppins text-[12px] text-[#797A88]">
+                                            {[norm.className, norm.dayLabel, norm.timeRange, norm.nextClassDateFormatted]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </p>
+                                    </div>
+                                    <span className={`poppins text-[12px] font-bold px-3 py-1 rounded-full self-start sm:self-center ${statusBadge.cls}`}>
+                                        {statusBadge.label}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
 
             {/* Mobile Bottom CTA matching screenshot */}
             <button

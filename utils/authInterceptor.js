@@ -24,12 +24,38 @@ export const isTokenExpiredMessage = (msg, extra = '') => {
   );
 };
 
+const isNonRedirectingOfferApi = (rawUrl = '') => {
+  const url = String(rawUrl || '').toLowerCase();
+  if (!url) return false;
+  if (url.includes('/waiting-list/my-offers')) return true;
+  if (url.includes('/waiting-list/offer-by-token')) return true;
+  return false;
+};
+
+const getRequestMeta = (args) => {
+  const first = args?.[0];
+  const init = args?.[1];
+  const url = typeof first === 'string' ? first : first?.url || '';
+  const method = init?.method || (typeof first === 'object' ? first?.method : '') || 'GET';
+  return { url, method };
+};
+
 /**
  * Handles clearing tokens and redirecting cleanly to /auth/login
  */
 export const handleTokenExpiredRedirect = () => {
   if (isRedirecting) return;
   if (window.location.pathname.startsWith('/auth/login')) return;
+  if (window.location.pathname.startsWith('/waiting-list-offer')) {
+    try {
+      localStorage.removeItem('parentToken');
+      localStorage.removeItem('token');
+      localStorage.removeItem('parent_token');
+      localStorage.removeItem('parentData');
+    } catch (_) {}
+    window.dispatchEvent(new CustomEvent('parent-auth-cleared'));
+    return;
+  }
   try {
     if (new URLSearchParams(window.location.search).get('code')) return;
   } catch (_) {}
@@ -79,6 +105,11 @@ export const setupAuthInterceptors = () => {
   try {
     axios.interceptors.response.use(
       (response) => {
+        const reqUrl = response?.config?.url || '';
+        const reqMethod = response?.config?.method || 'GET';
+        if (isNonRedirectingOfferApi(reqUrl, reqMethod)) {
+          return response;
+        }
         const body = response?.data;
         if (body && isTokenExpiredMessage(body?.message || body?.error, '')) {
           handleTokenExpiredRedirect();
@@ -86,6 +117,11 @@ export const setupAuthInterceptors = () => {
         return response;
       },
       (error) => {
+        const reqUrl = error?.config?.url || '';
+        const reqMethod = error?.config?.method || 'GET';
+        if (isNonRedirectingOfferApi(reqUrl, reqMethod)) {
+          return Promise.reject(error);
+        }
         const status = error?.response?.status;
         const msg =
           error?.response?.data?.message ||
@@ -110,7 +146,12 @@ export const setupAuthInterceptors = () => {
       const originalFetch = window.fetch;
 
       window.fetch = async (...args) => {
+        const { url, method } = getRequestMeta(args);
         const response = await originalFetch(...args);
+
+        if (isNonRedirectingOfferApi(url, method)) {
+          return response;
+        }
 
         if (response.status === 401) {
           handleTokenExpiredRedirect();

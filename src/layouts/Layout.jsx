@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
@@ -7,14 +7,49 @@ import MobileMenu from "./MobileMenu";
 import HeaderBanner from "./HeaderBanner";
 import Middleware from "./Middleware";
 
+const hasStoredAuthToken = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    const hashToken = new URLSearchParams((window.location.hash || "").replace(/^#/, "")).get("authToken");
+    const queryToken = new URLSearchParams(window.location.search || "").get("authToken");
+    const urlToken = hashToken || queryToken;
+    if (urlToken && urlToken !== "null" && urlToken !== "undefined" && String(urlToken).trim()) {
+      return true;
+    }
+    const raw =
+      localStorage.getItem("parentToken") ||
+      localStorage.getItem("parent_token") ||
+      localStorage.getItem("token") ||
+      "";
+    if (!raw || raw === "null" || raw === "undefined") return false;
+    return Boolean(String(raw).replace(/^"|"$/g, "").trim());
+  } catch {
+    return false;
+  }
+};
+
 const Layout = ({ children }) => {
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [hasToken, setHasToken] = useState(hasStoredAuthToken);
+
+  useEffect(() => {
+    const syncToken = () => setHasToken(hasStoredAuthToken());
+    syncToken();
+    window.addEventListener("parent-auth-cleared", syncToken);
+    window.addEventListener("storage", syncToken);
+    return () => {
+      window.removeEventListener("parent-auth-cleared", syncToken);
+      window.removeEventListener("storage", syncToken);
+    };
+  }, [location.pathname, location.search]);
 
   // 🔒 Public Pages (No Middleware, No Sidebar/Header)
   const publicPaths = ["/auth/login", "/auth/forgot-password", "/auth/reset-password", "/auth/set-password"];
-  
-  if (publicPaths.includes(location.pathname)) {
+  const isPreLoginOfferView =
+    location.pathname === "/waiting-list-offer" && !hasToken;
+
+  if (publicPaths.includes(location.pathname) || isPreLoginOfferView) {
     return (
       <div className="flex containerMain min-h-screen bg-gray-100">
         <main className="flex-1 w-full bg-white xl:bg-transparent">
@@ -33,7 +68,11 @@ const Layout = ({ children }) => {
     location.pathname.startsWith("/holiday-camps/booked") ||
     location.pathname.startsWith("/waiting-list") ||
     location.pathname.startsWith("/holiday-waiting-list") ||
-    location.pathname.startsWith("/one-to-one-booking");
+    location.pathname.startsWith("/one-to-one-booking") ||
+    location.pathname.startsWith("/one-to-one/offer") ||
+    location.pathname.startsWith("/birthday-party/offer") ||
+    location.pathname.startsWith("/offer") ||
+    location.pathname.startsWith("/my-offer");
 
   // 🛡️ Protected Pages (Wrapped in Middleware)
   return (

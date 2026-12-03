@@ -4,6 +4,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { showConfirm, showSuccess } from "../../utils/swalHelper";
 import NotificationPopup from "../components/NotificationPopup";
 import { useProfile } from "../context/ProfileContext";
+import { getParentAuth } from "../services/venueService";
 
 // Friendly names for route segments
 const ROUTE_LABELS = {
@@ -21,6 +22,10 @@ const ROUTE_LABELS = {
   "one-to-one-booking": "1-to-1 Booking",
   "book-free-trial": "Book Free Trial",
   "waiting-list": "Waiting List",
+  "waiting-list-offer": "Waiting List Offer",
+  offer: "Special Offer",
+  "my-offer": "My Offers",
+  "my-offers": "My Offers",
   "book-membership": "Book Membership",
   "account-information": "Account Information",
   "see-details": "Details",
@@ -173,6 +178,15 @@ const Header = ({ onMenuClick }) => {
       ];
     }
 
+    if (
+      pathname.startsWith("/offer") ||
+      pathname.startsWith("/my-offer") ||
+      pathname.startsWith("/one-to-one/offer") ||
+      pathname.startsWith("/birthday-party/offer")
+    ) {
+      return [{ label: "Your offer" }];
+    }
+
     if (pathname.startsWith("/surveys/") && pathname !== "/surveys") {
       return [
         { label: "Surveys", path: "/surveys" },
@@ -216,7 +230,7 @@ const Header = ({ onMenuClick }) => {
   }).length;
 
   const markNotificationsAsRead = async () => {
-    const token = localStorage.getItem("parentToken");
+    const { token } = getParentAuth();
     if (!token) return;
 
     try {
@@ -271,7 +285,7 @@ const Header = ({ onMenuClick }) => {
   // Fetch notifications periodically
   useEffect(() => {
     const fetchNotificationList = () => {
-      const token = localStorage.getItem("parentToken");
+      const { token } = getParentAuth();
       if (!token) return;
 
       fetch(`${API_URL}api/parent/notification`, {

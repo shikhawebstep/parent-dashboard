@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { showConfirm, showSuccess } from "../../utils/swalHelper";
+import { useActiveWaitingListOffersCount } from "../utils/waitingListOfferHelpers";
 
 const menu = [
   {
@@ -74,6 +75,7 @@ const menu = [
 
 const Sidebar = () => {
   const navigate = useNavigate();
+  const activeOffersCount = useActiveWaitingListOffersCount();
 
   let parentData = null;
   try {
@@ -128,7 +130,12 @@ const Sidebar = () => {
 
         {/* NAVIGATION MENU */}
         <nav className="space-y-1">
-          {menu.map((item) => (
+          {menu.map((baseItem) => {
+            const item =
+              baseItem.path === "/bookings" && activeOffersCount > 0
+                ? { ...baseItem, badge: String(activeOffersCount) }
+                : baseItem;
+            return (
             <NavLink
               key={item.name}
               to={item.path}
@@ -170,7 +177,8 @@ const Sidebar = () => {
                 </>
               )}
             </NavLink>
-          ))}
+            );
+          })}
         </nav>
       </div>
 

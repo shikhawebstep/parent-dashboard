@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { X, CheckCircle2, AlertCircle, Upload } from 'lucide-react';
 import Loader from '../Loader';
 import { showSuccess, showError } from '../../../utils/swalHelper';
+import { LegalDocumentModal } from './LegalDocumentModal';
 
 const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
   const [reason, setReason] = useState('Unwell');
@@ -9,6 +10,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
   const [submitting, setSubmitting] = useState(false);
   const [notes, setNotes] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState(null);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
 
   // Normalize students list if multi-student booking
   const studentsList = useMemo(() => {
@@ -31,6 +33,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
       setFile(null);
       setNotes('');
       setSubmitting(false);
+      setLegalModalOpen(false);
       if (studentsList.length > 0) {
         setSelectedStudentId(studentsList[0]?.id || studentsList[0]?.bookingStudentId || null);
       } else {
@@ -284,6 +287,7 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
   };
 
   return (
+    <>
     <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
       <div className="bg-white rounded-t-[28px] sm:rounded-[28px] p-4 sm:p-7 max-w-[600px] w-full max-h-[92vh] sm:max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar shadow-2xl relative animate-slideUp sm:animate-scaleIn">
         {/* Mobile drag handle */}
@@ -457,15 +461,14 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
             </div>
           )}
 
-          <a
-            href="https://samba.com/terms"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[9.5px] sm:text-[13px] font-bold text-[#00A6E3] hover:underline block text-left"
+          <button
+            type="button"
+            onClick={() => setLegalModalOpen(true)}
+            className="text-[9.5px] sm:text-[13px] font-bold text-[#00A6E3] hover:underline block text-left cursor-pointer"
           >
             <span className="sm:hidden">See our Terms and Conditions</span>
             <span className="hidden sm:inline">See our attendance &amp; credit terms</span>
-          </a>
+          </button>
 
           {/* Submit Button */}
           <button
@@ -488,6 +491,13 @@ const CantMakeItModal = ({ isOpen, onClose, booking, onSuccess }) => {
         </form>
       </div>
     </div>
+
+    <LegalDocumentModal
+      isOpen={legalModalOpen}
+      slug="terms-and-conditions"
+      onClose={() => setLegalModalOpen(false)}
+    />
+    </>
   );
 };
 

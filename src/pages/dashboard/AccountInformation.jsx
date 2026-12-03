@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Clock, MapPin, Calendar, Check, AlertCircle, ChevronRight } from "lucide-react";
 import Loader from "../../components/Loader";
 import CantMakeItModal from "../../components/modals/CantMakeItModal";
+import WaitingListOffersBanner from "../../components/waiting-list/WaitingListOffersBanner";
 import { addToCalendar } from "../../utils/calendarHelper";
 
 const CARD = "bg-white rounded-[20px] sm:rounded-[26px] p-4 sm:p-6 lg:p-8 lg:pb-5 border border-[#042C89]/10 shadow-xs";
@@ -256,6 +257,9 @@ const AccountInformation = () => {
           </div>
         )}
       </div>
+
+      {/* WAITING LIST OFFERS HERO BANNER */}
+      <WaitingListOffersBanner onOfferResolved={() => fetchDashboardHome()} />
 
       {/* TOP ROW: NEXT SESSION & MEMBERSHIP */}
       <div className="grid grid-cols-1 pt-3 sm:pt-6 lg:grid-cols-[minmax(0,1.54fr)_minmax(0,1fr)] gap-3 sm:gap-6">

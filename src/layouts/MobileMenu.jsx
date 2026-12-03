@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { X, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { showConfirm, showSuccess } from "../../utils/swalHelper";
+import { useActiveWaitingListOffersCount } from "../utils/waitingListOfferHelpers";
 
 const menu = [
   {
@@ -68,6 +69,7 @@ const menu = [
 
 const MobileMenu = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
+  const activeOffersCount = useActiveWaitingListOffersCount();
 
   let parentData = null;
   try {
@@ -146,7 +148,12 @@ const MobileMenu = ({ isOpen, onClose }) => {
 
           {/* Links */}
           <nav className="space-y-1">
-            {menu.map((item) => (
+            {menu.map((baseItem) => {
+              const item =
+                baseItem.path === "/bookings" && activeOffersCount > 0
+                  ? { ...baseItem, badge: String(activeOffersCount) }
+                  : baseItem;
+              return (
               <NavLink
                 key={item.name}
                 to={item.path}
@@ -188,7 +195,8 @@ const MobileMenu = ({ isOpen, onClose }) => {
                   </>
                 )}
               </NavLink>
-            ))}
+              );
+            })}
           </nav>
         </div>
 

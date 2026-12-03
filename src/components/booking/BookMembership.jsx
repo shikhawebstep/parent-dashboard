@@ -27,6 +27,7 @@ import { useProfile } from "../../context/ProfileContext";
 import { getAddressesByPostcode } from "../../commom/getAddressesByPostcode";
 import Loader from "../Loader";
 import { GiCheckMark } from "react-icons/gi";
+import { LegalDocumentModal } from "../modals/LegalDocumentModal";
 
 // ── react-select shared styles ─────────────────────────────
 const rsStyles = (hasError) => ({
@@ -390,6 +391,7 @@ const toVariantSize = (size) => {
 const BookMembership = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [legalModalSlug, setLegalModalSlug] = useState(null);
 
   // ── Reserved booking via URL (?bookingId=&venueId=&createdAt=) ──
   const searchParams = new URLSearchParams(location.search);
@@ -3903,8 +3905,31 @@ const BookMembership = () => {
                         }}
                       />
                       <span className="font-medium text-[12px]">
-                        I agree to the <strong>Direct Debit Guarantee</strong>,
-                        Terms & Conditions and Privacy Policy.
+                        I agree to the <strong>Direct Debit Guarantee</strong>,{" "}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setLegalModalSlug("terms-and-conditions");
+                          }}
+                          className="font-bold text-[#00A6E3] hover:underline cursor-pointer"
+                        >
+                          Terms &amp; Conditions
+                        </button>{" "}
+                        and{" "}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setLegalModalSlug("privacy-policy");
+                          }}
+                          className="font-bold text-[#00A6E3] hover:underline cursor-pointer"
+                        >
+                          Privacy Policy
+                        </button>
+                        .
                       </span>
                     </label>
                     {ddErrors.authorise && (
@@ -4636,6 +4661,17 @@ const BookMembership = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <LegalDocumentModal
+        isOpen={Boolean(legalModalSlug)}
+        slug={legalModalSlug || "terms-and-conditions"}
+        onClose={() => setLegalModalSlug(null)}
+        onAgree={() => {
+          setPayment((p) => ({ ...p, authorise: true }));
+          if (ddErrors.authorise)
+            setDdErrors((errs) => ({ ...errs, authorise: "" }));
+        }}
+      />
     </div>
   );
 };

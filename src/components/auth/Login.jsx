@@ -142,9 +142,16 @@ const Login = () => {
       }
     }
 
+    const params = new URLSearchParams(window.location.search);
+    const explicitRedirect = params.get("redirect");
     const admin = result?.data?.admin || result?.admin || {};
     const tourCompleted = hasCompletedOnboarding(admin);
     const pendingUrl = getPendingRedirectUrl();
+
+    if (explicitRedirect && !isBookMembershipUrl(explicitRedirect)) {
+      window.location.replace(explicitRedirect);
+      return;
+    }
 
     if (pendingUrl && isBookMembershipUrl(pendingUrl)) {
       if (tourCompleted) {

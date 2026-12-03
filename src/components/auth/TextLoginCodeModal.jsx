@@ -199,6 +199,8 @@ const TextLoginCodeModal = ({ isOpen, onClose, onLoginSuccess }) => {
       const token = loginResult?.data?.token || loginResult?.data?.accessToken;
       if (token) {
         localStorage.setItem('parentToken', token);
+        localStorage.setItem('parent_token', token);
+        localStorage.setItem('token', token);
         if (loginResult?.data?.admin) {
           localStorage.setItem('parentData', JSON.stringify(loginResult.data.admin));
         }
