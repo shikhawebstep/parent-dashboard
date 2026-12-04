@@ -150,7 +150,7 @@ export function Step8Success({
 
   return (
     <div className="py-6 sm:py-10 animate-badge-fade-in font-sans">
-      <Container className="max-w-5xl px-4">
+      <Container className=" px-8">
         {/* ========================================================= */}
         {/* 1. TOP HERO BANNER (Membership Confirmed)                 */}
         {/* ========================================================= */}

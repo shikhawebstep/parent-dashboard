@@ -13,6 +13,7 @@ import TransferClassModal from '../../membership/TransferClassModal';
 import ReactivateMembershipModal from '../../membership/ReactivateMembershipModal';
 import CancelTrial from '../../modals/CancelTrial';
 import RebookTrialModal from '../../modals/RebookTrialModal';
+import RescheduleTrialModal from '../../modals/RescheduleTrialModal';
 import RemoveWaitingListModal from '../../modals/RemoveWaitingListModal';
 
 const BookingDetailView = ({
@@ -167,6 +168,15 @@ const BookingDetailView = ({
       />
       <RebookTrialModal
         isOpen={activeModal === 'rebook-trial'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        booking={modalBooking || booking}
+        onSuccess={onActionSuccess}
+      />
+      <RescheduleTrialModal
+        isOpen={activeModal === 'reschedule-trial'}
         onClose={() => {
           setActiveModal(null);
           setModalBooking(null);

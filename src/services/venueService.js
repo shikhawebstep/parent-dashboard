@@ -1611,6 +1611,70 @@ export async function rebookTrial(bookingId, data = {}) {
 }
 
 /**
+ * Reschedule a free trial:
+ * POST /api/parent/actions/weekly-classes/trial/reschedule-trial/:bookingId
+ * @param {string|number} bookingId
+ * @param {Object} data - { trialDate, venueId, students, reason }
+ * @returns {Promise<Object>}
+ */
+export async function rescheduleTrial(bookingId, data = {}) {
+  const { token } = getParentAuth();
+  const cleanBase = BASE_URL.replace(/\/+$/, '');
+  const url = `${cleanBase}/api/parent/actions/weekly-classes/trial/reschedule-trial/${bookingId}`;
+
+  const myHeaders = new Headers();
+  myHeaders.append('Content-Type', 'application/json');
+  if (token) {
+    myHeaders.append('Authorization', `Bearer ${token}`);
+  }
+
+  const payload = {
+    trialDate: data.trialDate,
+    venueId: Number(data.venueId),
+    students: (data.students || []).map((s) => ({
+      id: Number(s.id || 0),
+      classScheduleId: Number(s.classScheduleId || data.classScheduleId || 0),
+    })),
+    reason: data.reason || '',
+  };
+
+  const requestOptions = {
+    method: 'POST',
+    headers: myHeaders,
+    body: JSON.stringify(payload),
+    redirect: 'follow',
+  };
+
+  try {
+    let response = await fetch(url, requestOptions);
+    if (!response.ok && !cleanBase.includes('localhost:5000')) {
+      const localhostUrl = `http://localhost:5000/api/parent/actions/weekly-classes/trial/reschedule-trial/${bookingId}`;
+      try {
+        const localRes = await fetch(localhostUrl, requestOptions);
+        if (localRes.ok) response = localRes;
+      } catch (_) {}
+    }
+
+    const text = await response.text();
+    let result = null;
+    try {
+      result = JSON.parse(text);
+    } catch (_) {
+      throw new Error(`Unexpected server response (${response.status})`);
+    }
+
+    if (!response.ok || result?.status === false) {
+      throw new Error(result?.message || result?.error || `Reschedule failed with status ${response.status}`);
+    }
+
+    return result;
+  } catch (error) {
+    console.error('Error in rescheduleTrial:', error);
+    throw error;
+  }
+}
+
+/**
  * Remove a booking from waiting list:
  * POST /api/parent/actions/weekly-classes/waiting-list//remove/:bookingId
  * @param {string|number} bookingId

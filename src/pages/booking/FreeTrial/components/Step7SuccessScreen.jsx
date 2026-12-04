@@ -327,20 +327,7 @@ export function Step7SuccessScreen({
               </div>
             </div>
 
-            {/* Account CTA Card */}
-            <div className="bg-[#042C89] max-w-[500px] text-white rounded-[22px] p-5 sm:p-6 sm:pb-4 space-y-1">
-              <h4 className="font-bold text-[15px] sm:text-[18px] leading-tight">
-                Your Samba Connect account is ready
-              </h4>
-              <p className="text-[#C9D3F0] text-[14px] font-normal">Manage bookings and track progress.</p>
-              <Link
-                to="/bookings"
-                className="w-full bg-[#FFE600] hover:bg-[#ffd700] text-[#042C89] font-bold text-xs sm:text-[15px] h-[48px] rounded-full flex items-center justify-center gap-2 mt-4 transition-all cursor-pointer active:scale-95"
-              >
-                <span>Go to my Samba Connect account</span>
-                <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
-              </Link>
-            </div>
+      
 
             {/* Help & Alternate Dates */}
             <div className="space-y-3 max-w-[500px]">

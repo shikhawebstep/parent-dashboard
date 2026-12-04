@@ -64,7 +64,7 @@ export function OfferPaymentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="offer-payment-modal-title"
@@ -74,7 +74,10 @@ export function OfferPaymentModal({
         onClick={() => !submitting && onClose?.()}
       />
 
-      <div className="relative bg-white w-full max-w-[440px] rounded-[24px] shadow-2xl border border-[#E6EAF3] p-6 sm:p-7 my-6 animate-fadeIn z-10">
+      <div className="relative bg-white w-full sm:max-w-[440px] rounded-t-[26px] rounded-b-none sm:rounded-[24px] shadow-2xl border border-[#E6EAF3] p-5 pb-7 sm:p-7 my-0 sm:my-6 animate-fadeIn z-10">
+        {/* Mobile drag handle */}
+        <div className="w-10 h-1 rounded-full bg-[#DCE5F3] mx-auto mb-4 sm:hidden" />
+
         {/* Header */}
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>

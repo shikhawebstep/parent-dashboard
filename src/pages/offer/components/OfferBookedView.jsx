@@ -160,11 +160,11 @@ export function OfferBookedView({
   };
 
   return (
-    <div className="px-5 mx-auto space-y-7 sm:space-y-8 animate-fadeIn">
+    <div className="px-0 sm:px-5 mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Top Cyan/Green Confirmed Hero Banner */}
-      <div className="relative rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#00A3E2] text-white p-6 sm:p-9 lg:p-10 shadow-sm min-h-[240px] flex items-center">
+      <div className="relative -mx-4 -mt-6 sm:mx-0 sm:mt-0 rounded-none sm:rounded-[28px] overflow-hidden bg-[#00A3E2] text-white p-6 py-8 sm:p-9 lg:p-10 shadow-sm min-h-[240px] flex items-center justify-center sm:justify-start text-center sm:text-left">
         <svg
-          className="absolute inset-0 w-full h-full pointer-events-none hidden sm:block"
+          className="absolute inset-0 w-full h-full pointer-events-none"
           preserveAspectRatio="none"
           viewBox="0 0 100 100"
         >
@@ -172,7 +172,7 @@ export function OfferBookedView({
         </svg>
 
         {/* Confetti accents */}
-        <div className="absolute inset-0 pointer-events-none hidden sm:block">
+        <div className="absolute inset-0 pointer-events-none">
           {CONFETTI_PIECES.map((c, idx) => (
             <span
               key={idx}
@@ -182,9 +182,9 @@ export function OfferBookedView({
           ))}
         </div>
 
-        <div className="relative z-10 max-w-xl">
-          <div className="w-10 h-10 sm:w-[56px] sm:h-[56px] rounded-full bg-white text-[#00D084] flex items-center justify-center mb-3 shadow-xs">
-            <Check className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3.5]" />
+        <div className="relative z-10 max-w-xl mx-auto sm:mx-0">
+          <div className="w-12 h-12 sm:w-[56px] sm:h-[56px] rounded-full bg-white text-[#00D084] flex items-center justify-center mb-3 mx-auto sm:mx-0 shadow-xs">
+            <Check className="w-6 h-6 stroke-[3.5]" />
           </div>
 
           <span className="block text-[#FFDE14] font-bold text-[11px] sm:text-[12px] uppercase tracking-wider mb-1.5">

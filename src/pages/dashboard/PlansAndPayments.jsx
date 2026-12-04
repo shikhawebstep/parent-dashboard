@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Star, Sun, Gift, User, ArrowLeftRight, Snowflake, XCircle, Flag, Clock, ChevronRight, RotateCcw } from 'lucide-react';
+import { Star, Sun, Gift, User, ArrowLeftRight, Snowflake, XCircle, Flag, Clock, ChevronRight, RotateCcw, Calendar } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import CancelMembershipModal from '../../components/membership/CancelMembershipModal';
 import FreezeMembershipModal from '../../components/membership/FreezeMembershipModal';
@@ -7,6 +7,7 @@ import TransferClassModal from '../../components/membership/TransferClassModal';
 import ReactivateMembershipModal from '../../components/membership/ReactivateMembershipModal';
 import CancelTrial from '../../components/modals/CancelTrial';
 import RebookTrialModal from '../../components/modals/RebookTrialModal';
+import RescheduleTrialModal from '../../components/modals/RescheduleTrialModal';
 import RemoveWaitingListModal from '../../components/modals/RemoveWaitingListModal';
 import { useProfile } from '../../context/ProfileContext';
 import Loader from '../../components/Loader';
@@ -280,6 +281,18 @@ const PlansAndPayments = () => {
             navigate(`/book-membership?bookingId=${targetBooking?.id}&venueId=${vId}&classId=${cId}&isTrialConversion=true`, {
               state: { booking: targetBooking, bookingId: targetBooking?.id, isTrialConversion: true },
             });
+          },
+        };
+      }
+
+      if (act.includes('reschedule')) {
+        return {
+          title: 'Reschedule Trial',
+          desc: 'Pick a new date, venue or class for your free trial',
+          icon: <Calendar size={15} className="text-[#00A6E3]" />,
+          onClick: () => {
+            setModalBooking(targetBooking);
+            setActiveModal('reschedule-trial');
           },
         };
       }
@@ -863,6 +876,15 @@ const PlansAndPayments = () => {
       />
       <RebookTrialModal
         isOpen={activeModal === 'rebook-trial'}
+        onClose={() => {
+          setActiveModal(null);
+          setModalBooking(null);
+        }}
+        booking={modalBooking || selectedPlanDetail}
+        onSuccess={handleActionSuccess}
+      />
+      <RescheduleTrialModal
+        isOpen={activeModal === 'reschedule-trial'}
         onClose={() => {
           setActiveModal(null);
           setModalBooking(null);

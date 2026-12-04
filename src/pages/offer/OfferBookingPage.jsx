@@ -262,11 +262,11 @@ const stripHtmlText = (html = '') =>
     .trim();
 
 const inputCls = (err) =>
-  `w-full h-[54px] px-4 rounded-[14px] border-[1.5px] text-[16px] font-normal text-[#282829] placeholder:text-[#94A3B8] outline-none transition bg-white ${
+  `w-full h-[48px] sm:h-[54px] px-3.5 sm:px-4 rounded-[14px] border-[1.5px] text-[15px] sm:text-[16px] font-normal text-[#282829] placeholder:text-[#94A3B8] outline-none transition bg-white ${
     err ? 'border-red-500 bg-red-50/40' : 'border-[#C9D3F0] focus:border-[#042C89]'
   }`;
 
-const labelCls = 'block text-[14px] font-semibold text-[#042C89] mb-1';
+const labelCls = 'block text-[13px] sm:text-[14px] font-semibold text-[#042C89] mb-1';
 
 export default function OfferBookingPage() {
   const { offerToken: paramOfferToken } = useParams();
@@ -1092,9 +1092,9 @@ export default function OfferBookingPage() {
             <>
               {/* HERO START SCREEN (matches uploaded Figma screen) */}
               {wizardStep === 'hero' && (
-                <div className="space-y-5 px-5 animate-fadeIn">
+                <div className="space-y-4 sm:space-y-5 px-0 sm:px-5 animate-fadeIn">
                   {/* Navy banner */}
-                  <div className="relative overflow-hidden rounded-[20px] sm:rounded-[24px] bg-[#042C89] min-h-[260px] text-white px-6 py-6 sm:px-9 sm:py-8 shadow-[0_14px_34px_rgba(4,44,137,0.16)]">
+                  <div className="relative overflow-hidden -mx-4 -mt-6 sm:mx-0 sm:mt-0 rounded-none sm:rounded-[24px] bg-[#042C89] min-h-[260px] text-white px-5 py-7 sm:px-9 sm:py-8 shadow-[0_14px_34px_rgba(4,44,137,0.16)]">
                     {/* Bottom-right green corner accent curve */}
                     <svg
                       className="absolute inset-0 w-full h-full pointer-events-none"
@@ -1104,13 +1104,13 @@ export default function OfferBookingPage() {
                       <path d="M 74 100 Q 87 78 100 42 L 100 100 Z" fill="#00D084" />
                     </svg>
 
-                    <div className="relative z-10 flex mt-6 flex-col lg:flex-row lg:items-center justify-between gap-6">
-                      <div className="space-y-1.5 max-w-xl">
-                        <span className="block text-[#FFDE14] text-[12px] font-bold uppercase">
+                    <div className="relative z-10 flex mt-0 sm:mt-6 flex-col lg:flex-row lg:items-center justify-between gap-6 text-center lg:text-left">
+                      <div className="space-y-1.5 max-w-xl mx-auto lg:mx-0">
+                        <span className="block text-[#FFDE14] text-[12px] font-bold uppercase tracking-wide">
                           {isBirthday ? 'BIRTHDAY PARTY BOOKING' : 'ONE TO ONE COACHING'}
                         </span>
 
-                        <p className="text-[20px] sm:text-[34px] font-recline font-bold recline text-white leading-snug">
+                        <p className="text-[22px] sm:text-[34px] font-recline font-bold recline text-white leading-snug">
                           {primaryChildName
                             ? `${primaryChildName}’s ${isBirthday ? 'birthday party' : 'one to one'}`
                             : isBirthday
@@ -1118,14 +1118,14 @@ export default function OfferBookingPage() {
                             : 'Your one to one'}
                         </p>
 
-                        <h1 className="font-gasoek font-normal text-[#FFDE14] text-[30px] sm:text-[40px] uppercase leading-none ">
+                        <h1 className="font-gasoek font-normal text-[#FFDE14] text-[34px] sm:text-[40px] uppercase leading-none ">
                           LET&apos;S GO{primaryChildName ? `, ${primaryChildName.toUpperCase()}` : ''}!
                         </h1>
                       </div>
 
                       {remainingSeconds !== null && (
-                        <div className="flex flex-col items-center shrink-0">
-                          <div className="flex items-center gap-3">
+                        <div className="flex flex-col items-center shrink-0 w-full lg:w-auto">
+                          <div className="flex items-center justify-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                             {[
                               { value: cd.totalHours, label: 'hours' },
                               { value: cd.mins, label: 'mins' },
@@ -1133,19 +1133,19 @@ export default function OfferBookingPage() {
                             ].map((box) => (
                               <div
                                 key={box.label}
-                                className="w-[78px] sm:w-[136px] h-[60px] sm:h-[96px] bg-white rounded-[14px] sm:rounded-[16px] flex flex-col items-center justify-center shadow-[0_8px_20px_rgba(0,0,0,0.14)]"
+                                className="flex-1 max-w-[106px] sm:flex-none sm:w-[136px] h-[70px] sm:h-[96px] bg-white rounded-[14px] sm:rounded-[16px] flex flex-col items-center justify-center shadow-[0_8px_20px_rgba(0,0,0,0.14)]"
                               >
-                                <span className="font-gasoek text-[#042C89] text-[24px] sm:text-[40px] leading-none">
+                                <span className="font-gasoek text-[#042C89] text-[28px] sm:text-[40px] leading-none">
                                   {box.value}
                                 </span>
-                                <span className="text-[10px] sm:text-[12px] text-[#64748B] font-semibold mt-1">
+                                <span className="text-[11px] sm:text-[12px] text-[#64748B] font-semibold mt-1">
                                   {box.label}
                                 </span>
                               </div>
                             ))}
                           </div>
                           {validUntilText && (
-                            <p className="text-[14px] font-semibold text-[#C9D3F0] mt-3.5 text-center">
+                            <p className="text-[13px] sm:text-[14px] font-semibold text-[#C9D3F0] mt-3.5 text-center">
                               {validUntilText}
                             </p>
                           )}
@@ -1155,32 +1155,32 @@ export default function OfferBookingPage() {
                   </div>
 
                   {/* Two Summary Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 py-5 gap-5 items-stretch">
+                  <div className="grid grid-cols-1 md:grid-cols-2 py-2 sm:py-5 gap-4 sm:gap-5 items-stretch">
                     {/* Left Card: Where and when */}
-                    <div className="bg-white rounded-[26px] border border-[#042C89]/10 px-5 py-4 sm:px-6 sm:py-6  flex flex-col">
-                      <div className="flex items-center gap-3.5 pb-5 border-b border-[#E4E9F4]">
-                        <div className="w-[56px] h-[56px] rounded-full bg-[#F3F6FF] text-[#00A6E3] flex items-center justify-center shrink-0">
+                    <div className="bg-white rounded-[22px] sm:rounded-[26px] border border-[#042C89]/10 px-5 py-4 sm:px-6 sm:py-6 flex flex-col">
+                      <div className="flex items-center gap-3.5 pb-4 sm:pb-5 border-b border-[#E4E9F4]">
+                        <div className="w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] rounded-full bg-[#F3F6FF] text-[#00A6E3] flex items-center justify-center shrink-0">
                           <Calendar size={18} />
                         </div>
                         <div className="min-w-0">
-                          <span className="block text-[13px] font-bold text-[#797A88] leading-tight">
+                          <span className="block text-[12.5px] sm:text-[13px] font-bold text-[#797A88] leading-tight">
                             Where and when
                           </span>
-                          <h2 className="text-[19px] font-bold text-[#042C89] leading-snug">
+                          <h2 className="text-[17px] sm:text-[19px] font-bold text-[#042C89] leading-snug">
                             {heroWhereAndWhen}
                           </h2>
                         </div>
                       </div>
 
-                      <div className="pt-5 space-y-2 text-[14px] text-[#34353B] font-semibold">
+                      <div className="pt-4 sm:pt-5 space-y-2 text-[13.5px] sm:text-[14px] text-[#34353B] font-semibold">
                         {heroAddressLine && (
                           <div className="flex items-center gap-2.5">
-                            <MapPin size={14} className="text-[#00A6E3] stroke-[3]" />
+                            <MapPin size={14} className="text-[#00A6E3] stroke-[3] shrink-0" />
                             <span>{heroAddressLine}</span>
                           </div>
                         )}
                         <div className="flex items-center gap-2.5">
-                          <Star size={14} className="text-[#00A6E3] stroke-[3]" />
+                          <Star size={14} className="text-[#00A6E3] stroke-[3] shrink-0" />
                           <span>
                             {isBirthday
                               ? `Capacity: ${capacity} children`
@@ -1191,23 +1191,23 @@ export default function OfferBookingPage() {
                     </div>
 
                     {/* Right Card: Recommended package mint card */}
-                    <div className="bg-[#E7FAF2] rounded-[26px] px-5 py-4 sm:px-6 sm:py-6 flex items-center gap-8 ">
-                      <div className="w-[76px] h-[76px] sm:w-[124px] sm:h-[124px] rounded-full bg-white text-[#00A6E3] flex items-center justify-center shrink-0">
-                        <Star size={30} strokeWidth={1.5} />
+                    <div className="bg-[#E7FAF2] rounded-[22px] sm:rounded-[26px] px-5 py-5 sm:px-6 sm:py-6 flex items-center gap-4 sm:gap-8">
+                      <div className="w-[72px] h-[72px] sm:w-[124px] sm:h-[124px] rounded-full bg-white text-[#00A6E3] flex items-center justify-center shrink-0">
+                        <Star size={28} strokeWidth={1.5} className="sm:w-[30px] sm:h-[30px]" />
                       </div>
                       <div className="space-y-1 min-w-0">
-                        <span className="block text-[13px] font-bold text-[#067A4B]">
+                        <span className="block text-[12.5px] sm:text-[13px] font-bold text-[#067A4B]">
                           Recommended for {primaryChildName || 'you'}
                         </span>
                         <div className="flex items-baseline gap-2 flex-wrap">
                           <span className="font-gasoek text-[#042C89] text-[30px] sm:text-[40px] leading-none">
                             £{heroDisplayPrice.toFixed(2)}
                           </span>
-                          <span className="text-[15px] font-semibold text-[#797A88]">
+                          <span className="text-[14px] sm:text-[15px] font-semibold text-[#797A88]">
                             {heroPriceSuffix}
                           </span>
                         </div>
-                        <p className="text-[14px] font-bold text-[#042C89]">
+                        <p className="text-[13.5px] sm:text-[14px] font-bold text-[#042C89]">
                           {selectedPackage?.packageName || selectedPackage?.name || 'Gold'} package
                           {selectedPackage?.numberOfSessions
                             ? ` · ${selectedPackage.numberOfSessions} x ${
@@ -1216,18 +1216,18 @@ export default function OfferBookingPage() {
                             : ''}
                         </p>
                         {selectedPackage?.packageDescription ? (
-                          <p className="text-[13px] text-[#34353B] leading-snug">
+                          <p className="text-[12.5px] sm:text-[13px] text-[#34353B] leading-snug">
                             {stripHtmlText(selectedPackage.packageDescription)}
                           </p>
                         ) : (
                           offerData.offer?.notes && (
-                            <p className="text-[13px] text-[#067A4B] leading-snug">
+                            <p className="text-[12.5px] sm:text-[13px] text-[#067A4B] leading-snug">
                               {offerData.offer.notes}
                             </p>
                           )
                         )}
                         {heroDiscountText && (
-                          <p className="text-[13px] font-semibold text-[#059669]">
+                          <p className="text-[12.5px] sm:text-[13px] font-semibold text-[#059669]">
                             {heroDiscountText}
                           </p>
                         )}
@@ -1236,26 +1236,29 @@ export default function OfferBookingPage() {
                   </div>
 
                   {/* Bottom CTA Row */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-center pt-1 sm:pt-0">
                     <button
                       type="button"
                       onClick={() => setWizardStep('details')}
-                      className="w-full h-[62px] rounded-full bg-[#0DD180] hover:bg-[#00bc77] text-[#042C89] font-bold text-[17px] inline-flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
+                      className="w-full h-[56px] sm:h-[62px] rounded-full bg-[#0DD180] hover:bg-[#00bc77] text-[#042C89] font-bold text-[16px] sm:text-[17px] inline-flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
                     >
                       <span>Start booking</span>
-                      <ArrowRight size={16}  className="text-[#042C89] stroke-[3]" />
+                      <ArrowRight size={16} className="text-[#042C89] stroke-[3]" />
                     </button>
 
                     <a
                       href="https://wa.me/447400000000?text=Hi%2C%20I%20would%20like%20to%20adjust%20my%20Samba%20offer"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block pl-1 group"
+                      className="block md:pl-1 text-center md:text-left group"
                     >
-                      <span className="block text-[15px] font-bold text-[#00A6E3] group-hover:underline">
+                      <span className="md:hidden text-[14px] font-bold text-[#00A6E3] group-hover:underline">
+                        Not right? WhatsApp us
+                      </span>
+                      <span className="hidden md:block text-[15px] font-bold text-[#00A6E3] group-hover:underline">
                         Not right for you?
                       </span>
-                      <span className="block text-[13px] text-[#64748B]">
+                      <span className="hidden md:block text-[13px] text-[#64748B]">
                         WhatsApp us and we&apos;ll change the offer.
                       </span>
                     </a>
@@ -1265,10 +1268,10 @@ export default function OfferBookingPage() {
 
               {/* WIZARD STEPS 1–4 */}
               {wizardStep !== 'hero' && (
-                <div className="px-5 mx-auto animate-fadeIn">
+                <div className="px-0 sm:px-5 mx-auto animate-fadeIn">
                   {/* 2-Column Step Content + Sticky Summary */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-                    <div className="lg:col-span-8 space-y-6">
+                    <div className="lg:col-span-8 space-y-5 sm:space-y-6">
                       {/* Top Back Circle + Time Estimate + Progress Bar */}
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
@@ -1302,6 +1305,18 @@ export default function OfferBookingPage() {
                             style={{ width: `${currentStepMeta.progress}%` }}
                           />
                         </div>
+
+                        {/* Mobile Countdown Pill */}
+                        {countdownText && (
+                          <div className="lg:hidden pt-0.5">
+                            <div className="bg-[#FDF5DC] rounded-full px-3.5 py-1.5 inline-flex items-center gap-1.5 text-[12px] font-bold text-[#9A5B00]">
+                              <Clock className="w-3.5 h-3.5 text-[#92561A] shrink-0" />
+                              <span>
+                                {primaryChildName ? `${primaryChildName}'s offer` : 'Your offer'} · {countdownText} left
+                              </span>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* STEP 1: TELL US ABOUT {CHILD} */}
@@ -1343,7 +1358,7 @@ export default function OfferBookingPage() {
                                     Child {idx + 1}
                                   </div>
                                 )}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5">
+                                <div className="grid grid-cols-2 gap-x-3 sm:gap-x-4 gap-y-3 sm:gap-y-3.5">
                                   <div>
                                     <label className={labelCls}>First name</label>
                                     <input
@@ -1452,7 +1467,7 @@ export default function OfferBookingPage() {
                                       </p>
                                     )}
                                   </div>
-                                  <div className="sm:col-span-2">
+                                  <div className="col-span-2">
                                     <label className={labelCls}>Medical information</label>
                                     <input
                                       type="text"
@@ -1481,7 +1496,7 @@ export default function OfferBookingPage() {
                             {parents.slice(0, 1).map((p, idx) => (
                               <div
                                 key={p.id}
-                                className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5"
+                                className="grid grid-cols-2 gap-x-3 sm:gap-x-4 gap-y-3 sm:gap-y-3.5"
                               >
                                 <div>
                                   <label className={labelCls}>First name</label>
@@ -1575,7 +1590,7 @@ export default function OfferBookingPage() {
                                     ))}
                                   </select>
                                 </div>
-                                <div className="sm:col-span-2">
+                                <div className="col-span-2">
                                   <label className={labelCls}>Home address</label>
                                   <input
                                     type="text"
@@ -1674,8 +1689,16 @@ export default function OfferBookingPage() {
                                       </span>
                                     </div>
 
+                                    {/* Mobile: price on top-right */}
+                                    <div className="flex sm:hidden items-baseline gap-1 shrink-0">
+                                      <span className="font-gasoek font-normal text-[#042C89] text-[28px] leading-none">
+                                        £{displayPrice.toFixed(2)}
+                                      </span>
+                                    </div>
+
+                                    {/* Desktop: check circle on top-right */}
                                     <span
-                                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                      className={`hidden sm:flex w-6 h-6 rounded-full items-center justify-center shrink-0 mt-0.5 ${
                                         active
                                           ? 'bg-[#042C89] text-white'
                                           : 'border border-[#CBD5E1] bg-white'
@@ -1685,7 +1708,8 @@ export default function OfferBookingPage() {
                                     </span>
                                   </div>
 
-                                  <div className="flex items-baseline gap-1.5 mt-4">
+                                  {/* Desktop: price row */}
+                                  <div className="hidden sm:flex items-baseline gap-1.5 mt-4">
                                     <span className="font-gasoek font-normal text-[#042C89] text-[30px] sm:text-[36px] leading-none">
                                       £{displayPrice.toFixed(2)}
                                     </span>
@@ -1695,11 +1719,11 @@ export default function OfferBookingPage() {
                                   </div>
 
                                   {features.length > 0 && (
-                                    <ul className="mt-4 pt-4 border-t border-[#DCE6F3] space-y-2 w-full">
+                                    <ul className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-[#DCE6F3] space-y-2 w-full">
                                       {features.map((feat, fIdx) => (
                                         <li
                                           key={fIdx}
-                                          className="flex items-start gap-2 text-[14px] font-semibold text-[#34353B]"
+                                          className="flex items-start gap-2 text-[13.5px] sm:text-[14px] font-semibold text-[#34353B]"
                                         >
                                           <Check
                                             size={14}
@@ -1711,13 +1735,26 @@ export default function OfferBookingPage() {
                                       ))}
                                     </ul>
                                   )}
+
+                                  {/* Mobile: check circle on bottom-right */}
+                                  <div className="flex sm:hidden justify-end w-full mt-3">
+                                    <span
+                                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                                        active
+                                          ? 'bg-[#042C89] text-white'
+                                          : 'border border-[#CBD5E1] bg-white'
+                                      }`}
+                                    >
+                                      {active && <Check size={13} strokeWidth={3} />}
+                                    </span>
+                                  </div>
                                 </button>
                               );
                             })}
                           </div>
 
                           {(discountCode || selectedPackage?.discountAmount > 0) && (
-                            <div className="rounded-[14px] bg-[#E8FAF2] px-4 py-3 flex items-center gap-2.5 text-[16px] text-[#067A4B]">
+                            <div className="rounded-[14px] bg-[#E8FAF2] px-4 py-3 flex items-center gap-2.5 text-[13.5px] sm:text-[16px] font-semibold sm:font-normal text-[#067A4B]">
                               <span className="w-5 h-5 rounded-full bg-[#067A4B] text-white flex items-center justify-center shrink-0">
                                 <Check size={11} strokeWidth={3} />
                               </span>
@@ -1854,7 +1891,7 @@ export default function OfferBookingPage() {
                           <div>
                             <a
                               href="tel:02072052723"
-                              className="inline-flex items-center font-semibold text-[16px] text-[#00A6E3] hover:underline transition"
+                              className="inline-flex items-center font-semibold text-[14px] sm:text-[16px] text-[#00A6E3] hover:underline transition"
                             >
                               None of these work? Call us for other times
                             </a>
@@ -1879,6 +1916,36 @@ export default function OfferBookingPage() {
                                 />
                               </span>
                             </div>
+                          </div>
+
+                          {/* Mobile-only Compact Navy Summary Card */}
+                          <div className="lg:hidden bg-[#042C89] rounded-[18px] p-4 text-white space-y-1.5 shadow-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[#FFDE14] text-[10.5px] font-bold uppercase tracking-wider truncate">
+                                {primaryChildName ? `${primaryChildName.toUpperCase()} · ` : ''}
+                                {(selectedPackage?.packageName || selectedPackage?.name || 'OFFER').toUpperCase()}{' '}
+                                {isBirthday ? 'BIRTHDAY PARTY' : 'ONE TO ONE'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setWizardStep('package')}
+                                className="text-[12.5px] font-bold text-white/95 hover:underline shrink-0 cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                            </div>
+                            <div className="text-[17px] font-bold text-white leading-snug">
+                              {heroWhereAndWhen}
+                            </div>
+                            {selectedSlot && (
+                              <div className="flex items-center gap-1.5 text-[12.5px] text-[#C9D3F0]">
+                                <Calendar size={13} className="shrink-0" />
+                                <span>
+                                  {formatSessionShortDate(selectedSlot.date)}
+                                  {selectedSlot.time ? `, ${selectedSlot.time}` : ''}
+                                </span>
+                              </div>
+                            )}
                           </div>
 
                           {/* To pay today card */}
@@ -1937,7 +2004,7 @@ export default function OfferBookingPage() {
                           <div className="bg-white rounded-[20px] border border-[#E6EAF3] p-5 sm:p-6 space-y-3 shadow-2xs">
                             <h2 className="text-[16px] font-bold text-[#042C89]">Good to know</h2>
 
-                            <div className="grid grid-cols-[115px_1fr] gap-y-2.5 text-[14px]">
+                            <div className="grid grid-cols-[100px_1fr] sm:grid-cols-[115px_1fr] gap-y-2.5 text-[13.5px] sm:text-[14px]">
                               <span className="font-bold text-[#042C89]">Payment</span>
                               <span className="text-[#64748B]">Non-refundable once booked</span>
 
@@ -1989,7 +2056,7 @@ export default function OfferBookingPage() {
                         <button
                           type="button"
                           onClick={handleStepBack}
-                          className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#042C89] hover:text-[#00A6E3] transition cursor-pointer h-[50px]"
+                          className="hidden sm:inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#042C89] hover:text-[#00A6E3] transition cursor-pointer h-[50px]"
                         >
                           <ArrowLeft size={14} strokeWidth={2.5} />
                           <span>Back</span>
@@ -1999,17 +2066,17 @@ export default function OfferBookingPage() {
                           <button
                             type="button"
                             onClick={handleStepContinue}
-                            className="px-10 sm:px-14 h-[50px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+                            className="w-full sm:w-auto px-10 sm:px-14 h-[54px] sm:h-[50px] rounded-full bg-[#042C89] hover:bg-[#032063] text-white text-[15px] sm:text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
                           >
                             <span>Continue</span>
                             <ArrowRight size={15} strokeWidth={2.5} />
                           </button>
                         ) : (
-                          <div className="flex flex-col items-center">
+                          <div className="w-full sm:w-auto flex flex-col items-center">
                             <button
                               type="button"
                               onClick={handleOpenPaymentModal}
-                              className="px-8 sm:px-10 h-[50px] rounded-full bg-[#0DD180] hover:bg-[#0bbb71] text-[#042C89] text-[14.5px] font-extrabold inline-flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+                              className="w-full sm:w-auto px-8 sm:px-10 h-[54px] sm:h-[50px] rounded-full bg-[#0DD180] hover:bg-[#0bbb71] text-[#042C89] text-[15px] sm:text-[14.5px] font-extrabold inline-flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
                             >
                               <span>Pay £{finalPayAmount.toFixed(2)} by card</span>
                               <ArrowRight size={15} strokeWidth={2.5} />
@@ -2023,7 +2090,7 @@ export default function OfferBookingPage() {
                     </div>
 
                     {/* RIGHT STICKY SIDEBAR */}
-                    <div className="lg:col-span-4">
+                    <div className="hidden lg:block lg:col-span-4">
                       <OfferSummarySidebar
                         isBirthday={isBirthday}
                         selectedPackage={selectedPackage}
